@@ -1,11 +1,10 @@
 ---
-gsd_state_version: 1.0
-milestone: null
-milestone_name: null
-status: awaiting_next_milestone
-stopped_at: "v1.999 milestone shipped + archived 2026-05-27 (full feature-parity GA across 11 phases; 54/54 v1 reqs + 3/3 v1.1 ADMIN reqs Verified; only carry-over is DASH-04 zip-download walk BLOCKED on G10 worker fix — non-GA-blocking). Tag v1.999 pending creation."
-last_updated: "2026-05-27T17:50:00Z"
-last_activity: "2026-05-27 — Milestone v1.999 shipped and archived"
+gsd_state_version: "1.0"
+milestone: v2.0
+milestone_name: Vue 3.5 Migration
+status: planning
+last_updated: "2026-11-23T09:46:49.624Z"
+last_activity: 2026-11-23
 progress:
   total_phases: 0
   completed_phases: 0
@@ -28,10 +27,11 @@ See: `.planning/PROJECT.md` (updated 2026-05-27 after v1.999 milestone)
 
 ## Current Position
 
-Phase: — (no active phase)
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-05-27 — v1.999 milestone shipped, archived, and prepared for tagging
+Status: Defining requirements
+Last activity: 2026-11-23 — Milestone v2.0 started
+
 
 ## Milestones
 

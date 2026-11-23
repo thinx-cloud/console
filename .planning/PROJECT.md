@@ -16,6 +16,17 @@ Device owners can fully manage their IoT fleet through the Vue console without e
 
 **Deployed bundle:** `console.thinx.cloud` via parent monorepo submodule bump + `./restart.sh` on swarm host `188.166.23.244`. Last v1.999 deploy unit was parent commit `382cebfc` (G9 ship) followed by `71fab68b` (parent v1.0 milestone audit). The 5 docs-only commits authored during v1.999 close-out (`3e3fae4` → `b3154e4`) are NOT yet bumped to parent — they'll ride along with the first v1.x code change.
 
+## Current Milestone: v2.0 Vue 3.5 Migration
+
+**Goal:** Migrate the console off EOL Vue 2.6 to Vue 3.5 on a modern, maintained toolchain at functional parity, eliminating the Vue-2-only dependency wall.
+
+**Target features:**
+- Vue 3.5 on a Vite toolchain, parallel rebuild with strangler cutover (Approach C) — production stays shippable, single verified flip with rollback window.
+- Replace the Vue-2-only dependency wall: BootstrapVue → bootstrap-vue-next + Bootstrap 5, Vuex → Pinia, vue-router 4, plus amCharts 5 / chart.js 4 / apexcharts 4 / codemirror 6 / v-calendar 3 / dayjs / `@rollbar/vue`.
+- Functional parity with v1.999 across every console capability, preserving the security scaffolding (nginx/gluster CSP, Rollbar scrubbing, build-time env contract, CSP/unit/Cypress tests).
+
+**Source design (approved 2026-11-20):** `docs/superpowers/specs/2026-11-20-vue3-migration-design.md`. Vue 2 is frozen to security-only during the migration window.
+
 ## Requirements
 
 ### Validated
@@ -37,7 +48,14 @@ Device owners can fully manage their IoT fleet through the Vue console without e
 
 ### Active
 
-(None — see "Next Milestone Goals" below for v1.x candidates.)
+Building toward v2.0 (Vue 3.5 migration). Detailed, testable requirements are scoped in
+[REQUIREMENTS.md](./REQUIREMENTS.md); the high-level commitments:
+
+- [ ] Vue 3.5 + Vite toolchain stands up and builds the console (env contract preserved)
+- [ ] Vue-2-only dependency wall replaced (UI library, state, router, charts, editor, dates, error reporting)
+- [ ] Every v1.999 console capability ported at functional parity
+- [ ] Security scaffolding preserved (CSP, Rollbar scrubbing, CSP/unit/Cypress tests)
+- [ ] Verified cutover from the Vue 2 app with a rollback window
 
 ### Known carry-over from v1.999
 
@@ -77,7 +95,7 @@ v1.x scope candidates seeded during v1.999 — see `.planning/v1.x-backlog.md` f
 
 ## Constraints
 
-- **Tech stack**: Vue 2 + Vuex + Vue Router + BootstrapVue — do not introduce Vue 3 or other frameworks
+- **Tech stack (v2.0)**: migrating to Vue 3.5 + Vite + Pinia + vue-router 4 + bootstrap-vue-next/Bootstrap 5. (Superseded the v1.x "do not introduce Vue 3" constraint — see the v2.0 Key Decision below and the approved design doc.)
 - **API**: All endpoints are already defined in the legacy console (`thinx-api.js`) — no backend changes needed
 - **Legacy**: `src/` directory is frozen — no changes, no feature parity obligation
 - **Dockerfile**: Fix `NODE_ENV=development` hardcode before any production deploy
@@ -95,6 +113,7 @@ v1.x scope candidates seeded during v1.999 — see `.planning/v1.x-backlog.md` f
 | No new npm packages across v1.999 | Dependency hygiene; legacy `chai-http v4` lock honored | ✓ Good — entire 11-phase milestone shipped with zero new deps |
 | Phase 11 G8 fix lives in parent monorepo, not submodule | G8 root cause is backend Bearer-null guard — wrong layer to fix in Vue | ✓ Good — parent's AUTH-API-01 closed end-to-end; class-fix benefits ALL routes, not just `/password/reset` |
 | DASH-04 deferred on G10 (worker broken since 2023) vs trying to fix worker for GA | Worker fix is out-of-repo + unknown scope; widget render itself Verified; only zip download walk blocked | ✓ Good — v1.0 GA shipped without artificial blockers; G10 carries into v1.x as `OPS-builder-broken` |
+| Migrate to Vue 3.5 on Vite via parallel rebuild + strangler cutover (v2.0) | Vue 2.6 is EOL; the Vue-2-only dependency wall (BootstrapVue has no Vue 3 build) blocks all modernization. Approach C keeps production shippable. | — Pending — see design doc 2026-11-20 |
 
 ## Operational facts (worth knowing for v1.x)
 
@@ -105,5 +124,22 @@ v1.x scope candidates seeded during v1.999 — see `.planning/v1.x-backlog.md` f
 - **Parent monorepo commitlint** rejects custom types like `plan(N):` — use `docs(phase-NN):` in parent commits. Console submodule has no such hook. (Memory `parent-monorepo-commitlint`.)
 - **GSD command syntax**: project uses `/gsd-…` (hyphen) form — `/gsd:…` (colon) is legacy. (Memory `gsd-command-syntax-hyphen`.)
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*Last updated: 2026-05-27 after v1.999 milestone shipped*
+*Last updated: 2026-11-23 after starting milestone v2.0 (Vue 3.5 migration)*
