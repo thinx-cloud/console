@@ -3,73 +3,95 @@ gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Vue 3.5 Migration
 status: planning
-last_updated: "2026-11-23T09:46:49.624Z"
-last_activity: 2026-11-23
+last_updated: "2026-11-25T12:15:00.000Z"
+last_activity: 2026-11-25
 progress:
-  total_phases: 0
+  total_phases: 8
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
 ---
 
-# STATE — THiNX Console Vue Migration
-
-**Last updated:** 2026-05-27 (v1.999 shipped and archived)
+# Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-05-27 after v1.999 milestone)
+See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 
-- **Core value:** Device owners can fully manage their IoT fleet through the Vue console without ever needing the legacy AngularJS UI.
-- **Current focus:** Planning next milestone (v1.x candidates surfaced during v1.999 — see `.planning/v1.x-backlog.md`).
-- **Latest deployed bundle:** Built from parent commit `71fab68b` (parent's v1.0 milestone audit). 5 docs-only commits authored during v1.999 close-out (`3e3fae4` → `b3154e4` on `thinx-staging`) are not yet bumped to parent — they'll ride along with the first v1.x code change.
+**Core value:** Device owners can fully manage their IoT fleet through the Vue console without ever needing the legacy AngularJS UI.
+**Current focus:** Phase 1 — Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-23 — Milestone v2.0 started
+Phase: 1 of 8 (Spikes, Parity Oracle & Dead-Code Cleanup)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-11-25 — v2.0 roadmap created (8 phases, 50/50 requirements mapped)
 
+Progress: [░░░░░░░░░░] 0%
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0
+- Average duration: -
+- Total execution time: 0.0 hours
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+*Updated after each plan completion*
 
 ## Milestones
 
-- ✅ **v1.999 — Vue Console Feature-Parity GA** (shipped 2026-05-27) — see `.planning/MILESTONES.md` and `.planning/milestones/v1.999-ROADMAP.md`
+- ✅ **v1.999 Vue Console Feature-Parity GA** (shipped 2026-05-27): `.planning/MILESTONES.md`, `.planning/milestones/v1.999-ROADMAP.md`
+- 🚧 **v2.0 Vue 3.5 Migration** (started 2026-11-23): `.planning/ROADMAP.md`, `.planning/REQUIREMENTS.md`, `.planning/research/SUMMARY.md`
 
 ## Accumulated Context
 
-### Decisions (current — full v1.999 decision log in `.planning/PROJECT.md` § "Key Decisions")
+### Decisions
 
-- 2026-05-27 — v1.999 shipped; project transitions from "v1 feature-parity GA" narrow scope to longer-lived v1.x polish (admin search, signup form, device_count, history flag chips, plus operational backlog OPS-swarmpull + OPS-builder-broken)
-- 2026-05-27 — DASH-04 zip-download walk explicitly deferred to v1.x (blocked on G10/OPS-builder-broken worker fix); widget render itself Verified — not a GA-blocking gap
-- 2026-05-27 — Phase 9 traceability gap accepted as process-debt: REQUIREMENTS.md checkboxes weren't kept inline during Phase 1-3 execution; bulk-flipped + archived at milestone close to reflect true shipped state. Future milestones should flip checkboxes per-phase, not at milestone close.
+Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 
-### Todos
+- [v2.0]: Rewrite-at-parity on Vue 3.5 + Vite in `vue/next/` (Approach C strangler, no `@vue/compat`); Vue 2 frozen to security-only.
+- [v2.0]: Whole-app cutover via cookie-gated nginx `map` over one dual-dist image (hash router rules out `location` strangling). Vue 3 ships dark from Phase 2.
+- [v2.0]: Phases 1-8 renumbered fresh. Research "Phase 4" view groups split into Roadmap Phases 5 (fleet: CRUD, Devices, Detail) and 6 (History, Profile/Admin, Transformers, Dashboard) to isolate the two research-flagged pages and keep 2-5 criteria per phase.
+- [v2.0]: TEST-03, SEC-01 and STATE-01 are owned by Phases 7, 7 and 4 respectively; their groundwork lands earlier (Phase 1 gates, Phase 2-3 build/CSP, Phase 3 shell stores).
 
-- Start next milestone via `/gsd-new-milestone` — define v1.x scope from `.planning/v1.x-backlog.md` candidates (8 items captured during v1.999).
+### Pending Todos
 
-### Blockers
+None yet.
 
-- None for THIS milestone close-out.
-- For future DASH-04 walk completion: `OPS-builder-broken` (G10) `thinx_worker` Docker build chain must be fixed first.
+### Blockers/Concerns
 
-### Open Questions
+- [Phase 1]: Operator sign-off needed before deleting dead components (SPIKE-05). Note `Visits.vue` is the live Dashboard, only its `Map`/`Calendar`/`AreaChart` children are dead.
+- [Phase 1]: bootstrap-vue-next 1.2.4 vs 1.3.0 and pinia 4.1.0 vs 3.0.4 are spike-gated; Phase 2 pins wait on the verdicts.
+- [Phase 7-8]: Rollback window length (suggested at least 7 days), gluster-file ownership and the browser target are undecided operator calls.
+- [Docs]: REQUIREMENTS.md said 39 requirements; the file actually defines 50. `store/index.js` registers 14 Vuex modules, not the 17 STATE-01 cites (17 = files in `store/`). Resolve the wording in Phase 4 planning.
+- [Housekeeping]: `.planning/state.json` is stale (still lists the 11 v1.999 phases). It is per-session, gitignored and regenerated by gsd tooling. v1.999's `.planning/phase-N` directories are still at the planning root; the roadmap analyzer ignores them (no collision with v2.0 phase numbers).
 
-- None.
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| carry-over | DASH-04 zip-download walk (blocked on `OPS-builder-broken`) | Deferred | 2026-05-27 | v1.999 |
+| carry-over | PROF-04 non-admin negative case (needs a non-admin account) | Deferred | 2026-05-27 | v1.999 |
 
 ## Cross-Project Touchpoints
 
-- **Parent monorepo** `/Users/igraczech/Repositories/thinx-device-api/.planning/` — Vue console is a submodule; parent monorepo runs its own GSD project covering v1 GA backend gaps. Parent's v1.0 milestone shipped 2026-05-27 (AUTH-API-01, SEC-PII-01, OPS-01, SEC-DEP-01 all Verified). Coordinate cross-repo phases at the parent's `thinx-staging` branch with submodule bumps.
-- **AGENTS.md** (parent root) — ssh details, deploy flow, dependency locks. Consult before any v1.x phase touches deploy config or `package.json`.
-- **`.planning/v1.x-backlog.md`** — v1.x candidate items (8 captured during v1.999).
-- **`.planning/MILESTONES.md`** — v1.999 milestone index.
+- **Parent monorepo** (`thinx-device-api`, two levels up from this submodule): Vue console is a submodule. Deploy unit is a submodule bump pushed to the parent's `thinx-staging` (a push is the production deploy). Parent `AGENTS.md` holds ssh, deploy-flow and nginx/CSP lockstep rules; read it before Phase 2 and Phase 8.
+- **Gluster `default.conf`** is shared with legacy `thinx_console`; edit in 4-file lockstep (see ROADMAP hard constraints).
+- **`.planning/v1.x-backlog.md`**: v1.x candidates, out of scope for v2.0.
 
 ## Session Continuity
 
-**Stopped at:** Milestone v1.999 complete and archived. Next gsd-level activity is `/gsd-new-milestone` to scope v1.x from the surfaced backlog.
-
-**Next action:** Run `/gsd-new-milestone` to scope v1.x. Candidate themes already surfaced in `.planning/PROJECT.md` § "Next Milestone Goals" and detailed per-item in `.planning/v1.x-backlog.md`.
-
----
-*v1.999 GA shipped and archived: 2026-05-27 (54/54 v1 + 3/3 v1.1 requirements Verified; DASH-04 zip-walk BLOCKED on G10 carries to v1.x; companion parent monorepo's v1.0 milestone shipped same day).*
+Last session: 2026-11-25
+Stopped at: v2.0 ROADMAP.md and STATE.md written; REQUIREMENTS.md traceability filled (50/50 mapped).
+Resume file: None
+Next action: `/gsd-plan-phase 1` (use `--research-phase`; the spikes are the research).

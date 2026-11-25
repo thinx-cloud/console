@@ -134,17 +134,71 @@
 
 ## Traceability
 
-To be populated during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (pending roadmap) | — | Pending |
+| CLEAN-01 | Phase 1 | Pending |
+| CLEAN-02 | Phase 1 | Pending |
+| CLEAN-03 | Phase 1 | Pending |
+| SPIKE-01 | Phase 1 | Pending |
+| SPIKE-02 | Phase 1 | Pending |
+| SPIKE-03 | Phase 1 | Pending |
+| SPIKE-04 | Phase 1 | Pending |
+| SPIKE-05 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Pending |
+| TOOL-01 | Phase 2 | Pending |
+| TOOL-02 | Phase 2 | Pending |
+| TOOL-03 | Phase 2 | Pending |
+| TOOL-04 | Phase 2 | Pending |
+| TOOL-05 | Phase 2 | Pending |
+| TOOL-06 | Phase 2 | Pending |
+| TOOL-07 | Phase 2 | Pending |
+| AUTH-01 | Phase 3 | Pending |
+| AUTH-02 | Phase 3 | Pending |
+| AUTH-03 | Phase 3 | Pending |
+| AUTH-04 | Phase 3 | Pending |
+| AUTH-05 | Phase 3 | Pending |
+| UI-01 | Phase 3 | Pending |
+| UI-02 | Phase 3 | Pending |
+| UI-03 | Phase 3 | Pending |
+| UI-04 | Phase 3 | Pending |
+| OBS-01 | Phase 3 | Pending |
+| STATE-01 | Phase 4 | Pending |
+| STATE-02 | Phase 4 | Pending |
+| TEST-02 | Phase 4 | Pending |
+| MGMT-01 | Phase 5 | Pending |
+| MGMT-02 | Phase 5 | Pending |
+| MGMT-03 | Phase 5 | Pending |
+| MGMT-04 | Phase 5 | Pending |
+| MGMT-05 | Phase 5 | Pending |
+| DEV-01 | Phase 5 | Pending |
+| DEV-02 | Phase 5 | Pending |
+| DEV-03 | Phase 5 | Pending |
+| HIST-01 | Phase 6 | Pending |
+| PROF-01 | Phase 6 | Pending |
+| PROF-02 | Phase 6 | Pending |
+| XFORM-01 | Phase 6 | Pending |
+| XFORM-02 | Phase 6 | Pending |
+| DASH-01 | Phase 6 | Pending |
+| DASH-02 | Phase 6 | Pending |
+| TEST-03 | Phase 7 | Pending |
+| SEC-01 | Phase 7 | Pending |
+| CUT-01 | Phase 7 | Pending |
+| SEC-02 | Phase 8 | Pending |
+| CUT-02 | Phase 8 | Pending |
+| CUT-03 | Phase 8 | Pending |
+
+**Ownership notes** (each requirement has exactly one owning phase; the owner is where it is verified complete):
+- TEST-03 is owned by Phase 7. Its Vue-warning gate and Vue-2-construct grep gate are scaffolded in Phase 1 and enforced against Vue 3 from Phase 3; `csp-browser.cjs`, the contrast test and the perf-budget re-baseline land in Phase 7.
+- SEC-01 is owned by Phase 7 (browser CSP smoke under the prod CSP). Its groundwork (runtime-only build, bundled assets, dist contract) lands in Phases 2-3.
+- STATE-01 is owned by Phase 4. Phase 3 converts the few stores the shell needs (auth, profile, layout) with the same mapping.
+- TOOL-06's `/:pathMatch(.*)*` catch-all also appears in AUTH-02; it is verified in Phase 3 when the router lands.
+- STATE-01 says "17 Vuex modules", but `vue/src/store/index.js` registers 14. The 17 are the files in `vue/src/store/` (14 modules, `index.js`, and the plain helpers `auth-storage.js` and `logPaging.js`). Acceptance bar: all 14 registered modules converted; helpers copied as-is.
 
 **Coverage:**
-- v1 requirements: 39 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 39 ⚠️
+- v1 requirements: 50 total (the earlier "39" figure was a miscount: CLEAN 3, SPIKE 5, TOOL 7, AUTH 5, STATE 2, UI 4, DEV 3, MGMT 5, XFORM 2, HIST 1, DASH 2, PROF 2, OBS 1, SEC 2, TEST 3, CUT 3)
+- Mapped to phases: 50 (Phase 1: 9, Phase 2: 7, Phase 3: 10, Phase 4: 3, Phase 5: 8, Phase 6: 7, Phase 7: 3, Phase 8: 3)
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after initial definition*
+*Last updated: 2026-11-25 after roadmap creation (traceability populated)*
