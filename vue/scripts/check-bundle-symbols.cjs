@@ -26,8 +26,219 @@ const https = require('https');
 // core
 // ---------------------------------------------------------------------------
 
-async function run() {
-  throw new Error('not implemented');
+const USAGE = 'usage: check-bundle-symbols (--dir <path> | --url <origin>) [--present a,b] [--absent a,b] [--report a,b] [--timeout 40m] [--interval 30s] | --selftest';
+const VALUE_FLAGS = ['--dir', '--url', '--present', '--absent', '--report', '--timeout', '--interval'];
+const DURATION_UNITS = { ms: 1, s: 1000, m: 60000, h: 3600000 };
+
+function parseDuration(value) {
+  const match = /^(\d+(?:\.\d+)?)(ms|s|m|h)?$/.exec(String(value).trim());
+  if (!match) return null;
+  return Math.round(parseFloat(match[1]) * DURATION_UNITS[match[2] || 's']);
+}
+
+function splitSymbols(value) {
+  return String(value).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function parseArgs(argv) {
+  const opts = { present: [], absent: [], report: [], timeoutMs: 0, intervalMs: 30000 };
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    if (!VALUE_FLAGS.includes(flag)) return { error: `unknown argument ${flag}` };
+    const value = argv[i + 1];
+    if (value === undefined || value.startsWith('--')) return { error: `${flag} needs a value` };
+    i += 1;
+    if (flag === '--dir') opts.dir = value;
+    else if (flag === '--url') opts.url = value;
+    else if (flag === '--present') opts.present = splitSymbols(value);
+    else if (flag === '--absent') opts.absent = splitSymbols(value);
+    else if (flag === '--report') opts.report = splitSymbols(value);
+    else {
+      const ms = parseDuration(value);
+      if (ms === null) return { error: `${flag} needs a duration such as 30s or 40m` };
+      if (flag === '--timeout') opts.timeoutMs = ms;
+      else opts.intervalMs = Math.max(ms, 10);
+    }
+  }
+  if (Boolean(opts.dir) === Boolean(opts.url)) return { error: 'exactly one of --dir or --url is required' };
+  if (opts.present.length + opts.absent.length + opts.report.length === 0) {
+    return { error: 'at least one of --present, --absent or --report is required' };
+  }
+  return opts;
+}
+
+function allowedOrigin(u) {
+  return u.protocol === 'https:' || (u.protocol === 'http:' && u.hostname === '127.0.0.1');
+}
+
+function fetchText(urlString, redirectsLeft = 3) {
+  return new Promise((resolve, reject) => {
+    let u;
+    try {
+      u = new URL(urlString);
+    } catch (error) {
+      reject(new Error('invalid URL'));
+      return;
+    }
+    if (!allowedOrigin(u)) {
+      reject(new Error(`refusing ${u.protocol}//${u.hostname}: https only (http only for 127.0.0.1)`));
+      return;
+    }
+    const lib = u.protocol === 'https:' ? https : http;
+    const req = lib.get(u, {
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+        Accept: '*/*',
+        'User-Agent': 'bundle-symbol-check',
+      },
+      timeout: 30000,
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        if (redirectsLeft <= 0) {
+          reject(new Error(`too many redirects for ${u.pathname}`));
+          return;
+        }
+        resolve(fetchText(new URL(res.headers.location, u).href, redirectsLeft - 1));
+        return;
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode} for ${u.pathname}`));
+        return;
+      }
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error(`timeout for ${u.pathname}`)));
+    req.on('error', reject);
+  });
+}
+
+function collectScriptUrls(html, base) {
+  const found = new Set();
+  const tagRe = /<(script|link)\b[^>]*>/gi;
+  let tag = tagRe.exec(html);
+  while (tag) {
+    const attr = tag[1].toLowerCase() === 'script' ? 'src' : 'href';
+    const attrMatch = new RegExp(`\\s${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag[0]);
+    if (attrMatch) {
+      const value = attrMatch[1] !== undefined ? attrMatch[1] : (attrMatch[2] !== undefined ? attrMatch[2] : attrMatch[3]);
+      try {
+        const u = new URL(value, base);
+        if (u.origin === base.origin && /\.js$/i.test(u.pathname)) {
+          u.hash = '';
+          found.add(u.href);
+        }
+      } catch (error) {
+        // unparsable reference: ignore it
+      }
+    }
+    tag = tagRe.exec(html);
+  }
+  return [...found];
+}
+
+async function scanUrl(origin) {
+  let base;
+  try {
+    base = new URL(origin);
+  } catch (error) {
+    throw new Error('invalid --url');
+  }
+  if (!allowedOrigin(base)) throw new Error('--url must be https (http only for 127.0.0.1)');
+  const html = await fetchText(base.href);
+  const urls = collectScriptUrls(html, base);
+  const sources = [];
+  for (const scriptUrl of urls) {
+    sources.push({ name: new URL(scriptUrl).pathname, text: await fetchText(scriptUrl) });
+  }
+  return sources;
+}
+
+function walkJs(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return walkJs(full);
+    return /\.js$/i.test(entry.name) ? [full] : [];
+  });
+}
+
+function scanDir(dir) {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error('--dir is not a directory');
+  return walkJs(dir).map((file) => ({ name: path.relative(dir, file), text: fs.readFileSync(file, 'utf8') }));
+}
+
+function countOccurrences(text, symbol) {
+  let count = 0;
+  let from = text.indexOf(symbol);
+  while (from !== -1) {
+    count += 1;
+    from = text.indexOf(symbol, from + symbol.length);
+  }
+  return count;
+}
+
+function evaluate(sources, opts) {
+  const symbols = [...new Set([...opts.present, ...opts.absent, ...opts.report])];
+  const counts = new Map(symbols.map((s) => [s, sources.reduce((sum, src) => sum + countOccurrences(src.text, s), 0)]));
+  const failures = [];
+  opts.present.forEach((s) => {
+    if (counts.get(s) < 1) failures.push(`present ${s}=${counts.get(s)}`);
+  });
+  opts.absent.forEach((s) => {
+    if (counts.get(s) > 0) failures.push(`absent ${s}=${counts.get(s)}`);
+  });
+  return { counts, failures };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function run(argv, emit) {
+  const opts = parseArgs(argv);
+  if (opts.error) {
+    emit(`usage error: ${opts.error}`);
+    emit(USAGE);
+    return 2;
+  }
+  const asserting = opts.present.length + opts.absent.length > 0;
+  const polling = Boolean(opts.url) && asserting && opts.timeoutMs > 0;
+  const deadline = Date.now() + opts.timeoutMs;
+
+  for (;;) {
+    let sources = null;
+    let fetchError = null;
+    try {
+      sources = opts.dir ? scanDir(opts.dir) : await scanUrl(opts.url);
+      if (sources.length === 0) {
+        sources = null;
+        fetchError = new Error('no scripts found to scan');
+      }
+    } catch (error) {
+      fetchError = error;
+    }
+
+    const finished = !polling || Date.now() >= deadline;
+    if (sources) {
+      const { counts, failures } = evaluate(sources, opts);
+      if (failures.length === 0 || finished) {
+        counts.forEach((count, symbol) => emit(`${symbol}=${count}`));
+        if (failures.length > 0) {
+          emit(`FAIL: ${failures.join('; ')} (${sources.length} scripts scanned)`);
+          return 1;
+        }
+        emit(`${asserting ? 'OK' : 'REPORT'}: ${sources.length} scripts scanned`);
+        return 0;
+      }
+    } else if (finished) {
+      emit(`error: ${fetchError.message}`);
+      return 2;
+    }
+    await sleep(opts.intervalMs);
+  }
 }
 
 // ---------------------------------------------------------------------------
