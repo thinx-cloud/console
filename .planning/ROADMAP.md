@@ -62,7 +62,25 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
   3. No `{{ x | filter }}` syntax remains in `vue/src` (a page that showed "Last seen" text still shows the same text), a Vue 2 baseline git tag exists from before any migration work, and `vue/` changes are review-gated to security-only from here on.
   4. The existing Cypress specs run green on the Vue 2 app under Cypress 16 (`cypress.config.js`, `testIsolation` on) and select via `data-cy` only: no `.custom-control-label`, `.nav-tabs .nav-link`, `b-pane` or `.modal-footer .btn-danger` selectors remain, so the identical specs can later run against Vue 3.
   5. A fail-on-`[Vue warn]` Cypress hook and a CI grep gate for Vue 2 constructs (filters, `beforeDestroy`, `$listeners`, `.sync`, `slot=`, `Vue.set`, `@dismissed`) are wired in and demonstrably fail on a seeded violation. (Groundwork for TEST-03, which Phase 7 closes.)
-**Plans**: TBD
+**Plans:** 16 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — `vue2-baseline` tag on b9b0b10, CI-image runner, bundle-symbol checker, pre-edit baseline (CLEAN-03)
+- [ ] 01-02-PLAN.md — SPIKE-03 (pinia peer) and SPIKE-04 (Vite env / NODE_ENV / plugin-legacy) verdicts
+- [ ] 01-03-PLAN.md — SPIKE-05 operator sign-off packet, decisions on the open questions, push baseline tag
+- [ ] 01-04-PLAN.md — human legitimacy gate for `cypress@16.3.0`
+- [ ] 01-05-PLAN.md — CLEAN-02: template filters to methods, equivalence test, recorded `.cjs` edit
+- [ ] 01-06-PLAN.md — CLEAN-01: delete dead Visits/demo files, `main.js` registrations and six dependencies atomically
+- [ ] 01-07-PLAN.md — SPIKE-01: bootstrap-vue-next 1.2.4 browser spike
+- [ ] 01-08-PLAN.md — SPIKE-02: Rollbar 4.x redaction payload test with negative control
+- [ ] 01-09-PLAN.md — TEST-01a: Cypress 16.3.0, `cypress.config.js`, env-access rewrite, first green run
+- [ ] 01-10-PLAN.md — TEST-01b: shared confirm-dialog hooks and contract spec
+- [ ] 01-11-PLAN.md — TEST-01c: `data-cy` hardening for History, Profile, build-log specs
+- [ ] 01-12-PLAN.md — TEST-01d: `data-cy` hardening for Devices, Device Detail, Transformers specs
+- [ ] 01-13-PLAN.md — TEST-01e: `data-cy` hardening for Rsakeys, Repositories, Admin, Dashboard, Deep-link, Login specs
+- [ ] 01-14-PLAN.md — selector guard, Vue-2-construct gate, fail-on-`[Vue warn]` hook, each with a seeded self-test
+- [ ] 01-15-PLAN.md — freeze guard, pre-push hook, `FREEZE.md`, `vue2-frozen` tag (CLEAN-03)
+- [ ] 01-16-PLAN.md — final verification, spike report, production deploy and symbol-based proof
 
 **Notes:**
 - Spikes are throwaway scratch work; only their verdicts are recorded (in the phase directory). Nothing from a spike ships.
@@ -204,7 +222,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 0/TBD | Not started | - |
+| 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 0/16 | Planned | - |
 | 2. Toolchain & Dark Delivery Skeleton | v2.0 | 0/TBD | Not started | - |
 | 3. Shell, Auth & UI Primitive Layer | v2.0 | 0/TBD | Not started | - |
 | 4. Pinia Stores & Ported Logic Tests | v2.0 | 0/TBD | Not started | - |
