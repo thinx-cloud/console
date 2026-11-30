@@ -5,11 +5,11 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: v2.0 ROADMAP.md and STATE.md written; REQUIREMENTS.md traceability filled (50/50 mapped).
-last_updated: "2026-11-30T12:08:31.758Z"
+stopped_at: "Phase 1 HALTED pre-execution: stale baseline caught by plan 01-01. Merged production (device map) into thinx-staging (merge 6275472, behind=0). Awaiting Phase 1 re-plan against ff1c41c."
+last_updated: "2026-11-30T12:48:09.630Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 01 execution started
-state_head: 53a74781f7300dc23908e39c593973a3b4afcfe4
+state_head: 6275472238239f8969af735159622e579ad8b692
 progress:
   total_phases: 8
   completed_phases: 0
@@ -66,6 +66,7 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [v2.0]: Whole-app cutover via cookie-gated nginx `map` over one dual-dist image (hash router rules out `location` strangling). Vue 3 ships dark from Phase 2.
 - [v2.0]: Phases 1-8 renumbered fresh. Research "Phase 4" view groups split into Roadmap Phases 5 (fleet: CRUD, Devices, Detail) and 6 (History, Profile/Admin, Transformers, Dashboard) to isolate the two research-flagged pages and keep 2-5 criteria per phase.
 - [v2.0]: TEST-03, SEC-01 and STATE-01 are owned by Phases 7, 7 and 4 respectively; their groundwork lands earlier (Phase 1 gates, Phase 2-3 build/CSP, Phase 3 shell stores).
+- [Phase 01]: Phase 1 must be re-planned against production ff1c41c: keep @amcharts/amcharts4(+geodata) (live DeviceMap.vue on Dashboard+DeviceDetail); only pages/Visits/components/Map demo is dead; fix view->pages paths; post-deploy symbol-gone proof uses apexcharts/v-calendar/vc-container + confirm-ok, never amcharts; anchor baseline on ff1c41c. Plan 01-01 Task 2 (scripts/check-bundle-symbols.cjs, scripts/ci-image-run.sh) already committed & tree-independent.
 
 ### Pending Todos
 
@@ -98,7 +99,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-25
-Stopped at: v2.0 ROADMAP.md and STATE.md written; REQUIREMENTS.md traceability filled (50/50 mapped).
+Last session: 2026-11-30T12:48:09.187Z
+Stopped at: Phase 1 HALTED pre-execution: stale baseline caught by plan 01-01. Merged production (device map) into thinx-staging (merge 6275472, behind=0). Awaiting Phase 1 re-plan against ff1c41c.
 Resume file: None
 Next action: `/gsd-plan-phase 1` (use `--research-phase`; the spikes are the research).
