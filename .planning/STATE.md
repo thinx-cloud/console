@@ -5,16 +5,16 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: Plan 01-01 Tasks 1-2 done; paused at Task 3 checkpoint (operator authorizes vue2-baseline tag push)
-last_updated: "2026-12-01T10:22:42.763Z"
+stopped_at: "Plan 01-02 Task 1 done; paused at Task 2 checkpoint:decision (operator go/no-go on CLEAN-01 deletion scope)"
+last_updated: "2026-12-01T10:26:05.449Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 1dce01aac4b84976e73a2e6bcf34e9477cec2e3b
+state_head: 326bf0a1f73a0b3ff63a1cf3dac87869b0dbf5b6
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -55,6 +55,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 12min | 2 tasks | 1 files |
+| Phase 01 P02 | 10min | 1 tasks | 1 files |
 
 ## Milestones
 
@@ -73,6 +74,7 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [v2.0]: TEST-03, SEC-01 and STATE-01 are owned by Phases 7, 7 and 4 respectively; their groundwork lands earlier (Phase 1 gates, Phase 2-3 build/CSP, Phase 3 shell stores).
 - [Phase 01]: Phase 1 must be re-planned against production ff1c41c: keep @amcharts/amcharts4(+geodata) (live DeviceMap.vue on Dashboard+DeviceDetail); only pages/Visits/components/Map demo is dead; fix view->pages paths; post-deploy symbol-gone proof uses apexcharts/v-calendar/vc-container + confirm-ok, never amcharts; anchor baseline on ff1c41c. Plan 01-01 Task 2 (scripts/check-bundle-symbols.cjs, scripts/ci-image-run.sh) already committed & tree-independent.
 - [Phase 01]: vue2-baseline annotated tag created locally on production ff1c41c (diff gate: only 3 tooling files differ); push gated on operator (01-01 Task 3).
+- [Phase 01]: Plan 01-02: SPIKE-05 packet keeps amCharts4(+geodata), DeviceMap.vue and the d3-color pin; CLEAN-01 = 9 files + 4 deps. D13 is now 20 local commits (signed, fast-forward), not 12. Operator go/no-go pending.
 
 ### Pending Todos
 
@@ -105,7 +107,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T10:22:42.696Z
-Stopped at: Plan 01-01 Tasks 1-2 done; paused at Task 3 checkpoint (operator authorizes vue2-baseline tag push)
-Resume file: .planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-01-SUMMARY.md
-Next action: Operator authorizes `git push origin vue2-baseline` (plan 01-01 Task 3 checkpoint); then finish 01-01 and continue Phase 1 execution.
+Last session: 2026-12-01T10:26:04.770Z
+Stopped at: Plan 01-02 Task 1 done; paused at Task 2 checkpoint:decision (operator go/no-go on CLEAN-01 deletion scope)
+Resume file: .planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-02-SUMMARY.md
+Next action: Operator answers the 01-02 Task 2 decision (approve-core / approve-plus-orphans / modify, see 01-SPIKES.md) and the 01-01 Task 3 tag-push authorization (`git push origin vue2-baseline`); then finish both and continue Phase 1 execution.
