@@ -6,7 +6,7 @@ Baseline for every figure here: console `vue2-baseline` = production `ff1c41c` (
 
 ## SPIKE-05 — Operator sign-off packet
 
-**Status: AWAITING OPERATOR DECISION.** Nothing in CLEAN-01 (plan 01-05) starts without it. No file has been deleted and no CSP file was touched by this plan.
+**Status: APPROVED (approve-core), 2026-12-01.** See "Operator decision" at the bottom. CLEAN-01 (plan 01-05) is cleared to proceed with the core list only. No file has been deleted and no CSP file was touched by this plan.
 
 ### (a) Delete list: 9 paths (`git rm`, run from `services/console/vue`)
 
@@ -165,14 +165,15 @@ yarn.lock:3658:    d3-color "1 - 3"
 yarn.lock:3680:    d3-color "1 - 3"
 ```
 
-## Operator decision (to be recorded by the continuation agent)
+## Operator decision
 
 | Field | Value |
 |-------|-------|
-| Deletion scope option | _pending_ (`approve-core` / `approve-plus-orphans` / `modify`) |
-| CSP hosts confirmed unchanged | _pending_ |
-| D12 recommendation | _pending_ (adopt default / modify) |
-| D13 20 local commits acknowledged | _pending_ |
-| Approver | _pending_ |
-| Date | _pending_ |
-| CLEAN-01 (01-05) cleared | _pending_ |
+| Deletion scope option | **approve-core**: the 9-path delete list and 4 dependency removals exactly as recorded in (a) and (b); keep amCharts 4 / amCharts 4 geodata, `DeviceMap.vue`, `utils/deviceGeo.js` and the d3-color pin |
+| CSP hosts confirmed unchanged | Yes. Confirmed unchanged in Phase 1 (cloudfront / cdnjs host identities identified only; no conf edits) |
+| D12 recommendation | Adopted. Add a new device-map requirement for Vue 3 (Device Detail in Phase 5, Dashboard in Phase 6); keep amCharts 4 via lazy imports |
+| D13 20 local commits acknowledged | Yes. 20 local-only signed commits, push is a fast-forward (push itself remains the operator's call) |
+| Extra orphans (section (e)) | Deferred. Not approved for deletion in this phase; the delete list is NOT extended |
+| Approver | operator (matej) |
+| Date | 2026-12-01 |
+| CLEAN-01 (01-05) cleared | Yes. Cleared to proceed with the 9-file + 4-dependency core list only |
