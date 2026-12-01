@@ -5,11 +5,11 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: "Plan 01-01 complete (vue2-baseline pushed); 01-02 Task 2 still awaits operator go/no-go on CLEAN-01 deletion scope"
-last_updated: "2026-12-01T14:54:56.720Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-01T14:56:55.127Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: ec411ba2ef317ebb65bd79f23f4b1d4567e91ae9
+state_head: 9991d94ac3378ae0866ca4e4b0883c352105a8e4
 progress:
   total_phases: 8
   completed_phases: 0
@@ -30,7 +30,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 2 of 13
+Plan: 3 of 13
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 01 P01 | 12min | 2 tasks | 1 files |
 | Phase 01 P02 | 10min | 1 tasks | 1 files |
+| Phase 01 P02 | ~15 min | 2 tasks | 2 files |
 
 ## Milestones
 
@@ -75,6 +76,8 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [Phase 01]: Phase 1 must be re-planned against production ff1c41c: keep @amcharts/amcharts4(+geodata) (live DeviceMap.vue on Dashboard+DeviceDetail); only pages/Visits/components/Map demo is dead; fix view->pages paths; post-deploy symbol-gone proof uses apexcharts/v-calendar/vc-container + confirm-ok, never amcharts; anchor baseline on ff1c41c. Plan 01-01 Task 2 (scripts/check-bundle-symbols.cjs, scripts/ci-image-run.sh) already committed & tree-independent.
 - [Phase 01]: vue2-baseline annotated tag created locally on production ff1c41c (diff gate: only 3 tooling files differ); push gated on operator (01-01 Task 3).
 - [Phase 01]: Plan 01-02: SPIKE-05 packet keeps amCharts4(+geodata), DeviceMap.vue and the d3-color pin; CLEAN-01 = 9 files + 4 deps. D13 is now 20 local commits (signed, fast-forward), not 12. Operator go/no-go pending.
+- [Phase 01]: SPIKE-05 approve-core: CLEAN-01 deletes 9 files + 4 deps only; amCharts4, DeviceMap.vue, deviceGeo.js, d3-color pin kept; extra orphans deferred
+- [Phase 01]: D12 adopted: new Vue 3 device-map requirement (Device Detail Phase 5, Dashboard Phase 6), amCharts 4 via lazy imports; CSP hosts unchanged in Phase 1
 
 ### Pending Todos
 
@@ -107,7 +110,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:54:56.651Z
-Stopped at: Plan 01-01 complete (vue2-baseline pushed); 01-02 Task 2 still awaits operator go/no-go on CLEAN-01 deletion scope
-Resume file: .planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-02-SUMMARY.md
-Next action: Operator answers the 01-02 Task 2 decision (approve-core / approve-plus-orphans / modify, see 01-SPIKES.md); then finish 01-02 and continue Phase 1 execution. 01-01 is done (tag pushed 2026-12-01); CLEAN-03 stays open until the freeze guard plan lands.
+Last session: 2026-12-01T14:56:55.042Z
+Stopped at: Completed 01-02-PLAN.md
+Resume file: None
+Next action: Continue Phase 1 with 01-03 (SPIKE-03/04). 01-01 and 01-02 are done; CLEAN-01 (01-05) is cleared for the approve-core list only (9 files + 4 deps, extra orphans deferred). Do not push thinx-staging without the operator (push is the production deploy). CLEAN-03 stays open until the freeze guard plan lands.

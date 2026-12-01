@@ -17,30 +17,36 @@ key-files:
 key-decisions:
   - "Packet keeps @amcharts/amcharts4(+geodata), DeviceMap.vue and the d3-color pin on the KEEP list; CLEAN-01 removes 9 files and 4 dependencies only."
   - "D13 count is now 20 local-only commits (RESEARCH said 12); all 20 are signed and the push is a pure fast-forward."
-status: partial
-checkpoint: "Task 2 (checkpoint:decision, gate=blocking-human): operator go/no-go on the CLEAN-01 deletion scope"
+status: complete
+requirements-completed: [SPIKE-05]
 estimate:
   tokens: 32000
 actuals:
   tokens: 3500
-  tasks: 1
-  commits: 1
+  tasks: 2
+  commits: 5
 plan_head_before: 745a54a86cffd907052736c5157147622f557e7e
-plan_head_after: ccfa25101d40a8d2c798f8489a450d3126259c49
+plan_head_after: 9991d94ac3378ae0866ca4e4b0883c352105a8e4
 duration: "~10 min"
 completed: 2026-12-01
 ---
 
 # Phase 1 Plan 02: SPIKE-05 operator sign-off packet Summary
 
-`01-SPIKES.md` now holds the full SPIKE-05 sign-off packet (9-path delete list, 4 dependency removals, `main.js` edits, keep-list with the live amCharts 4 device map and d3-color pin, CSP host identities, D12 and D13), backed by freshly run reachability and keep-list gates. The operator decision (Task 2) is pending and nothing was deleted.
+`01-SPIKES.md` holds the full SPIKE-05 sign-off packet (9-path delete list, 4 dependency removals, `main.js` edits, keep-list with the live amCharts 4 device map and d3-color pin, CSP host identities, D12 and D13), backed by freshly run reachability and keep-list gates. On 2026-12-01 the operator approved `approve-core`; CLEAN-01 (01-05) is cleared. Nothing was deleted by this plan.
 
 ## Tasks
 
 | Task | Name | Result | Commit |
 |------|------|--------|--------|
 | 1 (tracer) | Assemble the SPIKE-05 packet and run the gates | Done; both gates passed | `ccfa251` |
-| 2 | Operator go/no-go (`checkpoint:decision`, `blocking-human`) | NOT EXECUTED: awaiting the operator | n/a |
+| 2 | Operator go/no-go (`checkpoint:decision`, `blocking-human`) | Decision `approve-core` recorded (operator matej, 2026-12-01) | `9991d94` |
+
+### Task 2 outcome (operator decision)
+
+- Scope: `approve-core`. 9 files + 4 dependencies exactly as in the packet; extra orphans deferred, delete list not extended.
+- CSP hosts unchanged in Phase 1. D12 adopted (new device-map Vue 3 requirement; Device Detail Phase 5, Dashboard Phase 6; amCharts 4 kept via lazy imports). D13 acknowledged (20 local-only signed commits, fast-forward; push is the operator's call).
+- CLEAN-01 (01-05) cleared to proceed.
 
 ### Task 1 results
 
@@ -69,12 +75,10 @@ None. No source files were created or modified.
 
 None. The only file added is a planning document; no network endpoint, auth path or schema change. T-01-02 is mitigated up to the operator gate (fresh reachability + keep-list grep done; blocking-human sign-off outstanding). No CSP or `default.conf` file was edited (T-01-03 accepted).
 
-## Pending for the continuation agent (Task 2 outcome)
+## Follow-ups
 
-1. Take the operator's choice (`approve-core`, `approve-plus-orphans` or `modify`), approver and date, and fill the "Operator decision" table at the bottom of `01-SPIKES.md` (also CSP hosts confirmed, D12 adopt/modify, D13 acknowledged, CLEAN-01 cleared yes/no).
-2. Commit that edit; then mark SPIKE-05 complete, advance the plan counter, and set `status: complete` in this SUMMARY.
-3. If the operator chooses `approve-plus-orphans`, make sure 01-05 receives the extra-orphan list from section (e) of the packet; if `modify`, revise the packet and re-run the two gates before 01-05 starts.
-4. If the operator adopts D12, schedule the `REQUIREMENTS.md` / `ROADMAP.md` wording change (new device-map requirement, CLEAN-01 text, DEFER-07, Out of Scope row) before Phase 5 planning; it is not Phase 1 implementation work.
+- D12 adopted: the `REQUIREMENTS.md` / `ROADMAP.md` wording change (new device-map requirement, CLEAN-01 text, DEFER-07, Out of Scope row) must be scheduled before Phase 5 planning; it is not Phase 1 implementation work.
+- Extra orphans (packet section (e)) are deferred, not deleted; 01-05 must use the 9-path core list only.
 
 ## Self-Check: PASSED
 

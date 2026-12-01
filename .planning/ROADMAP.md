@@ -67,7 +67,7 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
 Plans:
 **Wave 1**
 - [x] 01-01-PLAN.md — Baseline record + `vue2-baseline` tag on ff1c41c, rollback anchor (CLEAN-03)
-- [ ] 01-02-PLAN.md — SPIKE-05 operator sign-off packet + decisions; confirms CSP hosts (blocks CLEAN-01) (packet done, awaiting operator go/no-go)
+- [x] 01-02-PLAN.md — SPIKE-05 operator sign-off packet + decisions; confirms CSP hosts (blocks CLEAN-01) (approve-core signed off 2026-12-01)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-03-PLAN.md — SPIKE-03 (pinia) + SPIKE-04 (Vite env/NODE_ENV/plugin-legacy) + amCharts-under-Vite addendum
