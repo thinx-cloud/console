@@ -62,7 +62,7 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
   3. No `{{ x | filter }}` syntax remains in `vue/src` (a page that showed "Last seen" text still shows the same text), a Vue 2 baseline git tag exists from before any migration work, and `vue/` changes are review-gated to security-only from here on.
   4. The existing Cypress specs run green on the Vue 2 app under Cypress 16 (`cypress.config.js`, `testIsolation` on) and select via `data-cy` only: no `.custom-control-label`, `.nav-tabs .nav-link`, `b-pane` or `.modal-footer .btn-danger` selectors remain, so the identical specs can later run against Vue 3.
   5. A fail-on-`[Vue warn]` Cypress hook and a CI grep gate for Vue 2 constructs (filters, `beforeDestroy`, `$listeners`, `.sync`, `slot=`, `Vue.set`, `@dismissed`) are wired in and demonstrably fail on a seeded violation. (Groundwork for TEST-03, which Phase 7 closes.)
-**Plans:** 3/13 plans executed
+**Plans:** 4/13 plans executed
 
 Plans:
 **Wave 1**
@@ -71,7 +71,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 01-03-PLAN.md — SPIKE-03 (pinia) + SPIKE-04 (Vite env/NODE_ENV/plugin-legacy) + amCharts-under-Vite addendum
-- [ ] 01-05-PLAN.md — CLEAN-01: delete 9 dead files + 4 deps + `main.js` atomically; dead-code guard (keep amCharts)
+- [x] 01-05-PLAN.md — CLEAN-01: delete 9 dead files + 4 deps + `main.js` atomically; dead-code guard (keep amCharts)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-04-PLAN.md — SPIKE-01 (bootstrap-vue-next 1.2.4) + SPIKE-02 (Rollbar 4.x redaction) browser spikes
@@ -234,7 +234,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 3/13 | In Progress | - |
+| 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 4/13 | In Progress | - |
 | 2. Toolchain & Dark Delivery Skeleton | v2.0 | 0/TBD | Not started | - |
 | 3. Shell, Auth & UI Primitive Layer | v2.0 | 0/TBD | Not started | - |
 | 4. Pinia Stores & Ported Logic Tests | v2.0 | 0/TBD | Not started | - |
