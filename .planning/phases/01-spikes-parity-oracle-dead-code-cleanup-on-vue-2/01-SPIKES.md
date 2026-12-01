@@ -1,0 +1,178 @@
+# Phase 1 Spike Verdicts
+
+Created by plan 01-02 (SPIKE-05). Plans 01-03 (SPIKE-03/04) and 01-04 (SPIKE-01/02) append their verdicts below.
+
+Baseline for every figure here: console `vue2-baseline` = production `ff1c41c` (parent pin `83438ae7`), evidence gathered 2026-12-01 at HEAD `745a54a`.
+
+## SPIKE-05 — Operator sign-off packet
+
+**Status: AWAITING OPERATOR DECISION.** Nothing in CLEAN-01 (plan 01-05) starts without it. No file has been deleted and no CSP file was touched by this plan.
+
+### (a) Delete list: 9 paths (`git rm`, run from `services/console/vue`)
+
+| # | Path | Why it is dead |
+|---|------|----------------|
+| 1 | `src/pages/Visits/components/Map/Map.vue` | old USA demo map (`usaHigh`, mock cities, `animated-number-vue`); imported nowhere. NOT the live `components/DeviceMap/DeviceMap.vue` |
+| 2 | `src/pages/Visits/components/Map/Map.scss` | only consumer is `Map.vue` |
+| 3 | `src/pages/Visits/components/Map/mock.js` | only consumer is `Map.vue` |
+| 4 | `src/pages/Visits/components/Calendar/Calendar.vue` | only `v-calendar` user |
+| 5 | `src/pages/Visits/components/Calendar/Calendar.scss` | only consumer is `Calendar.vue` |
+| 6 | `src/pages/Visits/components/AreaChart/AreaChart.vue` | imported nowhere |
+| 7 | `src/components/Sparklines/Sparklines.vue` | only `<apexchart>` user |
+| 8 | `src/components/Sparklines/Sparklines.scss` | only consumer is `Sparklines.vue` |
+| 9 | `src/mixins/layout.js` | the unused `layoutMixin` |
+
+All 9 are tracked at HEAD (verified with `git ls-files --error-unmatch`).
+
+### (b) Dependency removals: 4, not 6
+
+Remove from `vue/package.json` and `vue/yarn.lock` with `yarn remove`:
+
+- `animated-number-vue` `^1.0.0` (drags out transitive `animejs@^2.2.0`)
+- `apexcharts` `^3.24.0`
+- `v-calendar` `^1.1.1`
+- `vue-apexcharts` `^1.6.0`
+
+Only these 4 go. `@amcharts/amcharts4` and `@amcharts/amcharts4-geodata` are NOT removed (see keep-list).
+
+### (c) `vue/src/main.js` edits (same change as the deletions and `yarn remove`)
+
+```
+line 6:       import VCalendar from 'v-calendar';
+line 7:       import VueApexCharts from 'vue-apexcharts';
+line 12:      import layoutMixin from './mixins/layout';
+lines 79-81:  Vue.use(VCalendar, { firstDayOfWeek: 2 });
+line 82:      Vue.component('apexchart', VueApexCharts);
+line 83:      Vue.mixin(layoutMixin);
+```
+
+Removing these half-way breaks the app at startup (RESEARCH P2), so all six go together with the files. Confirmed present at the same line numbers at HEAD (grep output in the evidence section). Forced follow-ups: `tests/security/csp-browser.cjs` lines 142-147 (drop the calendar half, keep the toast half, retitle the PASS line), `tests/security/README.md:43` (drop `v-calendar 1.1.1`), comment-only line shift in `tests/unit/footer-hostnames.cjs:52`, and a new `tests/unit/dead-code-guard.cjs` that asserts amCharts is PRESENT.
+
+### (d) KEEP list (never presented as deletable)
+
+| Keep | Why |
+|------|-----|
+| `@amcharts/amcharts4` `^4.10.13` and `@amcharts/amcharts4-geodata` `^4.1.19` | LIVE device map. `src/components/DeviceMap/DeviceMap.vue:46-48` lazy-imports `amcharts4/core`, `amcharts4/maps`, `amcharts4-geodata/worldLow`. `tests/unit/device-geo.cjs:188` asserts those exact imports. |
+| `src/components/DeviceMap/DeviceMap.vue`, `src/utils/deviceGeo.js` | live; consumed by `pages/Devices/DeviceDetail.vue:329,342` and `pages/Visits/Visits.vue:125,132` (Visits.vue is the live Dashboard) |
+| `src/pages/Visits/Visits.vue`, `.../CheckinsTimeline/CheckinsTimeline.vue` | live (`Routes.js:12`); only the `Map`/`Calendar`/`AreaChart` children of `Visits` are dead |
+| `src/components/Widget/Widget.vue` | live in Login/PasswordReset; owns the `$listeners` hits |
+| `src/components/Notifications/NotificationsDemo/ListGroup.scss` | imported by `Notifications.vue:123` |
+| `d3-color` resolution pin: `package.json:57` (`"d3-color": "3.1.0"`) and `:117` (resolutions/overrides); `yarn.lock:3613` | amCharts 4 still depends on `d3-force`/`d3-geo`/`d3-geo-projection`/`d3-selection`/`d3-transition`; `d3-color@1 - 3` has dependents at `yarn.lock:3658` and `:3680`. Do not touch `overrides`/`resolutions`. |
+| `vue.config.js:43-54` `IgnorePlugin` for amCharts export deps (`pdfmake`/`xlsx`/`canvg`) | drops about 5.5 MiB of never-loaded chunks from the live map |
+
+### (e) Extra orphans (NOT in CLEAN-01; operator opt-in)
+
+Verified tracked and with zero inbound references in `src`, `tests`, `cypress` (outside their own files):
+
+- `src/components/Form/Form.vue`, `src/components/Form/Form.scss`
+- `src/components/Notifications/NotificationsDemo/Messages.vue`, `NewNotificationsList.vue`, `NotificationsList.vue`, `Progress.vue`
+- `src/core/screenHelper.js`
+- `src/pages/Visits/Visits.scss`
+
+Deleted only if the operator selects `approve-plus-orphans`. Note: `NotificationsDemo/ListGroup.scss` stays regardless.
+
+### (f) CSP host identities (Phase 1 changes NO CSP)
+
+- `d37gvrvc0wt4s1.cloudfront.net` is Rollbar's retired snippet CDN (`/js/v1.9.1/rollbar.min.js` still served 200, `Content-Length: 27494`; host root titled "Rollbar | Error Tracking Tool That Fixes Errors Too"). `cdnjs.cloudflare.com` is cdnjs (`rollbar.js/3.1.0/rollbar.min.js` 200). The Vue console uses neither (`git grep "cloudfront|cdnjs|cdn.rollbar" -- vue/src vue/public vue/Dockerfile vue/tests` finds nothing). Source: RESEARCH SPIKE-05, re-verified by curl in the research session.
+- The live header on `https://console.thinx.cloud/` still lists both hosts plus `'unsafe-eval'` in `script-src`. In this repo, `src/default.conf:23` and `vue/default.conf:28` carry both hosts. The other two lockstep files (gluster `default.conf` / `console-default.conf.prod`) live outside this repo.
+- Discrepancy for the operator: `CHANGELOG.md:23` says OBS-ROLLBAR-01 replaced the v1.9.1 snippet "that loaded the retired `d37gvrvc0wt4s1.cloudfront.net` CDN", and `CHANGELOG.md:27` says "Legacy CSP swaps `d37gvrvc0wt4s1.cloudfront.net` and `cdnjs.cloudflare.com` for `cdn.rollbar.com`". Yet the live Vue console CSP and both in-repo Vue/legacy confs still list the two old hosts. So either the swap landed only on the legacy conf path, or it was not rolled to the Vue path. Phase 1 records this only; the 4-file CSP lockstep stays untouched (Phase 2/3 owns CSP, SEC-01 in Phase 7).
+- Prohibition check: no edit to `default.conf`, `console-default.conf.prod`, `vue/default.conf` or `src/default.conf` in this plan (confirmed by `git status`: only `01-SPIKES.md` added).
+
+### (g) D12: the live device map has no Vue 3 requirement
+
+The device map is live and spec-covered (`device-map.spec.js` is part of the parity oracle), but milestone text is stale: `REQUIREMENTS.md:14` CLEAN-01 lists "amCharts4 `Map`" as dead, `:120` DEFER-07 says "Device map feature (library choice pending; amCharts5 has license strings)", `:126` Out of Scope says "Port amCharts 5 / apexcharts / v-calendar | Dead code in the Vue 2 app", and `research/STACK.md:262` calls a real device map "a separate planned feature". Phase 7's "same Cypress specs green on both apps" cannot pass unless Vue 3 ships the map.
+
+**Research default recommendation (recorded for the operator to accept or modify):**
+
+1. Add a new requirement to port `DeviceMap`: Device-Detail map in Phase 5, Dashboard map in Phase 6.
+2. Library for Vue 3: keep amCharts 4 via the same lazy `import()` calls.
+3. Reword CLEAN-01 (core list is 9 files + 4 deps, amCharts kept), DEFER-07, and the Out of Scope row accordingly.
+4. SPIKE-04 addendum (recorded by plan 01-03) builds the three amCharts imports in the scratch Vite project to confirm chunk sizes and how the `pdfmake`/`xlsx`/`canvg` export deps are excluded; its output feeds this decision and the Phase 2-3 budgets.
+
+### (h) D13: the first push publishes local-only commits
+
+RESEARCH D13 counted 12 local-only commits (11 docs + `632fc51`). That count is stale: at HEAD `745a54a`, `git rev-list --count origin/thinx-staging..HEAD` = **20** and `HEAD..origin/thinx-staging` = **0** (a pure fast-forward). The extra commits are the Phase 1 planning/baseline docs and plan 01-01 work. All 20 verify as good-signature signed (`%G?` = `G`). Non-`.planning` content that would ship on a `thinx-staging` push, which IS the production deploy for the console:
+
+- `dev/Dockerfile`, `vue-dev/Dockerfile` (`632fc51 fix(build-env): move console-build-env to node 24 lts, patch undici and libnotify`)
+- `vue/package.json` (1 line), `vue/scripts/check-bundle-symbols.cjs` (new, 408 lines), `vue/scripts/ci-image-run.sh` (new, 102 lines)
+- `docs/superpowers/specs/2026-11-20-vue3-migration-design.md` (design spec, 247 lines)
+
+The rest is docs under `.planning`. The 01-01 `diff --name-only ff1c41c HEAD -- vue src` gate showed only the three tooling files, so production runtime behaviour is unchanged. The operator should acknowledge that the first Phase 1 push carries all of this (and that plan 01-16's production-deploy checkpoint should name them).
+
+### Recommended options (operator may accept or modify)
+
+| Item | Recommendation |
+|------|----------------|
+| Deletion scope | `approve-core`: 9 files + 4 deps, amCharts and DeviceMap kept |
+| Extra orphans | defer (outside the researched core); revisit as a separate cleanup |
+| CSP hosts | confirm unchanged in Phase 1; record the CHANGELOG-vs-live discrepancy for Phase 2/3 |
+| D12 | adopt the default: new requirement (Phase 5 Device Detail, Phase 6 Dashboard), keep amCharts 4 via lazy imports |
+| D13 | acknowledge the 20 local commits (listed above) |
+
+## Evidence: fresh pre-delete gates (run 2026-12-01, HEAD `745a54a`, from `services/console`)
+
+### Gate 1: reachability (plan verify command, count must be 0)
+
+Command:
+```
+git grep -nE "components/Map/Map|components/Calendar/Calendar|components/AreaChart/AreaChart|components/Sparklines/Sparklines|mixins/layout" -- vue/src ':!vue/src/pages/Visits/components/Map/*' ':!vue/src/pages/Visits/components/Calendar/*' ':!vue/src/pages/Visits/components/AreaChart/*' ':!vue/src/components/Sparklines/*' ':!vue/src/mixins/layout.js'
+```
+Output (all hits):
+```
+vue/src/main.js:12:import layoutMixin from './mixins/layout';
+```
+Count of hits excluding `vue/src/main.js`: **0** (PASS). The only inbound import is the `main.js` registration that CLEAN-01 removes.
+
+Supplementary relative-path importer scan across `src`, `tests`, `cypress` (outside the dead directories): only `src/main.js:12` (the same line) and `src/store/index.js:4 import layout from './layout'`, which is the Vuex `store/layout` module, a different file, not `mixins/layout`. No `tests`/`cypress` reference to `Sparklines`, `AreaChart`, `Visits/components/(Map|Calendar)` or `layoutMixin`.
+
+Q1 broad grep (everything matching `Map/Map|Calendar/Calendar|AreaChart|Sparklines|animated-number|layoutMixin|mixins/layout|v-calendar|VCalendar|apexchart|apexcharts|amcharts`, run in `vue/`, dead dirs filtered out) hits only:
+```
+package.json:27,28 (amcharts, KEEP)   package.json:31,32,42,44 (4 deps to remove)
+src/components/DeviceMap/DeviceMap.vue:46-48 (live amCharts imports, KEEP)
+src/main.js:6,7,12,79,82,83 (the six edits above)
+tests/security/README.md:43, tests/security/csp-browser.cjs:142,147 (forced test/doc edits)
+tests/unit/device-geo.cjs:95,97,122,188 (amCharts, KEEP)
+vue.config.js:50 (amCharts IgnorePlugin, KEEP)
+```
+This matches RESEARCH Q1 exactly; no new live consumer of the dead set exists.
+
+### Gate 2: keep-list (amCharts 4 and DeviceMap still live)
+
+Command: `git grep -lE "amcharts4" -- vue/src | grep -q DeviceMap/DeviceMap.vue && echo KEEPLIST_OK`
+
+`git grep -l` output:
+```
+vue/src/components/DeviceMap/DeviceMap.vue
+vue/src/pages/Visits/components/Map/Map.vue      <- the DEAD demo map, deleted by CLEAN-01
+```
+Result: `KEEPLIST_OK` (PASS). After CLEAN-01 only `DeviceMap.vue` references amCharts 4, so the dependency must stay.
+
+DeviceMap consumers (live):
+```
+vue/src/pages/Devices/DeviceDetail.vue:329:import DeviceMap from '@/components/DeviceMap/DeviceMap';
+vue/src/pages/Devices/DeviceDetail.vue:342:  components: { BuildLogDialog, DeviceMap },
+vue/src/pages/Visits/Visits.vue:125:import DeviceMap from '@/components/DeviceMap/DeviceMap';
+vue/src/pages/Visits/Visits.vue:132:  components: { CheckinsTimeline, BuildLogDialog, DeviceMap },
+```
+
+### Gate 3: d3-color pin
+
+```
+package.json:57:    "d3-color": "3.1.0",
+package.json:117:   "d3-color": "3.1.0",
+yarn.lock:3613:"d3-color@1 - 3", d3-color@3.1.0:
+yarn.lock:3658:    d3-color "1 - 3"
+yarn.lock:3680:    d3-color "1 - 3"
+```
+
+## Operator decision (to be recorded by the continuation agent)
+
+| Field | Value |
+|-------|-------|
+| Deletion scope option | _pending_ (`approve-core` / `approve-plus-orphans` / `modify`) |
+| CSP hosts confirmed unchanged | _pending_ |
+| D12 recommendation | _pending_ (adopt default / modify) |
+| D13 20 local commits acknowledged | _pending_ |
+| Approver | _pending_ |
+| Date | _pending_ |
+| CLEAN-01 (01-05) cleared | _pending_ |
