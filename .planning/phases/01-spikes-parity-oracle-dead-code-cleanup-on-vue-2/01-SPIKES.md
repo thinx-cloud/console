@@ -231,3 +231,40 @@ The 4 inline scripts are: the modern-browser probe (`import.meta.resolve` check,
 - Carry to Phase 2: `vue/src/mixins/hostnames.js:22` has `if (key === 'API' && process.env.NODE_ENV === 'development') {`, which is live in production today only because `vue/Dockerfile:47` sets `ENV NODE_ENV=development`. It flips as soon as Phase 2 builds with `NODE_ENV=production` on the command, so the Vite port must replace it with an explicit variable (not `import.meta.env.DEV`).
 
 Evidence logs lived in the session scratchpad and were not committed (scratch only, per the prohibition on committing spike code).
+
+## SPIKE-03 — verdict (GO)
+
+**Status: GO, 2026-12-01 (plan 01-03).** `pinia@4.1.0` installs and imports cleanly under yarn classic in the CI image, provided `@vue/devtools-api@8.2.1` is an **explicit** dependency. The `pinia@3.0.4` fallback is not needed. No repo file changed (scratch dir inside the container, thrown away with it).
+
+### Method
+
+Inside `thinxcloud/console-build-env:vue` (node v24.22.3, yarn 1.22.22), empty scratch `package.json`, every install with `--ignore-scripts --exact`. Pins and publish dates (`npm view <pkg> time`, checked 2026-12-01; the 14-day cutoff is 2026-11-17):
+
+| Package | Pin | Published |
+|---------|-----|-----------|
+| pinia | 4.1.0 | 2026-10-14 |
+| @vue/devtools-api | 8.2.1 | 2026-07-25 |
+| vue | 3.5.45 | 2026-11-05 |
+
+### Measured
+
+| Step | Result |
+|------|--------|
+| 1. `yarn add pinia@4.1.0 vue@3.5.45` (no devtools-api) | `warning " > pinia@4.1.0" has unmet peer dependency "@vue/devtools-api@^8.2.1"` |
+| 1a. `import('pinia')` and `require('pinia')` | both fail: `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@vue/devtools-api' imported from .../node_modules/pinia/dist/pinia.js` |
+| 2. `yarn add @vue/devtools-api@8.2.1` | no warning; ESM `import('pinia')` OK (`createPinia`, `defineStore` are functions); `require('pinia')` OK |
+| 2a. smoke | `createPinia()` + `defineStore` + an action ran: `store n=2` |
+| 3. `package.json` dependencies | `{"@vue/devtools-api":"8.2.1","pinia":"4.1.0","vue":"3.5.45"}` |
+| 4. `rm -rf node_modules` then `yarn install --frozen-lockfile --ignore-scripts` | **exit 0** (run twice, both exit 0); ESM import still OK after the clean install |
+
+Without the explicit devtools-api, yarn classic does not auto-install peers, so the missing package surfaces only at runtime as `ERR_MODULE_NOT_FOUND`, and a Vite build would fail to resolve it. Phase 2 must list `@vue/devtools-api` `8.2.1` in `vue/next/package.json` `dependencies` next to `pinia` `4.1.0`.
+
+### Peer metadata (assumption A9 resolved)
+
+`pinia@4.1.0` `peerDependencies`: `{"@vue/devtools-api":"^8.2.1","typescript":">=5.6.0","vue":"^3.5.11"}`. `peerDependenciesMeta`: `typescript` is **`optional: true`**; `@vue/devtools-api` is `optional: false`. So the `typescript >=5.6.0` peer produces no warning and no requirement when TypeScript is absent. It only matters if `vue/next` pins TypeScript: then it must be 5.6 or newer (the Vue 2 app stays on `typescript ~4.5.5`, which pinia would reject, but pinia is installed in `vue/next` only).
+
+### Carry to Phase 2
+
+- Pin table entries: `pinia` `4.1.0` and `@vue/devtools-api` `8.2.1`, both exact, both published well before the cutoff.
+- Re-run this once in the real Vue 3 Dockerfile stage (the research asked for that; this spike used the CI image, which is the same base image as the Dockerfile's `FROM`).
+- Fallback `pinia@3.0.4` recorded as **not needed**.
