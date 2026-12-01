@@ -3,13 +3,10 @@
 import Vue from 'vue';
 import BootstrapVue from 'bootstrap-vue';
 import Toasted from 'vue-toasted';
-import VCalendar from 'v-calendar';
-import VueApexCharts from 'vue-apexcharts';
 
 import store from './store';
 import router from './Routes';
 import App from './App';
-import layoutMixin from './mixins/layout';
 
 import Rollbar from 'vue-rollbar';
 import CrispChat from '@dansmaculotte/vue-crisp-chat'
@@ -76,11 +73,6 @@ if (!/^[0-9a-f]{32,}$/i.test(rollbarAccessToken || '')) {
 }
 Vue.use(Moment);
 Vue.use(BootstrapVue);
-Vue.use(VCalendar, {
-  firstDayOfWeek: 2
-});
-Vue.component('apexchart', VueApexCharts);
-Vue.mixin(layoutMixin);
 Vue.use(Toasted, {duration: 10000});
 
 Vue.config.productionTip = false;

@@ -134,17 +134,14 @@ const errors = [];
     assert(requests.some(r => r.endpoint === 'rollbar'), 'bundled Rollbar should send telemetry to fixture');
     console.log('PASS configured bundled Rollbar telemetry (fixture endpoint)');
   }
-  // Exercise the two dependencies whose bundled global probes hit the catch
-  // fallback, rather than merely accepting their blocked eval diagnostics.
+  // Exercise the dependency whose bundled global probe hits the catch
+  // fallback, rather than merely accepting its blocked eval diagnostics.
   await page.evaluate(() => {
     const vm = Array.from(document.querySelectorAll('*')).map(el => el.__vue__).find(vm => vm && vm.$toasted);
     vm.$toasted.show('CSP toast dependency probe', { duration: 10000 });
-    const calendar = new vm.$options._base({ parent: vm, render: h => h('v-calendar') });
-    document.body.appendChild(calendar.$mount().$el);
   });
   await page.getByText('CSP toast dependency probe').waitFor();
-  await page.locator('.vc-container').waitFor();
-  console.log('PASS vue-toasted and v-calendar render through their CSP-safe window fallback');
+  console.log('PASS vue-toasted renders through its CSP-safe window fallback');
   await page.waitForTimeout(250);
   const unexpectedViolations = violations.filter(v => !isKnownGlobalProbe(v, origin));
   assert.deepStrictEqual(unexpectedViolations, [], 'unexpected application CSP violations: ' + JSON.stringify(unexpectedViolations));

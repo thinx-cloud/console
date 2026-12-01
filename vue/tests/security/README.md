@@ -27,7 +27,7 @@ The dummy Rollbar token deliberately enables the bundled notifier. Omit
 
 Coverage includes password login success/failure, OAuth provider links, consent
 and token exchange, password reset request/confirmation, dashboard rendering,
-Rollbar delivery to fixtures, toast/calendar rendering, and positive controls
+Rollbar delivery to fixtures, toast rendering, and positive controls
 that verify both injected inline scripts and event attributes are blocked.
 
 Dependency audit:
@@ -40,9 +40,9 @@ Dependency audit:
   This suite therefore does not establish live Crisp widget compatibility.
 - `vue-rollbar` uses bundled `rollbar` 2.26.4. The browser check enables it with a
   dummy token and verifies telemetry through the existing `connect-src` origin.
-- `vue-toasted` 1.1.28 and `v-calendar` 1.1.1 contain old bundled webpack helpers
-  that try `Function("return this")`. CSP blocks those probes; both catch the
-  exception and use `window`. Their rendered toast/calendar checks pass with
+- `vue-toasted` 1.1.28 contains an old bundled webpack helper
+  that tries `Function("return this")`. CSP blocks that probe; it catches the
+  exception and uses `window`. Its rendered toast check passes with
   eval disabled. The test permits only these exact known helper bodies at the
   CSP-reported bundle locations. Any other eval or script violation fails.
   These blocked probes can still appear in a browser's CSP diagnostics.
