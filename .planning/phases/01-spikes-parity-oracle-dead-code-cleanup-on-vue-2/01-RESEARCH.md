@@ -1,64 +1,75 @@
 # Phase 1: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2) - Research
 
-**Researched:** 2026-11-30
-**Domain:** Execution detail for a Vue 2.6 / vue-cli 5 console (`services/console/vue`): dead-code deletion, template-filter removal, baseline tag + freeze, Cypress 9 to 16 upgrade with selector hardening, warning/grep gates, and five de-risking spikes for the Vue 3 build that comes after.
-**Confidence:** HIGH for repo facts, deletion list, filter list, Cypress 16 breaking changes, SPIKE-03/04/05 pre-answers. MEDIUM for bootstrap-vue-next runtime behaviour (source read, not yet run in a browser) and Rollbar 4.x end-to-end redaction (source read, payload test not yet run).
+**Researched:** 2026-11-30 (force-refresh, second pass, after the production device-map merge)
+**Domain:** Execution detail for a Vue 2.6 / vue-cli 5 console (`services/console/vue`): dead-code deletion, template-filter removal, baseline tag + freeze, Cypress 9 to 16 upgrade with selector hardening, warning/construct gates, and five de-risking spikes for the Vue 3 build that follows.
+**Confidence:** HIGH for repo facts, deletion list, filter list, baseline anchor, Cypress 16 breaking changes, SPIKE-03/04/05 pre-answers. MEDIUM for bootstrap-vue-next runtime behaviour (source read twice, not yet run in a browser) and Rollbar 4.x end-to-end redaction (source read, payload test not yet run).
 
-**Method note.** The milestone ecosystem research (`.planning/research/*`) was consumed, not redone. Where it was wrong or stale, this file says so (section "Findings that change the plan"). Several spikes were **pre-run** in scratch directories outside the repo (Docker `thinxcloud/console-build-env:vue`, `--ignore-scripts`). Nothing in the repo was modified. No `CONTEXT.md` exists for this phase, so there are no locked decisions beyond the ROADMAP/REQUIREMENTS text.
+**Method note.** This file replaces the first pass written against stale ref `b9b0b10`. Every repo fact below was re-derived this session from the CURRENT tree (console HEAD `f526174`, which contains production `ff1c41c`), not carried over. Facts that did not need re-deriving (registry dates, tarball contents, scratch-build evidence) are marked "carried, spot re-checked". No `CONTEXT.md` exists for this phase, so there are no locked discuss-phase decisions beyond ROADMAP/REQUIREMENTS/STATE. Nothing in the repo was modified except gitignored build output (`vue/dist`, `vue/cypress/results`) by the baseline run.
 
-**Tag legend:** `[VERIFIED: x]` = confirmed by a command run or a file read this session (quote beside discrete values). `[CITED: url]` = official docs read this session. `[ASSUMED]` = not verified; collected in the Assumptions Log.
+**Tag legend:** `[VERIFIED: x]` = a command run or file read this session (discrete values quoted beside the claim). `[CITED: url]` = official docs read this session. `[ASSUMED]` = not verified; collected in the Assumptions Log.
+
+<user_constraints>
+## User Constraints (from CONTEXT.md)
+
+No `CONTEXT.md` exists for Phase 1 (`has_context=false`). Binding inputs are: the ROADMAP Phase 1 text and its hard constraints, REQUIREMENTS.md, STATE.md decisions (including "Phase 1 must be re-planned against production ff1c41c: keep @amcharts/amcharts4(+geodata) ... only pages/Visits/components/Map demo is dead"), and `AGENTS.md`. Treat the STATE.md re-plan decision as locked.
+</user_constraints>
 
 <phase_requirements>
 ## Phase Requirements
 
 | ID | Description | Research Support |
 |----|-------------|------------------|
-| CLEAN-01 | Delete dead Visits/demo components + only-consumers | Exact delete list, `main.js` edits, removable deps, `csp-browser.cjs` coupling (section "Q1") |
-| CLEAN-02 | Remove template filters | 8 usages / 4 files / 3 filters with replacement methods + the one `.cjs` anchor that must change (section "Q2") |
-| CLEAN-03 | Baseline git tag + security-only gate | Existing `v1.999` tag is NOT the production state; correct tag target; enforceable freeze guard (section "Q3") |
-| SPIKE-01 | bootstrap-vue-next 1.2.4 completeness | Source-level findings + exact spike build/evidence (section "Q4 / SPIKE-01") |
-| SPIKE-02 | Rollbar 2.x to 4.x redaction parity | Source diff + Cypress payload test design (section "Q4 / SPIKE-02") |
-| SPIKE-03 | pinia@4.1.0 + devtools-api under yarn classic | PRE-RUN in the real build-env image, verdict already evidenced (section "Q4 / SPIKE-03") |
-| SPIKE-04 | Vite env / NODE_ENV / Node / plugin-legacy | PRE-RUN, all four unknowns answered with output (section "Q4 / SPIKE-04") |
-| SPIKE-05 | Operator sign-off + CSP host identity | Host identity verified live; sign-off packet (section "Q4 / SPIKE-05") |
-| TEST-01 | Cypress 16 on Vue 2, `data-cy` only | Config migration, `Cypress.env()` removal, selector table, version picks (section "Q5") |
+| CLEAN-01 | Delete dead Visits/demo components + only-consumers | 9-file delete list re-confirmed on the current tree; **4** removable deps (not 6); amCharts 4 stays; `main.js` edit lines; `csp-browser.cjs` coupling (Q1) |
+| CLEAN-02 | Remove template filters | 8 usages / 4 files / 3 filters, replacement methods, the one `.cjs` anchor (Q2) |
+| CLEAN-03 | Baseline git tag + security-only gate | Correct anchor is production `ff1c41c` (parent pin `83438ae7`); enforceable freeze guard (Q3) |
+| SPIKE-01 | bootstrap-vue-next 1.2.4 completeness | Source findings re-checked against the tarball; spike build and assertions (Q4) |
+| SPIKE-02 | Rollbar 2.x to 4.x redaction parity | Source diff; Cypress payload test with negative control; test 4.2.1 as well (Q4) |
+| SPIKE-03 | pinia@4.1.0 + devtools-api under yarn classic | Pre-run evidence; peers re-checked (Q4) |
+| SPIKE-04 | Vite env / NODE_ENV / Node / plugin-legacy | Pre-run evidence plus one new addendum: amCharts 4 under Vite (Q4) |
+| SPIKE-05 | Operator sign-off + CSP host identity | Packet contents changed: device map, 4 deps, scope drift (Q4) |
+| TEST-01 | Cypress 16 on Vue 2, `data-cy` only | Config migration, `Cypress.env` removal, **TypeScript >= 5 requirement**, selector table, version picks (Q5) |
 </phase_requirements>
 
 ## Summary
 
-Phase 1 is mostly mechanical, but ten facts found in the repo change how it must be planned. The biggest: the existing git tag `v1.999` is **318 commits behind** production, so it cannot be the rollback anchor the roadmap describes; Cypress 16 **removes `Cypress.env()`**, which the repo's support code and one spec use; `eslint-plugin-cypress@7.x` (the "newest 14-day-old" the roadmap suggests) needs **ESLint >= 10**, which the Vue 2 toolchain (ESLint 8.57.1) cannot run; and deleting the global `VCalendar` registration breaks a probe in `tests/security/csp-browser.cjs`.
+The first research pass was correct about the Vue 2 tree **as of `b9b0b10`**, but production moved: console `ff1c41c` ships a live amCharts 4 device map on the Dashboard and Device Detail. The drafted plans (01-01 .. 01-16) assume the old baseline in at least these places: the tag target (`b9b0b10`), "six dependencies" removed (two of them, `@amcharts/amcharts4` and `@amcharts/amcharts4-geodata`, are now live), the "amcharts gone from the served bundle" proof, the construct inventory (a fourth `beforeDestroy`), and the Cypress spec/stub counts (a new spec). The 9-file dead list itself is unchanged and re-confirmed.
 
-Three of the five spikes are already answered with evidence: SPIKE-03 (Pinia 4.1.0 needs the explicit `@vue/devtools-api@8.2.1` under yarn classic, proven both ways), SPIKE-04 (all four unknowns answered by real `vite build` runs), and SPIKE-05's host identity (verified live). SPIKE-01 has strong source-level findings that already change the design (use `createBootstrap()` **and** `<BApp>`; `useModal().hide(trigger, id)` has the arguments in the opposite order to `$bvModal.hide(id)`). SPIKE-02 needs the browser payload test, which this file designs (Cypress-based, because the Playwright harness is not a repo dependency).
+Six further facts change the plan and were not in the first pass: (1) Cypress 15+ requires **TypeScript 5.x or newer** while the repo pins `typescript ~4.5.5` and has three `.ts` Cypress files; (2) `b-nav-item-dropdown` in the installed BootstrapVue 2.21.2 has **no `toggle-attrs` prop** (the first pass assumed it did); (3) `rollbar@4.2.1` (2026-11-13) is now past the 14-day rule, so SPIKE-02 should test it too; (4) `Cypress.expose` can be populated from `setupNodeEvents` (now documented, no longer an assumption); (5) the new `device-map.spec.js` is part of the parity oracle, so the Vue 3 app must eventually ship the map (a milestone scope gap the operator must decide at SPIKE-05); (6) the parent's local checkout was stale: production's parent pin is `83438ae7` -> console `ff1c41c`.
 
-The Vue 3 migration-lint inventory was produced read-only with the repo's **existing** ESLint 8.57.1 + eslint-plugin-vue 8.7.1 (no toolchain change), and matches an independent ESLint 9 + plugin 10.12.1 run exactly.
+Baseline on the current tree: `yarn test:unit` exits 0 (500 `ok` lines, `selftest: 24 passed, 0 failed`); `yarn build:perf` exits 0 in the CI image (JS 9.17 MiB raw / 3.23 MiB gzip against a 10.15 MB budget); the Cypress 9 suite result is in "Baseline" below.
 
-**Primary recommendation:** Tag production (`b9b0b10`) as `vue2-baseline` first (zero risk, before any edit), then run spikes in scratch dirs, then CLEAN-01, CLEAN-02, Cypress runner upgrade (serialize anything touching `package.json`/`yarn.lock`), selector hardening, gates, and finally the `vue2-frozen` tag + freeze guard at phase close. Ship as Vue 2 only through the normal `thinx-staging` flow.
+**Primary recommendation:** Tag production `ff1c41c` as `vue2-baseline` first (read-only, zero risk), run the spikes in scratch dirs in parallel, delete only the 9 dead files plus **four** dependencies (`animated-number-vue`, `apexcharts`, `vue-apexcharts`, `v-calendar`), keep amCharts 4 and the `d3-color` pin, convert the three Cypress `.ts` files to `.js` while moving to Cypress 16.3.0, and prove the deploy with `apexcharts` / `vc-container` / `v-calendar` going to 0 while `amcharts` / `worldLow` stay above 0.
 
 ## Findings that change the plan (read first)
 
-| # | Finding | Evidence | Consequence |
-|---|---------|----------|-------------|
-| F1 | **`v1.999` is not the production baseline.** | `git describe` of the console submodule prints `v1.999-318-g97b6318`; `git diff --stat v1.999 HEAD -- vue` = `146 files changed, 30618 insertions(+), 1105 deletions(-)`; parent `git ls-tree HEAD services/console` = `160000 commit b9b0b10365d7043c473b67eb04f8f018f8ffb30c` [VERIFIED: git] | Tag a **new** annotated tag on `b9b0b10` (parent HEAD `440f685b` == `origin/thinx-staging`, i.e. what was pushed/deployed). Do not reuse `v1.999`. |
-| F2 | **Cypress 16 removes `Cypress.env()`** (and `cy.exec`, `execTimeout`, `allowCypressEnv`; Node 20 AND 25 dropped; `keystrokeDelay` 10 to 0; Electron deprecated). | Official migration guide [CITED: docs.cypress.io/app/references/migration-guide]. Repo uses `Cypress.env(...)` in `cypress/support/credentials.js:23,48`, `cypress/support/commands.ts:97-98`, `cypress/integration/admin.spec.js:10-11`; `cypress.json` has `"execTimeout": 60000` [VERIFIED: git grep] | TEST-01 includes an env-access rewrite. Local Node is **v25.1.0** (`node --version`), which Cypress 16 rejects: run Cypress via the CI image (Node 24.22.3) or Node 22/24. |
-| F3 | **`eslint-plugin-cypress@7.x` needs ESLint >= 10.** | `npm view eslint-plugin-cypress@7.0.5 peerDependencies` = `{"eslint":">=10","@typescript-eslint/parser":">=8"}`; 4.x-6.x need `>=9`; 3.6.0 needs `>=7` [VERIFIED: npm registry]. Installed `eslint` is `8.57.1`, plugin is `2.15.2`, and the plugin is **not wired** into `.eslintrc` or `eslintConfig` [VERIFIED: file read + git grep] | Roadmap note "pick newest >= 14 days" resolves to `7.0.5` (2026-11-13) but it cannot run on the Vue 2 tree. Leave the devDependency alone in Phase 1 (or `3.6.0` if linting specs is wanted). `7.0.5` belongs to `vue/next` (Phase 2, ESLint 10). |
-| F4 | **`tests/security/csp-browser.cjs` depends on the global `v-calendar` registration.** | Lines 142-147: `const calendar = new vm.$options._base({ parent: vm, render: h => h('v-calendar') });` ... `await page.locator('.vc-container').waitFor();` and `tests/security/README.md:43` [VERIFIED: file read] | CLEAN-01 must edit this probe (drop the calendar half, keep the toast half). It is not run in CI (needs Playwright, which is not in `package.json`), so a miss would be silent. |
-| F5 | **One `.cjs` unit test anchors on the filter syntax.** | `tests/unit/milestone-v116.cjs:435`: `mutate('<td>{{ build.date | fromNow }}</td>', '<td tabindex="0">{{ build.date | fromNow }}</td>')` and `:143` `filters: { fromNow: v => (v ? String(v) : '—') }` [VERIFIED: file read] | CLEAN-02 forces a one-line edit to that spec. Record it so Phase 4's "no `.cjs` spec edited" criterion is measured against the `vue2-frozen` tag, not against Phase 1 start. |
-| F6 | **Construct counts in the milestone research are stale.** | Inventory run: `.sync` = **0** (research said 7); `@dismissed` = **18** in 11 files (research said 14); `slot=` = **9** (8 after Calendar is deleted); `Vue.set` = 3 sites (`List.vue:74`, `Notifications.vue:85,92`); `$listeners` = 3 lines in `Widget.vue` (not `IconButton`) [VERIFIED: eslint + git grep] | Size the gate and the Phase 3/5 wrapper layer from these numbers. |
-| F7 | **The repo's own ESLint can run the Vue 3 migration rules.** | `eslint 8.57.1`, `eslint-plugin-vue 8.7.1`, `vue-eslint-parser 8.3.0` produced the identical counts as ESLint 9.39.4 + plugin 10.12.1 + parser 10.4.1 [VERIFIED: both runs] | The "read-only scan" and the lint half of the gate need **no new dependency**. |
-| F8 | **Live CSP is the shared gluster file and differs from `vue/default.conf`.** | `curl -sI https://console.thinx.cloud/` returns `script-src 'self' ... https://d37gvrvc0wt4s1.cloudfront.net https://cdnjs.cloudflare.com 'unsafe-eval'`; `vue/default.conf` `script-src` has no `'unsafe-eval'` [VERIFIED: curl + file read]. `CHANGELOG.md` [Unreleased] claims "Legacy CSP swaps `d37gvrvc0wt4s1.cloudfront.net` and `cdnjs.cloudflare.com` for `cdn.rollbar.com`" but `src/default.conf:23` and the live header still list both [VERIFIED] | Phase 1 changes **no** CSP. Flag the CHANGELOG discrepancy to the operator in the SPIKE-05 packet. |
-| F9 | **More orphans exist than the roadmap list.** | Static import-graph from `main.js` (398 of 740 `src/` files reachable) + `git grep`: `components/Form/Form.{vue,scss}`, `components/Notifications/NotificationsDemo/{Messages,NewNotificationsList,NotificationsList,Progress}.vue`, `core/screenHelper.js`, `pages/Visits/Visits.scss` have no consumer [VERIFIED: script + git grep] | Not in CLEAN-01's list: include only if the operator extends the sign-off (Open Question 1). `NotificationsDemo/ListGroup.scss` is **live** (`Notifications.vue:123`). |
-| F10 | **`yarn test:unit` is green at baseline.** | `LC_ALL=C yarn --silent test:unit` exit 0 in 26 s, 488 `ok` lines, last line `device-settings: all ok`, no file modified [VERIFIED: run] | The baseline for "unit suite still passes" exists. Cypress + build baseline still has to be captured in the CI image before the first edit. |
+| # | Finding | Evidence | Consequence for plans |
+|---|---------|----------|-----------------------|
+| D1 | **Production is console `ff1c41c`, not `b9b0b10`.** Parent `origin/thinx-staging` = `83438ae7`, which pins `ff1c41c`. The local parent checkout was stale at `440f685b` (pin `b9b0b10`). | After `git fetch origin thinx-staging` in the parent: `git ls-tree origin/thinx-staging services/console` prints `160000 commit ff1c41c2fa4b8fb433b50d5895686e48a1efefc6	services/console`; `git rev-parse origin/thinx-staging` = `83438ae7838b9b82b36be39f5debb7731a67bac6`; console `git rev-parse origin/thinx-staging` = `ff1c41c2fa4b8fb433b50d5895686e48a1efefc6`; `git merge-base --is-ancestor ff1c41c HEAD` true [VERIFIED: git] | Plan 01-01 Task 1 and its verify command must target `ff1c41c`. Gate before tagging: `git diff --stat ff1c41c HEAD -- vue src` prints only `vue/package.json`, `vue/scripts/check-bundle-symbols.cjs`, `vue/scripts/ci-image-run.sh` (tooling, verified identical to production in behaviour). |
+| D2 | **amCharts 4 is live; CLEAN-01 removes 4 dependencies, not 6.** | `src/components/DeviceMap/DeviceMap.vue:46-48`: `import(/* webpackChunkName: "device-map" */ '@amcharts/amcharts4/core'),` `.../maps'),` `.../amcharts4-geodata/worldLow'),`. `tests/unit/device-geo.cjs:188`: `assert.deepEqual(imports, ['@amcharts/amcharts4/core', '@amcharts/amcharts4/maps', '@amcharts/amcharts4-geodata/worldLow']);`. `vue.config.js:50` carries an `IgnorePlugin` for `@amcharts/amcharts4` export deps [VERIFIED: file read + git grep] | Remove only `animated-number-vue`, `apexcharts`, `vue-apexcharts`, `v-calendar`. Plans 01-03, 01-06, 01-16 and the `dead-code-guard.cjs` core must change; the guard must assert amCharts is **present**. |
+| D3 | **The `d3-color` resolution pin stays.** `@amcharts/amcharts4@4.10.40` depends on `d3-force`, `d3-geo`, `d3-geo-projection`, `d3-selection`, `d3-transition` | `npm view @amcharts/amcharts4 dependencies`; `yarn.lock:3613` `"d3-color@1 - 3", d3-color@3.1.0:` with dependents at lines 3658 and 3680 (`d3-color "1 - 3"`) [VERIFIED] | Closes first-pass assumption A1 (it assumed the pin might vanish). Do not touch `overrides`/`resolutions`. `yarn remove` also drops transitive `animejs` (via `animated-number-vue`) automatically. |
+| D4 | **Bundle proof symbols changed.** Dead files are unreachable, so they are not bundled. The bundle carries `apexcharts` / `v-calendar` only because `main.js` registers them globally. | Production served bundle counts (checker in url mode, 4 scripts): `amcharts=24 am4core=20 apexcharts=1514 ApexCharts=50 vc-container=48 v-calendar=20 VCalendar=0 animejs=0 AnimatedNumber=0 sparkline=24 usaHigh=0 worldLow=8 pdfmake=0 xlsx=0 canvg=0 confirm-ok=0 device-map=36 formatRssi=10 msgBoxConfirm=24 decodeHtml=3 appConfig=2 firstDayOfWeek=44 Sparklines=0` [VERIFIED: `node scripts/check-bundle-symbols.cjs --url https://console.thinx.cloud --report ...`] | Post-deploy proof: **`--absent apexcharts,ApexCharts,vc-container,v-calendar`** and **`--present amcharts,worldLow,device-map`**; and `confirm-ok` present once the dialog hooks ship. Do NOT use `animejs`/`AnimatedNumber`/`usaHigh`/`Sparklines` (already 0, cannot prove anything). `decodeHtml`/`appConfig` can drop but may also exist in vendor code: compare local pre/post `--dir` counts instead of expecting 0. The bundle contains both a modern and a legacy build (`app.*.js` and `app-legacy.*.js`), so counts double. |
+| D5 | **Cypress >= 15 requires TypeScript 5.x or newer; the repo has `typescript ~4.5.5` and three `.ts` Cypress files.** | "To use TypeScript with Cypress, you need TypeScript 5.x, 6.x, or 7.x." History: "Cypress 15.0.0: Raised minimum required TypeScript version from 4.0+ to 5.0+" [CITED: docs.cypress.io/app/tooling/typescript-support]. Installed `typescript` = `4.5.5` (`node_modules/typescript/package.json`); `.ts` files: `cypress/plugins/index.ts`, `cypress/support/commands.ts`, `cypress/support/index.ts`; none carries a type annotation (grep for `: string/number/boolean/any`, `declare`, `interface`, `namespace` in `commands.ts` = empty); no `.ts` under `src/` [VERIFIED] | TEST-01a: **convert `commands.ts` -> `commands.js`, `index.ts` -> `e2e.js`, delete `plugins/`**; do not bump `typescript` (vue-cli 5 / `@vue/eslint-config-typescript ^10` / `vue-tsc ^0.31` are tied to 4.x). Behaviour of Cypress 16 with TS 4.5.5 was not run [ASSUMED]; conversion removes the question. |
+| D6 | **`Cypress.expose` can be populated in `setupNodeEvents`.** | "The guide's example copies a value from `config.env` into `config.expose` inside `setupNodeEvents`, then returns `config`" (`config.expose.FEATURE_FLAG = config.env.FEATURE_FLAG`); `CYPRESS_*` variables populate `env` only; `cy.env()` is async and read-only; `Cypress.expose()` is synchronous [CITED: docs.cypress.io/app/references/migration-guide] | Closes first-pass A3. The skip-gate design is settled: booleans via `config.expose` from `setupNodeEvents`; secrets via `cy.env([...])` inside the login commands. |
+| D7 | **First-pass A7 was wrong: BootstrapVue 2.21.2 `b-nav-item-dropdown` has no `toggle-attrs`.** Its props are `pick(BDropdownProps, [..., 'html','lazy','menuClass','noCaret','role','text','toggleClass'])`; the toggle `<a>` gets only `staticClass: 'nav-link dropdown-toggle'` plus `toggleClasses` and `id: toggleId` (`node_modules/bootstrap-vue/src/components/nav/nav-item-dropdown.js:14-30,62-72`) [VERIFIED: file read]. bootstrap-vue-next's `BDropdown` has `toggleAttrs`, so the two apps differ. | Replace the single `[data-cy=settings-dropdown] .dropdown-toggle` selector (`profile.spec.js:115`; template hook `Header.vue:39`) with an **app-owned `toggle-class`** (for example `toggle-class="settings-dropdown-toggle"`) and select that class; add it to the selector-guard allow-list with a comment. Works in both apps. |
+| D8 | **First-pass A5 verified.** BV2 checkbox renders `domProps: { value: this.value, checked: this.isChecked }` on the `<input>` and `attrs: this.computedAttrs` (`node_modules/bootstrap-vue/src/mixins/form-radio-check.js:~259-273`). `BASE_PROPS` of `$bvModal` includes `'id'` with the comment "Prop ID is allowed, but really only should be used for testing" (`components/modal/helpers/bv-modal.js:32-38`); `propsToSlots` maps `okTitle`->`modal-ok`, `cancelTitle`->`modal-cancel` [VERIFIED: file read] | `input[data-cy=..]` / `input[value=..]` selectors and the shared `id: 'confirm-dialog'` + VNode `okTitle` approach are mechanically sound in Vue 2. Click-through on a `<span data-cy>` inside the button is DOM bubbling, still to be proven by the first run [ASSUMED]. |
+| D9 | **`rollbar@4.2.1` (2026-11-13) is eligible under the 14-day rule today; STACK.md pins 4.2.0.** | `npm view rollbar time`: `4.2.0 2026-10-27T14:21:32.268Z`, `4.2.1 2026-11-13T14:35:20.845Z` (cutoff 2026-11-16) [VERIFIED: npm registry] | SPIKE-02 runs the payload test on **both** 4.2.0 and 4.2.1 and reports which to pin for OBS-01. |
+| D10 | **`device-map.spec.js` is now part of the parity oracle**, and DeviceMap adds new framework-coupled facts. | The spec asserts `[data-cy=dashboard-device-map]`, `[role=img]` with `aria-label` `Map with 2 device locations`, and `svg`; fixtures `devices-geo.json`, `devices-no-location.json`; `DeviceMap.vue:58` uses `beforeDestroy()`; `tests/unit/device-geo.cjs:189` asserts `assert.match(src, /beforeDestroy\(\) \{[\s\S]*this\.chart\.dispose\(\)/);` [VERIFIED] | Phase 7 "the same Cypress specs green on both apps" cannot pass unless Vue 3 ships the map. Requirements text does not cover it (D12). The construct gate's `beforeDestroy` count is 4, not 3, and `DeviceMap.vue` is a legitimate permanent hit on the frozen tree. |
+| D11 | **Seven specs stub `console.error`, not six.** | `cy.stub(win.console, 'error').as('consoleError')` at `auth-extras:17`, `dashboard:14`, `device-detail:18`, `device-map:18`, `devices:14`, `history:12`, `profile:19` [VERIFIED: git grep] | The `[Vue warn]` hook must not be blinded by a later `cy.stub` replacing the wrapper (Vue 2 warns through `console.error`). Use `cy.spy` (calls through) in those seven, or fold their assertion into the gate; see Q6. |
+| D12 | **Milestone documents are stale about amCharts and the device map.** | `REQUIREMENTS.md:14` CLEAN-01 text lists "amCharts4 `Map`"; `:120` `DEFER-07: Device map feature (library choice pending; amCharts5 has license strings)`; `:126` Out of Scope row `Port amCharts 5 / apexcharts / v-calendar | Dead code in the Vue 2 app`; `research/STACK.md:262` says "A real device map is a separate planned feature" [VERIFIED: grep] | Not Phase 1 implementation work, but SPIKE-05's packet must put it to the operator: (a) add a requirement to port `DeviceMap` (suggest owner Phase 5 for Device Detail + Phase 6 for Dashboard), (b) library for Vue 3: keep amCharts 4 via the same dynamic imports, (c) reword CLEAN-01 and DEFER-07 / Out of Scope. Until decided, the parity oracle includes a feature with no Vue 3 requirement. |
+| D13 | **Pushing the console branch will also publish 12 local-only commits**, 11 of them docs, one (`632fc51`) a `vue-dev/`+`dev/` Dockerfile change. | `git log --oneline origin/thinx-staging..HEAD` lists 15 commits incl. `632fc51 fix(build-env): move console-build-env to node 24 lts, patch undici and libnotify`; `git diff --stat origin/thinx-staging HEAD -- . ':!.planning'` = `dev/Dockerfile`, `vue-dev/Dockerfile`, `vue/package.json`, the two new scripts, and the design spec [VERIFIED: git] | Surface in the SPIKE-05 / ship packet so the operator knows the first Phase 1 push carries them. Plan 01-16's production-deploy checkpoint should name them. |
+| D14 | **Perf budget was raised for the map; headroom exists.** | `perf-budget.json`: `totalJs` `rawBytes` 7950000 -> `10150000`, `gzipBytes` 3150000 -> `3750000`. Measured: `JS total:  9.17 MiB raw / 3.23 MiB gzip`, `CSS total: 622.07 KiB raw / 90.77 KiB gzip` [VERIFIED: diff + run] | CLEAN-01 only shrinks the bundle; budgets are upper bounds. No `perf-budget.json` edit in Phase 1. |
 
 ## Architectural Responsibility Map
 
 | Capability | Primary Tier | Secondary Tier | Rationale |
 |------------|-------------|----------------|-----------|
 | Dead-code deletion, filter replacement, `data-cy` hooks | Browser/Client (Vue 2 SPA source) | Build/CI | Source edits in `vue/src`; verified by unit + Cypress + build |
-| Cypress upgrade, support files, gates | Build/CI (`vue/` scripts + parent `.circleci` job `test-vue-console`) | Browser/Client | Test runner only; parent CI runs by script name so new gates ride existing `yarn test:unit` / `yarn test:ci` |
-| Baseline tag + freeze guard | Git (console repo `thinx-cloud/console`) | Build/CI, developer workstation hook | Tag lives in the console repo; guard runs as script + husky pre-push |
-| Spikes (bootstrap-vue-next, Rollbar, Pinia, Vite) | Scratch (outside repo) | Docker build-env image | Throwaway; only verdicts are committed |
+| Cypress upgrade, support files, gates | Build/CI (`vue/` scripts + parent `.circleci` job `test-vue-console`) | Browser/Client | The parent job runs by script name (`yarn test:unit`, `yarn build:perf`, `yarn test:ci`), so new gates ride existing scripts |
+| Baseline tag + freeze guard | Git (console repo `thinx-cloud/console`) | Build/CI, workstation hook (husky) | Tag lives in the console repo; guard is a script + `.husky/pre-push` |
+| Spikes (bootstrap-vue-next, Rollbar, Pinia, Vite, amCharts-under-Vite) | Scratch (outside repo) | Docker build-env image | Throwaway; only verdicts are committed |
 | CSP / nginx | CDN-Edge (gluster file) | In-image `default.conf` | **Unchanged in Phase 1**; SPIKE-05 only identifies hosts |
 | Rollbar scrubbing | Browser/Client (SDK config) | Rollbar API (third party) | Redaction happens in the browser before the POST |
+| Device map rendering | Browser/Client (`DeviceMap.vue`, lazy `device-map` chunk) | Build (webpack `IgnorePlugin`) | Same-origin chunk, no new CSP host (comment in `DeviceMap.vue:10-12`) |
 
 ## Standard Stack
 
@@ -66,306 +77,235 @@ The Vue 3 migration-lint inventory was produced read-only with the repo's **exis
 
 | Library | Version | Purpose | Why / Verification |
 |---------|---------|---------|--------------------|
-| cypress (devDependency) | **16.3.0** | TEST-01 runner upgrade (from 9.5.4; installed 9.7.0) | Published 2026-11-10 = 20 days old (cutoff for the 14-day rule today is 2026-11-16); `16.4.0` (2026-11-25) is too new; `engines.node` = `^22.0.0 \|\| ^24.0.0 \|\| >=26.0.0`; `postinstall` = `node dist/index.js --exec install` (downloads the binary, existing behaviour) [VERIFIED: npm registry]. STACK.md pinned `16.2.1`; `16.3.0` is now eligible and newer. |
-| (no new lint packages) | ESLint 8.57.1 + eslint-plugin-vue 8.7.1 | Migration inventory + gate | Already installed [VERIFIED: node_modules/*/package.json] |
-| eslint-plugin-cypress | leave `^2.12.1` (installed 2.15.2) | n/a in Phase 1 | See F3. If spec linting is wanted: `3.6.0` (peer `eslint >=7`, published 2024-10-11). |
+| cypress (devDependency) | **16.3.0** exact | TEST-01 (from `^9.5.4`, installed 9.7.0) | Published 2026-11-10 = 20 days old (14-day cutoff today = 2026-11-16); `16.4.0` (2026-11-25) is too new; `engines.node` = `^22.0.0 \|\| ^24.0.0 \|\| >=26.0.0`; `postinstall` = `node dist/index.js --exec install` [VERIFIED: npm registry]. |
+| (no new lint packages) | ESLint 8.57.1 + eslint-plugin-vue 8.7.1 | Migration inventory + gate | Already installed; produced the inventory below [VERIFIED: ran] |
+| eslint-plugin-cypress | leave `^2.12.1` (installed 2.15.2) | n/a | `7.x` needs `eslint >=10` (peer), not runnable on ESLint 8; the newest 14-day-old 7.x is `7.0.5` (2026-11-13) for `vue/next` in Phase 2 [VERIFIED: npm view] |
+
+**Removed in CLEAN-01 (4):** `animated-number-vue`, `apexcharts`, `vue-apexcharts`, `v-calendar`.
+**Kept (explicit):** `@amcharts/amcharts4`, `@amcharts/amcharts4-geodata` (live `DeviceMap`), `chart.js`, `vue-chartjs` (CheckinsTimeline), `awesome-bootstrap-checkbox` (`src/styles/theme.scss:17`), `vue-moment`, `@dansmaculotte/vue-crisp-chat`, `typescript ~4.5.5`.
 
 ### Spike-only (scratch directories, never added to the repo, install with `--ignore-scripts`)
 
 | Package | Pin | Published | Used by |
 |---------|-----|-----------|---------|
-| vue / vite / @vitejs/plugin-vue | 3.5.45 / 8.3.7 / 6.0.10 | 2026-11-05 / 2026-11-09 / 2026-10-10 | SPIKE-01/02/04 |
-| bootstrap-vue-next | **1.2.4** exact | 2026-11-10 (20 days) | SPIKE-01 |
-| bootstrap | 5.3.8 | 2025-08-26 | SPIKE-01 |
-| unplugin-vue-components | 32.1.0 | 2026-05-20 | SPIKE-01 |
-| vue-router | 4.6.4 | 2025-12-11 | SPIKE-01 |
+| vue / vite / @vitejs/plugin-vue | 3.5.45 / 8.3.7 / 6.0.10 (latest now 3.5.46 / 8.4.0 / 6.0.11) | 2026-11-05 / 2026-11-09 / 2026-10-10 | SPIKE-01/02/04 |
+| bootstrap-vue-next | **1.2.4** exact (1.2.5 on 2026-11-20 and 1.3.0 on 2026-11-24 are too new) | 2026-11-10 | SPIKE-01 |
+| bootstrap / unplugin-vue-components / vue-router | 5.3.8 / 32.1.0 / 4.6.4 (4.6.5 published 2026-11-13 is now eligible; 5.6.0 is latest) | 2025-08-26 / 2026-05-20 / 2025-12-11 | SPIKE-01 |
 | pinia / @vue/devtools-api | 4.1.0 / 8.2.1 | 2026-10-14 / 2026-07-25 | SPIKE-03 |
-| rollbar | 4.2.0 | 2026-10-27 | SPIKE-02 |
+| rollbar | **4.2.0 and 4.2.1** (D9) | 2026-10-27 / 2026-11-13 | SPIKE-02 |
 | cypress | 16.3.0 | 2026-11-10 | SPIKE-02 + TEST-01 |
+| @amcharts/amcharts4 + geodata | the repo's resolved versions (addendum, Q4) | n/a | SPIKE-04 addendum |
 
-Dates from STACK.md and `npm view <pkg> time` [VERIFIED: npm registry, 2026-11-30]. No spike package declares `preinstall`/`install`/`postinstall` except cypress (`npm view <pkg> scripts.postinstall`) [VERIFIED].
+Dates [VERIFIED: `npm view <pkg> time`, 2026-11-30].
 
-**Installation (repo, TEST-01 only):**
+**Installation (repo):**
 ```bash
 cd services/console/vue
-yarn add -D cypress@16.3.0 --exact
-yarn remove @amcharts/amcharts4 @amcharts/amcharts4-geodata animated-number-vue apexcharts vue-apexcharts v-calendar   # CLEAN-01
-# both commands rewrite yarn.lock; Dockerfile and CI use `yarn install --frozen-lockfile`, so commit package.json + yarn.lock together
+yarn remove animated-number-vue apexcharts vue-apexcharts v-calendar      # CLEAN-01 (4 packages)
+yarn add -D cypress@16.3.0 --exact                                        # TEST-01
+# both rewrite yarn.lock; Dockerfile and CI use `yarn install --frozen-lockfile`, so commit package.json + yarn.lock together; serialize these two commands
 ```
 
 ## Package Legitimacy Audit
 
 | Package | Registry | Age (pinned version) | Downloads | Source Repo | Verdict | Disposition |
 |---------|----------|----------------------|-----------|-------------|---------|-------------|
-| cypress 16.3.0 | npm | 20 days (pin); 8 yrs project | 6.9M/wk | github.com/cypress-io/cypress | SUS (reason `too-new`: seam scores the *latest* release, 16.4.0, published 2026-11-25) | Flagged `cypress` [WARNING: flagged as suspicious — verify before using.] Planner: add one `checkpoint:human-verify` before `yarn add` (combine with the SPIKE-05 sign-off task). The pinned 16.3.0 meets the 14-day rule; the `postinstall` only downloads the Cypress binary (already the case for 9.x). |
-| bootstrap-vue-next 1.2.4 | npm | 20 days (pin) | 79k/wk | github.com/bootstrap-vue-next/bootstrap-vue-next | SUS (`too-new`, latest 1.3.0 published 2026-11-24) | Scratch-only. Never installed in the repo in Phase 1. |
-| rollbar 4.2.0 | npm | 34 days (pin) | 571k/wk | github.com/rollbar/rollbar.js | SUS (`too-new`, latest 4.2.1 published 2026-11-13) | Scratch-only. |
-| vite 8.3.7, vue 3.5.45, @vitejs/plugin-vue 6.0.10, vue-eslint-parser | npm | >= 14 days (pin) | 268M, 25M, 15M, 11M/wk | official repos | SUS (`too-new`: latest dist-tags newer than the pins) | Scratch-only. |
-| pinia 4.1.0, @vue/devtools-api 8.2.1, unplugin-vue-components 32.1.0 | npm | months | 7.5M, 20M, 2.4M/wk | official repos | OK | Scratch-only. |
+| cypress 16.3.0 | npm | 20 days (pin); existing devDependency since the repo began | 6.9M/wk | github.com/cypress-io/cypress | SUS (seam reason `too-new`: it scores `latest` = 16.4.0, published 2026-11-25) | `cypress` [WARNING: flagged as suspicious — verify before using.] Planner: keep one `checkpoint:human-verify` before `yarn add`. The name is not new to the repo (9.x already installed); the pinned 16.3.0 meets the 14-day rule; `postinstall` only downloads the Cypress binary, as today. |
+| bootstrap-vue-next 1.2.4, rollbar 4.2.0/4.2.1, vite, vue, @vitejs/plugin-vue | npm | pins >= 14 days (rollbar 4.2.1 is 17 days) | 79k, 571k, 268M, 25M, 15M /wk | official repos | SUS (`too-new` against newer `latest`) | Scratch-only, never installed in the repo in Phase 1. |
+| pinia 4.1.0, @vue/devtools-api 8.2.1, unplugin-vue-components 32.1.0 | npm | months | 7.5M, 20M, 2.4M /wk | official repos | OK (pinia re-run this session) | Scratch-only. |
 
-**Packages removed due to SLOP:** none. **Flagged SUS:** cypress (repo install), the rest scratch-only. All registry names above are the real names confirmed by official docs/STACK research and `npm view`; none were discovered via web search alone.
+**Packages removed due to SLOP:** none. **Flagged SUS:** cypress (repo install); the rest are scratch-only. All names come from official docs / the milestone STACK research and `npm view`, none from web search alone. `gsd-tools query package-legitimacy check` re-run this session for `cypress`, `rollbar`, `bootstrap-vue-next`, `pinia` [VERIFIED].
 
 ## Architecture Patterns
 
 ### Phase flow (data/control flow, not files)
 
 ```
-                    operator
-                       |  SPIKE-05 packet (delete list + host identity + CHANGELOG discrepancy)
-                       v
-  git: tag vue2-baseline @ b9b0b10 ------------------------------------> rollback anchor
-       |
-       v                         scratch dirs (outside repo, --ignore-scripts)
-  SPIKE-01..04 ---- verdicts ---> 01-SPIKES.md (only committed artefact)
-       |
-       v
-  CLEAN-01 (git rm + main.js + yarn remove + csp-browser.cjs/README) --\
-  CLEAN-02 (filters -> methods + milestone-v116.cjs anchor + new test) --+--> yarn test:unit + yarn build:perf + yarn test:ci
-  TEST-01a (cypress 16, cypress.config.js, cy.env/expose, TS support) --/          |
-  TEST-01b (data-cy hooks in templates + specs rewritten)                           v
-  gates (vue-warn hook, construct gate + selftest)                           Docker build (nvm Node 22.15) -> nginx image
-       |                                                                            |
-       v                                                                            v
-  vue2-frozen tag + freeze guard (pre-push + test:unit) --------> push console thinx-staging -> bump parent pin -> parent thinx-staging (= production deploy)
+ operator --SPIKE-05 packet (9-file list, 4 deps, keep-list incl. amCharts, hosts, D12 scope gap, D13 pushed commits)--+
+                                                                                                                      v
+ git: tag vue2-baseline @ ff1c41c ----------------------------------------------------------------> rollback anchor
+      |
+      v                              scratch dirs (outside repo, --ignore-scripts)
+ SPIKE-01..04 (+ amCharts-under-Vite addendum) ---- verdicts ---> 01-SPIKES.md (only committed artefact)
+      |
+      v
+ CLEAN-01 (git rm 9 + main.js + yarn remove 4 + csp-browser.cjs/README + dead-code-guard) --\
+ CLEAN-02 (filters -> methods + milestone-v116.cjs anchor + filter-removal test) -----------+--> yarn test:unit + yarn build:perf + yarn test:ci
+ TEST-01a (cypress 16.3.0, cypress.config.js, expose/cy.env, .ts -> .js) ------------------/             |
+ TEST-01b..e (data-cy hooks in templates + spec rewrites)                                                 v
+ gates (vue-warn hook with spy design, construct gate + selftest)                                  Docker build -> nginx image
+      |                                                                                                   |
+      v                                                                                                   v
+ vue2-frozen tag + freeze guard (pre-push + test:unit) --> push console thinx-staging -> bump parent pin -> parent thinx-staging (= production deploy)
 ```
 
 ### Recommended file layout additions (Vue 2 tree)
 ```
 vue/
-├── cypress.config.js          # replaces cypress.json
-├── cypress/support/e2e.ts     # or keep index.ts + e2e.supportFile (see Q5)
-├── cypress/support/vue-warn.js# fail-on-[Vue warn] hook
+├── cypress.config.js            # replaces cypress.json
+├── cypress/support/e2e.js       # was index.ts (D5)
+├── cypress/support/commands.js  # was commands.ts (D5)
+├── cypress/support/vue-warn.js  # fail-on-[Vue warn] hook
 ├── scripts/check-vue2-constructs.cjs     # construct gate (+ --selftest)
 ├── scripts/check-vue2-freeze.cjs         # freeze guard (tag-based)
-├── scripts/fixtures/vue2-constructs-seed.vue   # seeded violation for the self-test
-├── tests/unit/filter-removal.cjs         # equivalence + no-pipe-syntax test
-├── tests/unit/dead-code-guard.cjs        # deleted paths absent, deps absent, main.js clean
-└── FREEZE.md                  # policy + exemption protocol
+├── scripts/fixtures/vue2-constructs-seed.vue
+├── tests/unit/filter-removal.cjs, dead-code-guard.cjs
+└── FREEZE.md
 .planning/phases/01-.../01-SPIKES.md      # verdict record
 ```
+(`scripts/check-bundle-symbols.cjs` and `scripts/ci-image-run.sh` already exist from plan 01-01 Task 2 and are tree-independent; `check-bundle-symbols.cjs --selftest` is already chained at the end of `test:unit`, verified.)
 
 ### Anti-patterns
-- **Committing spike code.** Roadmap: only verdicts are recorded. Keep scratch in `$TMPDIR`; commit the report and small evidence logs (no tokens).
-- **Editing Vue 2 templates for `data-cy` before CLEAN-02 lands.** Both touch `History.vue`, `Devices.vue`, `DeviceDetail.vue`; order them to avoid conflicts.
-- **Running Cypress 16 on local Node 25.** It is unsupported (F2).
+- **Committing spike code.** Only verdicts are recorded. Keep scratch in the session scratchpad / `mktemp -d`.
+- **Editing templates for `data-cy` before CLEAN-02 lands.** Both touch `History.vue`, `Devices.vue`, `DeviceDetail.vue`.
+- **Running Cypress 16 on local Node 25.** Unsupported. Local nvm has `v22.15.0` and `v24.15.0` (`ls ~/.nvm/versions/node`), so use `nvm use 22.15.0`, or the CI image (Node 24.22.3).
+- **Using `animejs`/`AnimatedNumber`/`usaHigh` as deploy-proof symbols** (D4): already 0 in production.
+- **Asserting amCharts absent anywhere** (guards, scripts, README): it is live now.
 
 ## Don't Hand-Roll
 
 | Problem | Don't Build | Use Instead | Why |
 |---------|-------------|-------------|-----|
-| Filter-syntax detection | A regex over mustaches | `vue/no-deprecated-filter` via the installed ESLint 8 | Understands `\|\|` vs pipe; already gives 8 exact hits |
-| Lifecycle/`$listeners`/`slot=` detection | Regexes | `vue/no-deprecated-destroyed-lifecycle`, `-dollar-listeners-api`, `-slot-attribute`, `-slot-scope-attribute`, `-v-bind-sync`, `-v-on-native-modifier`, `-events-api` | Exist in plugin 8.7.1 and 10.12.1 [VERIFIED: ran] |
-| Dead-code reachability | Manual greps only | The `git grep` set in Q1 **plus** a static import-graph walk (script in Q1) | Greps miss SCSS `src=` and `@import` edges |
-| Cypress-to-Vue-3 selector switching | Per-app `if` in specs | `data-cy` on both apps; one support-file helper for the framework-owned dialog buttons | Roadmap criterion 4 |
-| Vite env/NODE_ENV truth | Reasoning from docs | The 3 pre-run `vite build` outputs in Q4/SPIKE-04 | Already measured |
+| Filter / `$listeners` / `slot=` / `beforeDestroy` detection | Regexes | `vue/no-deprecated-*` rules of the installed ESLint 8.57.1 + eslint-plugin-vue 8.7.1 | Exact; reproduced the same counts as ESLint 9 + plugin 10 in the first pass |
+| Dead-code reachability | Greps only | The `git grep` set in Q1 **plus** a static import-graph walk | Greps miss SCSS `src=` and `@import` edges; the walk re-run this session found the same 9 dead files plus the same extra orphans |
+| Cypress-to-Vue-3 selector switching | Per-app `if` in specs | `data-cy` on both apps; one support helper for framework-owned dialog buttons | Roadmap criterion 4 |
+| Vite env/NODE_ENV truth | Reasoning from docs | The pre-run `vite build` outputs in Q4/SPIKE-04 | Already measured |
+| Deploy proof | Comparing image digests | `check-bundle-symbols.cjs --url` with the D4 symbols | AGENTS.md: verify a deploy by a symbol, not a digest |
 
-**Key insight:** the cheap, exact tools (ESLint rules, `git grep`, an import walk, a few scratch builds) answer almost everything; judgement is only needed for the operator sign-off and the `useConfirm` design.
+## Q1 - CLEAN-01: exact delete list (re-confirmed on current tree)
 
-## Q1 - CLEAN-01: exact delete list
-
-### Evidence the targets are unreferenced (re-run these at execution time as the pre-delete gate)
+### Evidence (re-run these at execution time as the pre-delete gate)
 
 ```bash
 cd services/console/vue
-git grep -nE "Map/Map|Calendar/Calendar|AreaChart|Sparklines|animated-number|layoutMixin|mixins/layout|v-calendar|VCalendar|apexchart|apexcharts|amcharts" -- . ':!yarn.lock' ':!dist'
-git grep -nE "import\(|require\(|require\.context" -- src        # dynamic loads
-git grep -nE "appConfig|decodeHtml" -- src tests cypress          # layoutMixin consumers
+git grep -nE "Map/Map|Calendar/Calendar|AreaChart|Sparklines|animated-number|layoutMixin|mixins/layout|v-calendar|VCalendar|apexchart|apexcharts|amcharts" -- . ':!yarn.lock' ':!dist' ':!scripts/check-bundle-symbols.cjs'
+git grep -nE "import\(|require\(|require\.context" -- src
+git grep -nE "appConfig|decodeHtml" -- src tests cypress
 ```
-Results this session [VERIFIED: git grep]: the first command hits only `package.json` (6 dep lines), `src/main.js` (lines 6, 7, 12, 79, 82, 83), the dead files themselves, and `tests/security/{README.md,csp-browser.cjs}`. The second finds 4 sites, none touching the targets: `Header.vue:97` (`require(\`@/assets/${fallbackPath}\`)`), `DeviceDetail.vue:330` + `Devices.vue:310` (`require.context('@/assets/thinx/ioticons', ...)`), `Profile.vue:252` (`require('@/assets/thinx/default_avatar_sm.png')`). The third hits only `src/mixins/layout.js` itself, so the globally-mixed-in `appConfig` data and `decodeHtml` method have **zero consumers**. No CSS (`src/styles`, component `<style>`) references `sparkline`, `apexcharts`, `.vc-`, `amcharts`, `am4` (empty result) [VERIFIED].
+Results this session [VERIFIED: git grep on HEAD `f526174`]: the first command hits `package.json` (lines 27, 28, 31, 32, 42, 44), `src/main.js` (6, 7, 12, 79, 82, 83), the dead files themselves, `tests/security/{README.md:43, csp-browser.cjs:142,147}`, **and the live files** `src/components/DeviceMap/DeviceMap.vue:46-48`, `tests/unit/device-geo.cjs`, `vue.config.js:50`. The second finds, besides the three `DeviceMap.vue` dynamic imports, `Header.vue:97`, `DeviceDetail.vue:336`, `Devices.vue:310`, `Profile.vue:252`, none touching the dead set. The third hits only `src/mixins/layout.js` itself (zero consumers of `appConfig` / `decodeHtml`). Static import-graph walk from `main.js` (script in the session scratchpad) lists the same unreachable set below.
 
-### `git rm` list (9 files)
+### `git rm` list (9 files, unchanged from the first pass)
 
 | Path | Why |
 |------|-----|
-| `src/pages/Visits/components/Map/Map.vue` | only `@amcharts/amcharts4*` + `animated-number-vue` user; imported nowhere |
-| `src/pages/Visits/components/Map/Map.scss` | only consumer is `Map.vue:111` (`<style src="./Map.scss">`) |
-| `src/pages/Visits/components/Map/mock.js` | only consumer is `Map.vue:24` (`import cities from './mock'`) |
-| `src/pages/Visits/components/Calendar/Calendar.vue` | only `v-calendar` user; contains the 9th `slot=`/`slot-scope` hits |
-| `src/pages/Visits/components/Calendar/Calendar.scss` | only consumer is `Calendar.vue:77` |
-| `src/pages/Visits/components/AreaChart/AreaChart.vue` | imported nowhere (uses `vue-chartjs`, which stays for `CheckinsTimeline`) |
-| `src/components/Sparklines/Sparklines.vue` | only `<apexchart>` user; imported nowhere |
-| `src/components/Sparklines/Sparklines.scss` | only consumer is `Sparklines.vue:60` |
-| `src/mixins/layout.js` | the "unused `layoutMixin`" |
+| `src/pages/Visits/components/Map/Map.vue` | the old demo map (USA, `usaHigh`, mock cities, `animated-number-vue`); imported nowhere. **Not** the live `components/DeviceMap/DeviceMap.vue` |
+| `src/pages/Visits/components/Map/Map.scss`, `.../Map/mock.js` | only consumers are `Map.vue` |
+| `src/pages/Visits/components/Calendar/Calendar.vue`, `.../Calendar.scss` | only `v-calendar` user; owns the 9th `slot=` hit |
+| `src/pages/Visits/components/AreaChart/AreaChart.vue` | imported nowhere |
+| `src/components/Sparklines/Sparklines.vue`, `.../Sparklines.scss` | only `<apexchart>` user |
+| `src/mixins/layout.js` | the unused `layoutMixin` |
 
-(Nine files; `AreaChart` has no sibling scss.) Directories `Map/`, `Calendar/`, `AreaChart/`, `Sparklines/` become empty and disappear.
-
-### `src/main.js` edits (verbatim lines to remove) [VERIFIED: file read]
-
+### `src/main.js` edits (verbatim; same line numbers as production) [VERIFIED: file read]
 ```
 line 6:   import VCalendar from 'v-calendar';
 line 7:   import VueApexCharts from 'vue-apexcharts';
 line 12:  import layoutMixin from './mixins/layout';
-lines 79-81:
-          Vue.use(VCalendar, {
-            firstDayOfWeek: 2
-          });
+lines 79-81:  Vue.use(VCalendar, {
+                firstDayOfWeek: 2
+              });
 line 82:  Vue.component('apexchart', VueApexCharts);
 line 83:  Vue.mixin(layoutMixin);
 ```
-These **must be removed in the same change** as the files and the dependency removal: leaving `import VCalendar from 'v-calendar'` after `yarn remove` breaks the build; leaving `Vue.mixin(layoutMixin)` after deleting `layout.js` breaks it too.
+Remove in the **same change** as the files and `yarn remove`. A comment in `tests/unit/footer-hostnames.cjs:52` says "Mirrors src/main.js:23"; the line will shift by 3 (comment only; its logic reads `hostnames.js`).
 
-### Dependencies that become removable [VERIFIED: package.json lines + yarn.lock]
-`"@amcharts/amcharts4": "^4.10.13"`, `"@amcharts/amcharts4-geodata": "^4.1.19"`, `"animated-number-vue": "^1.0.0"`, `"apexcharts": "^3.24.0"`, `"v-calendar": "^1.1.1"`, `"vue-apexcharts": "^1.6.0"` (yarn.lock entries at lines 14, 19, 2473, 2545, 8148, 8302). **Keep:** `chart.js`, `vue-chartjs` (CheckinsTimeline), `awesome-bootstrap-checkbox` (`src/styles/theme.scss:17` imports it: `@import '../../node_modules/awesome-bootstrap-checkbox/awesome-bootstrap-checkbox';`), `vue-moment` (still `Vue.use(Moment)` at `main.js:77`; removal is not in scope), `@dansmaculotte/vue-crisp-chat` (Phase 2+ concern).
-
-After `yarn remove`, check the security `resolutions`/`overrides` blocks: `d3-color` (`3.1.0`) has dependents `d3-interpolate`/`d3-transition` in `yarn.lock`, which most likely come from the removed packages; run `yarn why d3-color`. Remove a pin only if it no longer resolves anything, in the same commit, and say so in the message [ASSUMED: that d3-color vanishes entirely].
+### Dependencies removable: 4 [VERIFIED: package.json + yarn.lock]
+`"animated-number-vue": "^1.0.0"` (yarn.lock:2473, with transitive `animejs@^2.2.0`), `"apexcharts": "^3.24.0"` (2545), `"v-calendar": "^1.1.1"` (8148), `"vue-apexcharts": "^1.6.0"` (8302).
 
 ### Test/doc edits forced by the deletion
-- `tests/security/csp-browser.cjs` lines 140-147: keep `vm.$toasted.show('CSP toast dependency probe', ...)` and its `waitFor`; delete the `v-calendar` render and `.vc-container` wait; change the PASS message to toasted-only. `tests/security/README.md:43` drops `v-calendar 1.1.1`. The `isKnownGlobalProbe` allow-list stays (extra allowance is harmless).
-- Add `tests/unit/dead-code-guard.cjs` (chain into `test:unit`): asserts the 9 paths do not exist, none of the 6 deps is in `package.json`, `main.js` contains none of `VCalendar|VueApexCharts|layoutMixin|apexchart`, and `Visits.vue` + `CheckinsTimeline.vue` exist.
+- `tests/security/csp-browser.cjs` lines 142-147 (verbatim now): `const calendar = new vm.$options._base({ parent: vm, render: h => h('v-calendar') });` ... `await page.locator('.vc-container').waitFor();` ... `console.log('PASS vue-toasted and v-calendar render through their CSP-safe window fallback');`. Keep the toast half, drop the calendar half, retitle the PASS line. `tests/security/README.md:43` drops `v-calendar 1.1.1`. Not run in CI (needs Playwright, not in `package.json`), so a miss would be silent.
+- Add `tests/unit/dead-code-guard.cjs` chained into `test:unit`: the 9 paths absent; the **4** deps absent from `package.json` and `yarn.lock`; `@amcharts/amcharts4`, `@amcharts/amcharts4-geodata` **present**; `main.js` free of `VCalendar|VueApexCharts|layoutMixin|apexchart`; `Visits.vue`, `CheckinsTimeline.vue`, `components/DeviceMap/DeviceMap.vue`, `utils/deviceGeo.js` present.
 
 ### Must NOT be deleted (explicit)
-- `src/pages/Visits/Visits.vue`: imported as `import Dashboard from '@/pages/Visits/Visits';` at `src/Routes.js:12` [VERIFIED]; it imports `./components/CheckinsTimeline/CheckinsTimeline.vue` (`Visits.vue:114`) and `BuildLogDialog`.
-- `src/pages/Visits/components/CheckinsTimeline/CheckinsTimeline.vue` (the live chart.js chart).
-- `src/components/Widget/Widget.vue`: imported by `Login.vue:96` and `PasswordReset.vue:100` (it owns the `$listeners` hits, but it is live).
-- `src/components/Notifications/NotificationsDemo/ListGroup.scss` (`Notifications.vue:123`).
+`pages/Visits/Visits.vue` (imported at `Routes.js:12`; now hosts the map card), `.../CheckinsTimeline/CheckinsTimeline.vue`, `components/DeviceMap/DeviceMap.vue`, `utils/deviceGeo.js`, `components/Widget/Widget.vue` (live in Login/PasswordReset; owns the `$listeners` hits), `components/Notifications/NotificationsDemo/ListGroup.scss` (`Notifications.vue:123`).
 
-### Extra orphans (NOT in CLEAN-01; operator must opt in)
-`src/components/Form/Form.vue` + `Form.scss`, `src/components/Notifications/NotificationsDemo/{Messages,NewNotificationsList,NotificationsList,Progress}.vue`, `src/core/screenHelper.js`, `src/pages/Visits/Visits.scss` (no `<style>` tag in `Visits.vue`). No `git grep` hit outside themselves. Deleting them is lower-value; recommend listing them in the sign-off and deleting only if approved.
+### Extra orphans (NOT in CLEAN-01; operator opt-in, unchanged)
+`components/Form/Form.{vue,scss}`, `components/Notifications/NotificationsDemo/{Messages,NewNotificationsList,NotificationsList,Progress}.vue`, `core/screenHelper.js`, `pages/Visits/Visits.scss`. List in the sign-off; delete only if approved.
 
 ### Verification after deletion
-`LC_ALL=C yarn test:unit` (26 s), `yarn build:perf` (budgets are upper bounds, a smaller bundle passes; `dist/js` is 7.1 MB today), `yarn test:ci`. After deploy: `curl -s https://console.thinx.cloud/js/chunk-vendors.*.js | grep -c amcharts` must be 0 (AGENTS.md: verify a deploy by grepping a symbol, not by digest). Fetch the real hashed filename from the served `index.html` first.
+`LC_ALL=C yarn test:unit`, `yarn build:perf`, `yarn test:ci` (CI image). After deploy (D4): `node scripts/check-bundle-symbols.cjs --url https://console.thinx.cloud --absent apexcharts,ApexCharts,vc-container,v-calendar --present amcharts,worldLow,device-map`.
 
-## Q2 - CLEAN-02: filter usages and replacements
+## Q2 - CLEAN-02: filter usages and replacements (re-verified)
 
-8 usages, 4 pages, 3 filter names [VERIFIED: grep + ESLint `vue/no-deprecated-filter` = 8]. No `Vue.filter`, no `$options.filters` anywhere.
+8 usages, 4 pages, 3 filter names; `vue/no-deprecated-filter` = 8 [VERIFIED: grep + ESLint run this session]. Definitions: `DeviceDetail.vue:343`, `Devices.vue:315`, `History.vue:185`, `Visits.vue:133`.
 
-| Filter | Defined | Used at | Current body (verbatim) | Replacement |
-|--------|---------|---------|-------------------------|-------------|
-| `fromNow` | `Devices.vue:316`, `DeviceDetail.vue:338` | `Devices.vue:141,221`; `DeviceDetail.vue:39,268` | `if (!val) return '—'; return moment(val).fromNow();` | Move to `methods: { fromNow(val) { ...same body... } }`; template `{{ fromNow(device.lastupdate) }}` / `{{ fromNow(build.date) }}`. Keep `import moment from 'moment'` (Vue 2 app keeps moment; dayjs is Phase 5). |
-| `formatDate` | `History.vue:186` | `History.vue:39,111` | `if (!val) return '—'; return new Date(val).toLocaleString();` | `methods: { formatDate(val) {...} }`; `{{ formatDate(item.date) }}` |
-| `shortDate` | `Visits.vue:122` | `Visits.vue:65,81` | `if (!val) return '—'; return new Date(val).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });` | `methods: { shortDate(val) {...} }`; `{{ shortDate(item.date) }}` |
+| Filter | Used at | Current body (verbatim) | Replacement |
+|--------|---------|-------------------------|-------------|
+| `fromNow` | `Devices.vue:141,221`; `DeviceDetail.vue:39,272` | `if (!val) return '—'; return moment(val).fromNow();` | `methods: { fromNow(val) {...same body...} }`; `{{ fromNow(device.lastupdate) }}` / `{{ fromNow(build.date) }}`. Keep `import moment from 'moment'` (`Devices.vue:286`, `DeviceDetail.vue:323`) |
+| `formatDate` | `History.vue:39,111` | `if (!val) return '—'; return new Date(val).toLocaleString();` | method; `{{ formatDate(item.date) }}` |
+| `shortDate` | `Visits.vue:75,91` | `if (!val) return '—'; return new Date(val).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });` | method; `{{ shortDate(item.date) }}` |
 
-- **Name collisions:** none. `formatDate` also exists in `AdminUsers.vue:92` and `Rsakeys.vue:342`, but as separate components. `fromNow`/`shortDate` appear nowhere else [VERIFIED: git grep]. Delete the four `filters:` blocks.
-- **Why methods and not computed:** the arguments vary per row.
-- **Unit-test impact:** harnesses pass `filters: def.filters` (`undefined` after the change, harmless) and inject a `moment` stub (`moment: () => ({ fromNow: () => 'a moment ago' })` in `device-list-parity.cjs:94`), so existing text assertions (`device-list-parity.cjs:1014` expects `'a moment ago'`) keep covering `fromNow`. **Edit required:** `milestone-v116.cjs:435` anchor and the dead `filters:` option at `:143` (F5). Update the anchor strings to `{{ fromNow(build.date) }}`.
-- **New equivalence test** `tests/unit/filter-removal.cjs`: (1) `git grep`-style scan: no `{{ ... | name }}` pipe syntax in `src/**/*.vue` (reuse the ESLint rule or a `[^|]\|[^|]` check inside mustaches); (2) for each of the 3 methods: `''`, `null`, `undefined` return `'—'`; a fixed ISO date returns exactly what the old filter body returns (compute with the old expression in the test); `fromNow` with the moment stub returns the stub value. This is the "a page that showed Last seen text still shows the same text" proof for `Visits`/`History`, which have no existing text assertion.
+- No name collisions (`formatDate` also exists in `AdminUsers.vue` / `Rsakeys.vue` as separate components). Methods, not computed: arguments vary per row. Delete the four `filters:` blocks.
+- Unit harnesses pass `filters: def.filters` (7 files; becomes `undefined`, harmless) and stub `moment`. **Edit required:** `tests/unit/milestone-v116.cjs:143` (`filters: { fromNow: v => (v ? String(v) : '—') }` becomes a method stub) and `:435` (`mutate('<td>{{ build.date | fromNow }}</td>', '<td tabindex="0">{{ build.date | fromNow }}</td>')` becomes `{{ fromNow(build.date) }}`). Record this edit: Phase 4's "no `.cjs` spec edited" criterion must be measured against `vue2-frozen`.
+- New `tests/unit/filter-removal.cjs`: no `{{ ... | name }}` pipe syntax in `src/**/*.vue`; for each method `''`, `null`, `undefined` give `'—'`; a fixed ISO date equals the old expression; `fromNow` with the moment stub returns the stub value. `Visits.vue` was edited by the map change (`mapPins`, `openDevice`), so re-read it immediately before editing.
 
 ## Q3 - CLEAN-03: baseline tag and freeze
 
-### Tag (do this first; it is read-only and protects everything else)
+### Tag (first; read-only)
 ```bash
 cd services/console
-git diff --stat b9b0b10 HEAD -- vue src     # must print nothing (it did on 2026-11-30)
-git tag -a vue2-baseline b9b0b10 -m "Vue 2.6 console, production state before the v2.0 Vue 3.5 migration (parent pin 440f685b, vue/package.json 2.2.0)"
+git diff --stat ff1c41c HEAD -- vue src     # must list ONLY package.json, scripts/check-bundle-symbols.cjs, scripts/ci-image-run.sh
+git tag -a vue2-baseline ff1c41c -m "Vue 2.6 console, production state before the v2.0 Vue 3.5 migration (parent pin 83438ae7, console ff1c41c, vue/package.json 2.2.0)"
 git push origin vue2-baseline               # separate Bash call from any commit (AGENTS.md)
 ```
-- Target `b9b0b10` = the commit the parent records at `services/console` and that `origin/thinx-staging` of the parent (`440f685b`) deployed [VERIFIED]. The console repo's local `thinx-staging` is 7 commits ahead (docs + `632fc51` build-env), all outside `vue/` and `src/`.
-- Name: `vue2-baseline` (not `v2.x`: `vue/package.json` is already `2.2.0`, which would be confusing next to a "v2.0 milestone"). Signed tag (`-s`) is optional; commits are GPG-signed with pinentry-loopback (memory `gpg-signing-loopback`), so use `-a` unless the agent is unlocked.
-- Optional but cheap: record the running image digest in `01-SPIKES.md` (operator, read-only `docker service inspect`), because a git tag does not preserve the image the rollback needs [ASSUMED: operator has this access, per AGENTS.md swarm notes].
+- Target `ff1c41c` = what parent `origin/thinx-staging` `83438ae7` pins and deploys [VERIFIED, D1]. `v1.999` is **335** commits behind HEAD (`git describe` prints `v1.999-335-gf526174`) and is not an anchor. Name `vue2-baseline`, not `v2.x` (`vue/package.json` is already `2.2.0`).
+- Tags are annotated (`-a`); commits are GPG-signed with pinentry loopback (memory `gpg-signing-loopback`: unlock with `--pinentry-mode ask`, never disable signing); `-s` only if the agent is unlocked.
+- Optional: record the running image digest in `01-SPIKES.md` (operator, read-only `docker service inspect`) because a git tag does not preserve the image [ASSUMED: operator has this access].
 
-### Security-only gate that a single maintainer can actually keep
-There is no `.github/` and no `CODEOWNERS` in the console repo [VERIFIED: ls], and a solo reviewer cannot be forced by branch protection. So make the rule **mechanical and cheap**:
-
-1. **Second tag at phase close:** `vue2-frozen` on the last Phase 1 commit (after CLEAN-01/02, TEST-01, gates). The roadmap says the gate takes effect when the phase closes.
-2. **`scripts/check-vue2-freeze.cjs`** (zero dependencies): `git log --format=%H%x00%B vue2-frozen..HEAD -- vue ':!vue/next'`; every commit touching that scope must carry a trailer `Vue2-Freeze: security|rollback|parity-fix <reason>`; else exit 1. If `vue2-frozen` is not resolvable (shallow clone), print a warning and exit 0 unless `--strict`.
-3. **Wire it where it will actually run:** `.husky/pre-push` (strict; hooks live in `services/console/.husky`, installed by `vue/package.json` `"prepare": "cd .. && npx husky install"` [VERIFIED]) and as the last item of the `test:unit` chain (non-strict), because the parent CI job runs exactly `yarn test:unit`, `yarn build:perf`, `yarn test:ci` [VERIFIED: parent `.circleci/config.yml` job `test-vue-console`], so no parent-repo change is needed.
-4. **`vue/FREEZE.md`:** policy, the three allowed trailers, "land the same fix in `vue/next` the same day", and the review checklist (diff touches only the CVE/regression; no new feature; Cypress green).
-5. **Each later phase's verifier** runs `git diff --stat vue2-frozen..HEAD -- vue ':!vue/next'` and expects only trailered commits.
+### Security-only gate a single maintainer can keep
+No `.github/` and no `CODEOWNERS` in the console repo [VERIFIED: ls]; `.husky/` contains only `commit-msg` (commitlint) [VERIFIED]. So make the rule mechanical:
+1. Tag `vue2-frozen` on the last Phase 1 commit.
+2. `scripts/check-vue2-freeze.cjs` (zero deps): `git log --format=%H%x00%B vue2-frozen..HEAD -- vue ':!vue/next'`; every commit in scope needs a trailer `Vue2-Freeze: security|rollback|parity-fix <reason>`, else exit 1; if the tag is unresolvable print a warning and exit 0 unless `--strict`.
+3. Wire in: `.husky/pre-push` (strict; installed by `vue/package.json` `"prepare": "cd .. && npx husky install"`) and the end of the `test:unit` chain (non-strict). The parent job `test-vue-console` runs exactly `yarn install --frozen-lockfile`, `LC_ALL=C yarn test:unit`, `LC_ALL=C node ../src/test/deploykey.cjs`, `LC_ALL=C node ../src/test/legacy-close-out.cjs`, `yarn build:perf`, `yarn test:ci` [VERIFIED: parent `.circleci/config.yml:270-289`], so no parent change is needed.
+4. `vue/FREEZE.md`: policy, the three trailers, "land the same fix in `vue/next` the same day", review checklist.
+5. Each later phase's verifier runs `git diff --stat vue2-frozen..HEAD -- vue ':!vue/next'`.
 
 ## Q4 - Spikes
 
-Spike code is throwaway: run in `mktemp -d` (or the Docker image), `npm/yarn --ignore-scripts`, commit only `01-SPIKES.md` (+ small logs). Use obviously fake secrets. A 32+ hex dummy Rollbar token (needed to pass the guard) may trip the repo's gitleaks hook if it appears in a committed file: keep it in the scratch dir only, or quote it as `<32-hex-dummy>`.
+Spike code is throwaway: run in the scratchpad / `mktemp -d`, `--ignore-scripts`, commit only `01-SPIKES.md` (+ small logs). Use obviously fake secrets; a 32+ hex dummy Rollbar token may trip the repo's gitleaks hook if committed, so keep it in scratch or quote it as `<32-hex-dummy>`.
 
-### SPIKE-01 - bootstrap-vue-next 1.2.4
-
-**Already established by reading the 1.2.4 tarball** [VERIFIED: `npm pack bootstrap-vue-next@1.2.4`, files under `dist/`]:
+### SPIKE-01 - bootstrap-vue-next 1.2.4 (tarball re-read this session)
 
 | Question | Finding |
 |----------|---------|
-| Kebab `<b-*>` tags | **Resolved by source**: `unplugin-vue-components@32.1.0` does `const name = pascalCase(rawName);` for components and ``const name = `v${pascalCase(rawName)}`;`` for directives, then calls `resolver.resolve(type === "directive" ? name.slice(1) : name)` (`dist/src-S1kwY0Q8.mjs:263,286,509`). `BootstrapVueNextResolver` looks the PascalCase name up in `componentsWithExternalPath`. Mapping all **40 distinct `<b-*>` tags** used in `vue/src` (inventory below): **38 resolve**; the only 2 that do not exist are `b-input-group-append` (5 uses) and `b-input-group-prepend` (1 use), which Bootstrap 5 removed. `v-b-tooltip` (7 uses) resolves via `vBTooltip`. **Decision: no PascalCase codemod needed for tag names**; run the real build to confirm. |
-| Components present | 110 components; directives `vBColorMode, vBModal, vBPopover, vBScrollspy, vBToggle, vBTooltip`; composables `useModal, usePopover, useToast, useToggle, useRegistry, useOrchestratorRegistry, useBreadcrumb, useColorMode, useScrollLock, useScrollspy, useProvideDefaults`. `BFormTags`, `BFormFile`, `BCollapse`, `BNavItemDropdown`, `BDropdownItem`, `BDropdownItemButton`, `BDropdownDivider`, `BNavForm`, `BInput` all exist. |
-| `useModal` outside `setup()` | `useModal` starts with `const orchestratorRegistry = inject(orchestratorRegistryKey, null); if (!orchestratorRegistry) throw Error("useModal() must be called within setup(), and BApp, useRegistry or plugin must be installed/provided.");` and `create()` additionally throws `"BApp component must be mounted to use the modal controller"` unless `_isOrchestratorInstalled` is true. Vue 3.5.45 `inject()` is `const instance = getCurrentInstance(); if (instance \|\| currentApp) { let provides = currentApp ? currentApp._context.provides : ...` [VERIFIED: `@vue/runtime-core@3.5.45/dist/runtime-core.cjs.js:862-866`], so it works inside `app.runWithContext(() => useModal())` **provided the registry is provided at app level**. `createBootstrap()` does `app.use(orchestratorPlugin)` whose `install` does `app.provide(orchestratorRegistryKey, orchestratorRegistry)`; `registryPlugin` provides `showHideRegistryKey` and the modal-manager registry the same way [VERIFIED]. `<BApp>` calls `useOrchestratorRegistry()` which **reuses an injected registry or, if none, `provide()`s a component-level one**. `<BOrchestrator>` (rendered by BApp) sets `_isOrchestratorInstalled` to true on mount. |
-| Consequence | Use **`app.use(createBootstrap())` AND render `<BApp>`**. Then the registry is app-wide: composables work in any component including the one rendering `<BApp>`, in router guards via `app.runWithContext`, and in a module-level singleton created once at boot. With `<BApp>` alone (no plugin) the registry is component-level and the guard path cannot work. `create()` still needs BApp mounted (call it from handlers, not from the root `setup()`). |
-| id-based show/hide | `hide: (trigger?: string, id?: ControllerKey) => void;` and `show: (id?: ControllerKey) => void;` [VERIFIED: `dist/composables/useModal/index.d.mts`]. **Trap:** `$bvModal.hide('x')` is NOT `useModal().hide('x')`: the first parameter is the *trigger*; the id is second. `hide('x')` would hide the last stacked modal. Port `$bvModal.hide(id)` (17 sites) as `hide(undefined, id)`; `$bvModal.show(id)` (14 sites) as `show(id)`. Counts: `$bvModal.show` 14, `.hide` 17, `.msgBoxConfirm` 10, 41 refs total [VERIFIED: git grep]. |
-| Confirm result | `create({...}).show()` returns `Promise<BvTriggerableEvent & AsyncDisposable>`; `BvTriggerableEvent` has `ok: boolean \| null \| undefined`; BApp's `setEventOk` sets `event.ok = event.trigger === "ok" ? true : event.trigger === "cancel" ? false : null`. So Esc/backdrop/close give `null`: treat only `ok === true` as confirmed. Created modals persist until `controller.destroy()` (`onScopeDispose(..., true)` is silent outside a scope, so there is no auto-cleanup under `runWithContext`): dispose in `finally`. |
-| Modal props | `BModal` has `lazy`, `unmountLazy`, `focus: "ok" \| "cancel" \| "close" \| boolean \| string \| ...`, `noTrap`, `noHeaderClose`, `noFooter`, `noBackdrop`, `noCloseOnBackdrop`, `noCloseOnEsc`, `okOnly`, `okVariant`, `cancelVariant`, `teleportDisabled`, `teleportTo`; **no `static` prop**. Emits `ok, cancel, close, esc, backdrop, hide, hidden, show, shown, hide-prevented, ...`, all with a `BvTriggerableEvent` that supports `preventDefault()` (the 16 `@ok` + `bvModalEvt.preventDefault()` sites) [VERIFIED: `BModal.vue.d.mts`]. |
-| Alerts / tabs / checkbox | `BAlert` emits the show/hide family (`close`, `show`, `hide`, `hidden`, `shown`, ...) and **no `dismissed`** (`grep -c dismissed BAlert.vue.d.mts` = 0) so the 18 `@dismissed` sites need the wrapper. `BTabs`: `"update:modelValue": (value: string \| undefined) => any;` and `"update:index": (value: number) => any;` (id vs index). `BTab` has `titleLinkAttrs?: Readonly<AttrsValue>;` (for `data-cy` on the tab link). |
+| Kebab `<b-*>` tags | `unplugin-vue-components@32.1.0` pascal-cases the tag (`const name = pascalCase(rawName);`) before calling the resolver [VERIFIED first pass, `dist/src-S1kwY0Q8.mjs:263,286,509`]. **40 distinct `<b-*>` tags** in `vue/src` today (recounted: 416 tag occurrences excluding the dead files; `b-card` 20, `b-col` 9, `b-row` 6 grew with the map card): 38 resolve, the 2 that do not exist are `b-input-group-append` (5) and `b-input-group-prepend` (1) (Bootstrap 5 removed them). `ls dist/components` shows `BInputGroup` and no append/prepend [VERIFIED]. **No PascalCase codemod needed for tag names**; confirm with the real build. |
+| Components present | `BFormTags`, `BFormFile`, `BCollapse`, `BNavItemDropdown`, `BDropdownItem`, `BDropdownItemButton`, `BDropdownDivider`, `BNavForm`, `BInput`; directive `vBTooltip` (7 uses); composables `useModal`, `useToast`, etc. |
+| `useModal` outside `setup()` | `dist/src/composables/useModal/index.mjs:8`: `if (!orchestratorRegistry) throw Error("useModal() must be called within setup(), and BApp, useRegistry or plugin must be installed/provided.");` [VERIFIED this session]. Vue 3.5.45 `inject()` resolves `currentApp` provides, so `app.runWithContext(() => useModal())` works **if the registry is provided at app level**: `app.use(createBootstrap())` does that; `<BApp>` alone provides a component-level one [VERIFIED first pass]. **Use `app.use(createBootstrap())` AND render `<BApp>`**; `create()` still needs BApp mounted. |
+| id-based show/hide | `dist/composables/useModal/index.d.mts:6-7`: `show: (id?: ControllerKey) => void;` and `hide: (trigger?: string, id?: ControllerKey) => void;` [VERIFIED this session]. **Trap:** `$bvModal.hide('x')` is not `useModal().hide('x')`; port as `hide(undefined, 'x')`. Repo counts: `$bvModal` 41 refs; `show` 14, `hide` 17, `msgBoxConfirm` 10 [VERIFIED: git grep]. |
+| Confirm result | `BvTriggerableEvent.ok`: true only on explicit OK; Esc/backdrop/close give `null`; treat only `ok === true` as confirmed; `destroy()` in `finally` (no auto-dispose under `runWithContext`) [VERIFIED first pass]. |
+| Alerts / tabs | `grep -c dismissed dist/components/BAlert/BAlert.vue.d.mts` = 0 [VERIFIED this session]: no `@dismissed`, the 18 sites (11 files) need the wrapper. `BTabs`: `"update:modelValue": (value: string \| undefined) => any;` and `"update:index": (value: number) => any;`. `BTab` has `titleLinkAttrs: Readonly<...AttrsValue>;`. |
+| Dropdown toggle attrs | `BDropdown` has `toggleAttrs` (`BDropdown.vue.d.mts:78`) and `toggleClass`; BV2's `b-nav-item-dropdown` has only `toggleClass` (D7). |
+| Peers | `{"@floating-ui/vue":"*","@internationalized/date":"*","@vueuse/core":"*","@vueuse/integrations":"*","bootstrap":"^5.3.0","focus-trap":"*","reka-ui":"*","vue":"^3.5.13","vue-router":"*"}`; no install hooks in `scripts` [VERIFIED]. |
 
-**Spike build (scratch Vite app, ~half a day):**
-1. `vue@3.5.45 vite@8.3.7 @vitejs/plugin-vue@6.0.10 unplugin-vue-components@32.1.0 bootstrap-vue-next@1.2.4 bootstrap@5.3.8 vue-router@4.6.4`, `Components({ resolvers: [BootstrapVueNextResolver()] })`, `main.js`: `app.use(createBootstrap()); app.use(router)`; root renders `<BApp><RouterView/></BApp>`.
-2. A template using **kebab tags exactly as the app does** (`b-button`, `b-modal`, `b-form-checkbox`, `b-tabs`, `b-tab`, `b-alert`, `b-form-tags`, `b-form-file`, `b-collapse`, `b-nav-item-dropdown`, `v-b-tooltip`), plus the two removed tags to see the failure mode.
-3. `src/confirm.js`: `export let confirm; export function install(app){ const modal = app.runWithContext(() => useModal()); confirm = async (msg, o) => { const c = modal.create({ body: msg, title: o.title, okTitle: o.okTitle, cancelTitle: o.cancelTitle, focus: 'cancel', okVariant: o.okVariant, lazy: true, unmountLazy: true }); try { return (await c.show()).ok === true } catch { return false } finally { c.destroy() } } }`.
-4. Router: `router.beforeEach` / a component's `beforeRouteLeave` calling `confirm(...)` (this is the `confirmLeave.js` shape; `confirmLeave(vm)` is called from `DeviceDetail.vue:509` and `TransformerEditor.vue:70`).
-5. Cypress (16.3.0) assertions, with `data-cy`: (a) leave-guard prompt appears from the guard; (b) focus lands on "Keep editing"; Enter keeps the user on the page; (c) Esc, backdrop click, close X each resolve `false`; OK resolves `true`; (d) `hide(undefined, id)` hides the right modal and `hide(id)` demonstrably does not; (e) two open/close cycles produce no duplicate ids (`lazy unmount-lazy`); (f) `useToast().create({ body, variant, modelValue: 2000 })` renders and auto-hides; (g) `[Vue warn]` count is zero (use the Q6 hook); (h) kebab-tag components all render; the 2 removed tags warn.
-6. Also run **BApp-only (no plugin)** once and record that the guard path fails: this proves why the plugin is mandatory.
+**Spike build (scratch Vite app, about half a day):** (1) `vue@3.5.45 vite@8.3.7 @vitejs/plugin-vue@6.0.10 unplugin-vue-components@32.1.0 bootstrap-vue-next@1.2.4 bootstrap@5.3.8 vue-router@4.6.4`, `Components({ resolvers: [BootstrapVueNextResolver()] })`, `app.use(createBootstrap()); app.use(router)`, root renders `<BApp><RouterView/></BApp>`. (2) A template with the app's kebab tags exactly as used, plus the two removed tags to record the failure mode. (3) `src/confirm.js` calling `app.runWithContext(() => useModal())` once and `create({...}).show()` per call (`focus: 'cancel'`, `lazy`, `unmountLazy`), `ok === true` only, `destroy()` in `finally`. (4) A `beforeRouteLeave`/guard calling it (the shape of `confirmLeave(vm)`, used at `DeviceDetail.vue` and `TransformerEditor.vue`). (5) Cypress 16.3.0 assertions on `data-cy`: leave-guard prompt from the guard; focus on "Keep editing"; Enter keeps the user on the page; Esc, backdrop, X each resolve false and OK true; `hide(undefined, id)` hides the right modal while `hide(id)` demonstrably does not; two open/close cycles give no duplicate ids; `useToast().create({ body, variant, modelValue: 2000 })` renders and auto-hides; `[Vue warn]` count zero; kebab-tag components render; the two removed tags warn. (6) Run BApp-only (no plugin) once and record that the guard path fails.
+**Go / no-go:** GO if all pass with no `[Vue warn]`. Realistic NO-GOs are recorded as wrapper work: "kebab resolution fails" (then PascalCase codemod, about 400 usages) or "`runWithContext` throws" (then root-`setup()` provide + `inject`). Record exact versions and the `hide(trigger, id)` order. Any changed pin is fed back before Phase 2 is planned.
 
-**Go / no-go evidence:** GO if a-h pass with no `[Vue warn]` and `confirm()` works from a guard via `runWithContext`; NO-GO items are recorded as wrapper work, not scope: the library covers every component, so the realistic NO-GO is "kebab resolution fails" (then PascalCase codemod, ~400 usages) or "`runWithContext` path throws" (then root-`setup()` provide + `inject` in guards). Record the exact versions, the table of 38/40, and the `hide(trigger, id)` order. If any pin must change (for example `1.2.4` misbehaves), feed it back before Phase 2 is planned.
+### SPIKE-02 - Rollbar 2.x to 4.x redaction (source re-read this session)
+- Unchanged scrub algorithm: `src/scrub.js` builds anchored, case-insensitive, **exact-key** regexes from `scrubFields` (`_getScrubFieldRegexs`, `_getScrubQueryParamRegexs`); `utility.js:843-844` concatenates `scrubFields`; `browser/telemetry.js:106-107`: `this.scrubTelemetryInputs = Boolean(options.scrubTelemetryInputs ?? options.replay?.maskAllInputs,` [VERIFIED: `rollbar@4.2.0` tarball].
+- `rollbar@4.2.0`: `type: module`, `exports["."]` = `{"types":"./index.d.ts","node":{"import":"./src/server/rollbar.js","require":"./dist/rollbar.cjs"},"browser":{"import":"./src/browser/rollbar.js","require":"./dist/rollbar.umd.min.js"},"default":"./dist/rollbar.umd.min.js"}`; no `preinstall`/`install`/`postinstall` [VERIFIED]. Vite resolves the `browser` condition; verify by grepping the built bundle for `src/server`.
+- Installed Vue 2 stack: `rollbar` 2.26.5 under `vue-rollbar@1.0.0`. Live options are in `main.js:30-62` (token guard `/^[0-9a-f]{32,}$/i`, never length-pinned; 8 `scrubFields`: `'api_key', 'apikey', 'authorization', 'jwt', 'owner_api_key', 'refresh_token', 'session_key', 'token'`; `scrubTelemetryInputs: true`; `payload.environment: process.env.VUE_APP_ENVIRONMENT || process.env.NODE_ENV`; `source_map_enabled: false`) [VERIFIED: file read].
 
-**`b-*` inventory (counts from `<b-` tags in `vue/src`):** b-button 80, b-form-group 44, b-alert 37, b-form-input 36, b-list-group-item 29, b-card 19, b-modal 15, b-form-checkbox 14, b-input-group 13, b-breadcrumb-item 13, b-breadcrumb 11, b-form 10, b-col 8, b-tab 7, b-input-group-text 7, b-badge 7, b-tooltip 6, b-spinner 5, b-row 5, b-progress 5, b-list-group 5, b-input-group-append 5, b-form-select 5, b-form-textarea 3, b-form-checkbox-group 3, b-container 3, b-tabs 2, b-nav-item-dropdown 2, b-nav-item 2, b-collapse 2, b-navbar-nav 1, b-navbar 1, b-nav-form 1, b-input-group-prepend 1, b-input 1, b-form-tags 1, b-form-file 1, b-dropdown-item-button 1, b-dropdown-item 1, b-dropdown-divider 1 [VERIFIED: git grep]. (These counts include Calendar/Map dead files only where they use `b-*`; recount after CLEAN-01.)
+**Spike (Cypress, not Playwright; Playwright is not a repo dependency):** scratch page instantiating Rollbar with the **verbatim** options and a `<32-hex-dummy>` token; Cypress intercepts `POST https://api.rollbar.com/api/1/item/` and asserts none of the sentinels (`token`, `jwt`, `api_key`, nested `token`, a typed `<input>` value, a `?token=` query) appear in `request.body` while `'********'` does and a near-miss key (`access_token_x`) is **not** scrubbed (proves the anchored match). **Mandatory negative control:** same test with `scrubFields: []` and `scrubTelemetryInputs: false` must leak. **Parity control:** run once on `rollbar@2.26.5`. **Run the test on `4.2.0` and `4.2.1`** (D9). Check the bundle for no server entry. The permanent version is built in Phase 7; reuse the sentinels. Go: all pass on the chosen 4.x and the control leaks.
 
-### SPIKE-02 - Rollbar 2.x to 4.x redaction
+### SPIKE-03 - pinia@4.1.0 + `@vue/devtools-api` under yarn classic (pre-run, peers re-checked)
+Pre-run evidence in `thinxcloud/console-build-env:vue` (yarn 1.22.22) and under Node 22.15.1 [VERIFIED first pass, docker]: `yarn add pinia@4.1.0 vue@3.5.45` warns `unmet peer dependency "@vue/devtools-api@^8.2.1"`, `import("pinia")` fails `ERR_MODULE_NOT_FOUND`; adding `@vue/devtools-api@8.2.1` makes ESM import and `require()` work; `yarn install --frozen-lockfile` from a clean `node_modules` exits 0. Re-checked now: `npm view pinia@4.1.0 peerDependencies` = `{"vue":"^3.5.11","typescript":">=5.6.0","@vue/devtools-api":"^8.2.1"}` [VERIFIED]. **Verdict: GO on `pinia@4.1.0` with `@vue/devtools-api@8.2.1` as an explicit dependency**; fallback `pinia@3.0.4` not needed. The `typescript >=5.6.0` peer matters only to `vue/next` (Vue 2 stays on TS 4.5.5; check whether it is marked optional via `peerDependenciesMeta` when installing in Phase 2 [ASSUMED optional]). Re-run once in the real Vue 3 Dockerfile stage in Phase 2.
 
-**Established by reading both tarballs** [VERIFIED: `npm pack rollbar@4.2.0` and `@2.26.4`]:
-- Scrub algorithm is unchanged: `src/scrub.js` builds `'^\\[?(%5[bB])?' + field + '\\[?(%5[bB])?\\]?(%5[dD])?$'` with flag `i` (anchored, case-insensitive, **exact key**: `token` does not scrub `access_token_x`), `scrubFields` are concatenated (`utility.js:843-844` in 4.2.0, `:763-764` in 2.26.4), redaction string is `'********'`.
-- `scrubTelemetryInputs` is still read in `browser/telemetry.js:106` (`Boolean(options.scrubTelemetryInputs ?? options.replay?.maskAllInputs)`); masked values are `'******'`.
-- `rollbar@4.2.0` `package.json` `exports["."].browser.import` = `./src/browser/rollbar.js`, `node.import` = `./src/server/rollbar.js`, `type: "module"`. Vite resolves the `browser` condition on the client, so the bundle should not include the server entry; **verify** by grepping the built bundle for `src/server`/`require("fs")`.
-- Installed Vue 2 stack today is `rollbar` **2.26.5** under `vue-rollbar@1.0.0` (the research said 2.26.4) [VERIFIED: node_modules].
+### SPIKE-04 - Vite env / NODE_ENV / Node / plugin-legacy (pre-run; verdicts stand)
+Scratch Vite 8.3.7 in the CI image, Node v22.15.1 [VERIFIED first pass, docker]: with Docker-style `ENV NODE_ENV=development` the bundle shows `PROD=false DEV=true MODE=production`; `NODE_ENV=production vite build` (command only) shows `PROD=true DEV=false`; `VUE_APP_*` from the shell reaches the bundle and assigning `process.env.VUE_APP_*` inside `vite.config.js` works; unprefixed variables do not leak (`LEAK=undefined`), so `envPrefix` stays `VUE_APP_`, never `''`; `@vitejs/plugin-legacy@8.2.4` emits **4 inline scripts** in `dist/index.html` (blocked by the production `script-src` without `'unsafe-inline'`), so ESM-only without `plugin-legacy` is the only CSP-compatible choice. Base image: `thinxcloud/console-build-env:vue` is Node v24.22.3, yarn 1.22.22 [VERIFIED this session: `docker run ... node --version`], `vue/Dockerfile` installs `NODE_VERSION` 22.15 via nvm. Carry to Phase 2: `src/mixins/hostnames.js` has `if (key === 'API' && process.env.NODE_ENV === 'development') {` (`continue;`), which is live in production today because `vue/Dockerfile:47` sets `ENV NODE_ENV=development`; it flips when Phase 2 sets `NODE_ENV=production` on the build command.
 
-**Spike (Cypress, not Playwright):** `tests/security/csp-browser.cjs` needs `playwright`, which is **not** in `package.json`, so it is not a CI harness. Build a scratch page that instantiates Rollbar with the **verbatim** `main.js` options (token `<32-hex-dummy>`, `captureUncaught`, `captureUnhandledRejections`, 8 `scrubFields`, `scrubTelemetryInputs: true`, `payload.environment`, `payload.client.javascript.code_version`, `source_map_enabled: false`), then in Cypress:
-```js
-cy.intercept('POST', 'https://api.rollbar.com/api/1/item/', { statusCode: 200, body: { err: 0, result: { uuid: 'x' } } }).as('item');
-// page code raises: rollbar.error(new Error('probe'), { token: 'SENTINEL-T', jwt: 'SENTINEL-J', api_key: 'SENTINEL-K', nested: { token: 'SENTINEL-N' }, access_token_x: 'KEEP-ME' });
-//   plus: type SENTINEL-I into <input name="q">, and fetch('/x?token=SENTINEL-Q')
-cy.wait('@item').its('request.body').then((b) => {
-  const s = JSON.stringify(b);
-  ['SENTINEL-T','SENTINEL-J','SENTINEL-K','SENTINEL-N','SENTINEL-I','SENTINEL-Q'].forEach((v) => expect(s).to.not.include(v));
-  expect(s).to.include('********');           // custom-data redaction
-  expect(s).to.include('KEEP-ME');            // near-miss key is NOT scrubbed (proves anchored match, no false confidence)
-  expect(b.data.environment).to.eq('development');          // today's label; do not "fix" it
-  expect(b.data.client.javascript.code_version).to.match(/^[0-9a-f]{7}$|^dev$/);
-});
-```
-**Negative control (mandatory):** run the same test with `scrubFields: []` and `scrubTelemetryInputs: false` and assert the sentinels **do** appear; otherwise the test cannot fail. **Parity control:** run once against `rollbar@2.26.5` (vue-rollbar) to show 2.x and 4.x give equal results. **Go:** all assertions pass on 4.2.0 and the negative control leaks. **No-go:** any sentinel survives; then pin the SDK differently or add an explicit `transform`/`checkIgnore`. Bundle check: no server entry in the output. The permanent version of this test is built in Phase 7 (reuse the sentinels).
+**Addendum (new, recommended; same scratch Vite project, about 30 minutes): amCharts 4 under Vite 8.** The live map relies on webpack `IgnorePlugin` (`vue.config.js:43-54`) to drop `pdfmake`/`xlsx`/`canvg` ("drops about 5.5 MiB of never-loaded chunks"). Build `import('@amcharts/amcharts4/core')`, `.../maps`, `.../amcharts4-geodata/worldLow` in the scratch app; record chunk sizes, whether those three export deps are pulled in, the Vite/Rollup mechanism that excludes them, and that `chart.dispose()` still runs under `beforeUnmount`. Output feeds the D12 decision and Phase 2-3 budgets; its absence means the DeviceMap port is unscoped risk [ASSUMED: Vite resolves the lazy imports identically].
 
-### SPIKE-03 - pinia@4.1.0 + `@vue/devtools-api` under yarn classic (PRE-RUN)
-
-Run in `thinxcloud/console-build-env:vue` (yarn 1.22.22) and under `nvm install 22.15` (resolved `v22.15.1`, the Dockerfile's build Node) [VERIFIED: docker runs]:
-```
-A: yarn add pinia@4.1.0 vue@3.5.45        -> warning " > pinia@4.1.0" has unmet peer dependency "@vue/devtools-api@^8.2.1".
-   ls node_modules/@vue                    -> compiler-core compiler-dom compiler-sfc compiler-ssr reactivity runtime-core runtime-dom server-renderer shared   (no devtools-api)
-   node -e import("pinia")                 -> FAIL ERR_MODULE_NOT_FOUND
-B: + yarn add @vue/devtools-api@8.2.1      -> ESM import ok (18 exports); require("pinia") ok (Node 24)
-C: Node 22.15.1, package.json pins pinia 4.1.0 + vue 3.5.45 + @vue/devtools-api 8.2.1:
-   yarn install, rm -rf node_modules, yarn install --frozen-lockfile  -> exit 0; ESM import ok (typeof createPinia = function); require ok
-pinia@3.0.4 peerDependencies = {"vue":"^3.5.11","typescript":">=4.5.0"}
-```
-**Verdict: GO on `pinia@4.1.0` with `@vue/devtools-api@8.2.1` as an explicit dependency** (without it the build/test breaks at import time, not just a warning). Fallback `pinia@3.0.4` is not needed. Re-run formally once inside the real Vue 3 Dockerfile stage in Phase 2 (this pre-run used a minimal project, not `vue/next/`). Note: `type: module` + `require(esm)` working on Node 22.15.1/24 is relevant only if a `.cjs` spec imports a store.
-
-### SPIKE-04 - Vite env / NODE_ENV / Node / plugin-legacy (PRE-RUN)
-
-Scratch Vite **8.3.7** project in the same image (Node `v22.15.1`), `envPrefix: ["VUE_APP_"]`, `process.env.VUE_APP_*` derived at the top of `vite.config.js` exactly like `vue.config.js`, `import.meta.env` printed from `src/main.js` [VERIFIED: docker run output]:
-
-| Run | Result |
-|-----|--------|
-| `NODE_ENV=development` (the Dockerfile pin), Docker-style `ENV VUE_APP_BUILD_HASH=abcdef0123 ENVIRONMENT=production ROLLBAR_ACCESS_TOKEN=secret1` | `PROD=false DEV=true MODE=production HASH=abcdef0 ENVL=production YEAR=2026 LEAK=undefined` |
-| `NODE_ENV=production vite build` (command only) | `PROD=true DEV=false MODE=production HASH=abcdef0 ENVL=production YEAR=2026 LEAK=undefined` |
-| `@vitejs/plugin-legacy@8.2.4` build, inline `<script>` bodies in `dist/index.html` | **4 inline scripts**: `import'data:text/javascript,if(!import.meta.resolve)throw Error(...)`, `!function(){if(window.__vite_is_modern_browser)return;console.warn("vite: loading legacy chunks...`, a `noModule` detection snippet, and `System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))` |
-
-Answers:
-1. **`loadEnv` + Docker `ENV VUE_APP_*`:** yes. The shell/Docker value `abcdef0123` reached the bundle (sliced to `abcdef0` by the config), and **assigning `process.env.VUE_APP_*` inside `vite.config.js` works** under Vite 8.3.7 (the `define` fallback in STACK.md is unnecessary). Unprefixed variables (`ROLLBAR_ACCESS_TOKEN`) are **not** exposed (`LEAK=undefined`), so `envPrefix` must stay `VUE_APP_`, never `''`.
-2. **`NODE_ENV=development` under `vite build`:** ships `import.meta.env.PROD === false` / `DEV === true` (Vue dev build). Therefore `NODE_ENV=production` on the build command only (the Dockerfile keeps its `ENV NODE_ENV=development`, which `yarn install` needs to install devDependencies). `MODE` stays `production` regardless, so `import.meta.env.MODE` cannot be used as the environment label.
-3. **Base-image Node:** the published `thinxcloud/console-build-env:vue` image is **Node v24.22.3**, yarn **1.22.22**, `NODE_OPTIONS=--openssl-legacy-provider` baked in (from `vue-dev/Dockerfile`: `ENV NODE_OPTIONS=--openssl-legacy-provider`). The shipping `vue/Dockerfile` then installs its own `ENV NODE_VERSION="22.15"` via nvm (resolves `22.15.1`). Both satisfy Vite 8 (`^20.19 \|\| >=22.12`), Cypress 16, ESLint 10 (>= 22.13). Local dev Node is v25.1.0: Cypress 16 drops Node 25 (`^22 \|\| ^24 \|\| >=26`), so document "use Node 22/24 for Cypress".
-4. **`plugin-legacy` inline-script claim: confirmed.** Four inline scripts, which the production `script-src` (no `'unsafe-inline'`) blocks, and `tests/security/csp.cjs` asserts "executable script must have an external src". **ESM-only without `plugin-legacy` is the only CSP-compatible choice**, as recommended.
-5. Still to carry into Phase 2 (not part of SPIKE-04): `src/mixins/hostnames.js:22-24` has `if (key === 'API' && process.env.NODE_ENV === 'development') { continue; }`, which is **live in production today** because the Dockerfile forces `development`; when `NODE_ENV` becomes `production` this branch flips. Rewrite the condition deliberately so production behaviour is identical (skip `fixUrlProtocol` for `API`).
-
-### SPIKE-05 - operator sign-off and CSP host identity
-
-**Host identity (verified live 2026-11-30):**
-- `d37gvrvc0wt4s1.cloudfront.net` resolves to Amazon CloudFront IPs (`13.227.215.x`), presents `subject: CN=*.cloudfront.net, issuer: C=US; O=Amazon; CN=Amazon RSA 2048 M04`, serves `/js/v1.9.1/rollbar.min.js` (HTTP 200, a Rollbar webpack snippet) and its root page is titled "Rollbar" (`<title>Rollbar`). It is **Rollbar's retired snippet CDN** (the repo's `CHANGELOG.md:23` says the same: "the v1.9.1 one that loaded the retired `d37gvrvc0wt4s1.cloudfront.net` CDN (301 to cdnjs)").
-- `cdnjs.cloudflare.com` is Cloudflare's public cdnjs; `/ajax/libs/rollbar.js/3.1.0/rollbar.min.js` returns 200 [VERIFIED: curl -I].
-- **Neither is used by the Vue console**: `git grep -n "cloudfront\|cdnjs\|cdn.rollbar" -- src public Dockerfile tests scripts` finds nothing in `vue/` apart from `vue/default.conf`'s CSP. Rollbar is bundled via `vue-rollbar`. They are carried for the legacy console and by the shared gluster file.
-- **Decision for this milestone:** keep both hosts (CSP unchanged, hard constraint); schedule any subtraction after the rollback window in the 4-file lockstep.
-- **Discrepancy to show the operator:** CHANGELOG says they were swapped out of the legacy CSP; `src/default.conf:23`, `vue/default.conf:28` and the **live** header still list both (F8).
-
-**Sign-off packet (what the checkpoint presents):** the 9-path delete list, the 6 dependency removals, the main.js edits, the optional extra orphans (F9), the two hosts + discrepancy, and the statement that `Visits.vue` and `CheckinsTimeline` stay. Record in `01-SPIKES.md`: approver, date, which options were approved. This is a `checkpoint:decision`/`human-verify` task; nothing in CLEAN-01 may start without it.
+### SPIKE-05 - operator sign-off and CSP host identity (re-verified live)
+- `d37gvrvc0wt4s1.cloudfront.net/js/v1.9.1/rollbar.min.js` returns `HTTP/1.1 200 OK` (`Content-Type: text/javascript`, `Content-Length: 27494`); the host root page `<title>` is `Rollbar | Error Tracking Tool That Fixes Errors Too`; `cdnjs.cloudflare.com/ajax/libs/rollbar.js/3.1.0/rollbar.min.js` returns `HTTP/2 200` [VERIFIED: curl this session]. They are Rollbar's snippet CDN and cdnjs; the Vue console uses neither (`git grep -n "cloudfront\|cdnjs\|cdn.rollbar" -- vue/src vue/public vue/Dockerfile vue/tests` finds nothing). 
+- The live header still lists both hosts and `'unsafe-eval'` in `script-src` [VERIFIED: `curl -sI https://console.thinx.cloud/`, `content-security-policy: ... https://d37gvrvc0wt4s1.cloudfront.net https://cdnjs.cloudflare.com 'unsafe-eval'`]; `src/default.conf:23` and `vue/default.conf:28` carry both; `CHANGELOG.md:27` says "Legacy CSP swaps `d37gvrvc0wt4s1.cloudfront.net` and `cdnjs.cloudflare.com` for `cdn.rollbar.com`": still a discrepancy to show the operator. **Phase 1 changes no CSP.**
+- **Packet contents (changed):** the 9-path delete list; the **4** dependency removals; the `main.js` edits; the keep list **including the live amCharts 4 map and `d3-color` pin**; optional extra orphans; hosts + discrepancy; D12 (map has no Vue 3 requirement; library choice; stale requirement text); D13 (12 local commits ride the first push). Record approver, date and chosen options in `01-SPIKES.md`. Nothing in CLEAN-01 starts without it.
 
 ## Q5 - TEST-01: Cypress 16 on Vue 2, `data-cy` only
 
-### `cypress.json` to `cypress.config.js` (current file, verbatim keys)
-`baseUrl: "http://localhost:3000"`, `defaultCommandTimeout: 10000`, `execTimeout: 60000`, `taskTimeout: 60000`, `pageLoadTimeout: 60000`, `requestTimeout: 10000`, `responseTimeout: 30000`, `slowTestThreshold: 10000`, `chromeWebSecurity: false`, `blockHosts: ["fonts.googleapis.com", "fonts.gstatic.com", "*.gvt1.com"]`, `component: { componentFolder: "src", testFiles: "./cypress/**/*.spec.{js,ts,jsx,tsx}" }` [VERIFIED: file read].
+### `cypress.json` to `cypress.config.js` (current keys, verbatim) [VERIFIED: file read]
+`baseUrl: "http://localhost:3000"`, `defaultCommandTimeout: 10000`, `execTimeout: 60000`, `taskTimeout: 60000`, `pageLoadTimeout: 60000`, `requestTimeout: 10000`, `responseTimeout: 30000`, `slowTestThreshold: 10000`, `chromeWebSecurity: false`, `blockHosts: ["fonts.googleapis.com", "fonts.gstatic.com", "*.gvt1.com"]`, plus a `component` block (no component tests exist).
 
 ```js
-// cypress.config.js
+// vue/cypress.config.js
 const { defineConfig } = require('cypress');
 module.exports = defineConfig({
   defaultCommandTimeout: 10000,
@@ -375,62 +315,70 @@ module.exports = defineConfig({
   responseTimeout: 30000,
   slowTestThreshold: 10000,
   chromeWebSecurity: false,
-  blockHosts: ['fonts.googleapis.com', 'fonts.gstatic.com', '*.gvt1.com'],
+  blockHosts: ['fonts.googleapis.com', 'fonts.gstatic.com', '*.gvt1.com'],   // config only; setting it at test time now throws
   e2e: {
     baseUrl: 'http://localhost:3000',
-    specPattern: 'cypress/integration/**/*.spec.js',   // keep the folder; default is cypress/e2e/**/*.cy.*
-    supportFile: 'cypress/support/index.ts',          // or rename to e2e.ts
+    specPattern: 'cypress/integration/**/*.spec.js',
+    supportFile: 'cypress/support/e2e.js',
     testIsolation: true,
-    setupNodeEvents(on, config) { return config; },    // replaces plugins/index.ts (its `task: {}` was empty)
+    setupNodeEvents(on, config) {
+      // CYPRESS_* feed `env` only; publish PUBLIC booleans to `expose` for sync skip gates.
+      // Documented pattern: copy from config.env into config.expose, return config.
+      config.expose = Object.assign({}, config.expose, {
+        LIVE_LOGIN: String(config.env.LIVE_LOGIN) === '1',
+        HAS_LOGIN_CREDS: !!(config.env.THINX_TEST_USER || config.env.LOGIN_USERNAME),
+        HAS_ADMIN_CREDS: !!(config.env.ADMIN_USER && config.env.ADMIN_PASS),
+      });
+      return config;
+    },
   },
-  // public flags for sync skip gates (see env rewrite below); secrets stay in cy.env()
-  expose: { /* LIVE_LOGIN, HAS_LOGIN_CREDS, HAS_ADMIN_CREDS */ },
 });
 ```
-Steps: delete `cypress.json`; delete `cypress/plugins/`; **drop `execTimeout`** (removed in 16) and the `component` block (no component tests exist); `blockHosts` may only be set in config, not at test time (it now throws) [CITED: migration guide]; `video` is already off in `cy:test:ci` (`--config video=false`). `cypress/tsconfig.json` keeps `"types": ["cypress"]`. The custom reporter (`--reporter cypress/reporters/junit.js`) is covered by `tests/unit/cypress-junit-reporter.cjs`; confirm with one real `yarn test:ci` run.
+Steps: delete `cypress.json`; delete `cypress/plugins/` (its `task` map is empty); **drop `execTimeout`** (removed in 16, "Removed, along with `execTimeout`") and the `component` block; `video` is already off in `cy:test:ci`; keep `cypress/tsconfig.json` `"types": ["cypress"]` only if useful, since no TS remains. Mechanism per [CITED: docs.cypress.io/app/references/migration-guide].
 
-### `testIsolation` implications
-Default `true` since Cypress 12: each test starts at `about:blank` with cookies/localStorage/sessionStorage cleared. Risk here is **low** [VERIFIED: grep]: there is no `before()`/`after()` hook in any spec (only `beforeEach`), no `cy.session`, and every spec re-visits via `cy.visitApp(...)` in `beforeEach` with per-test `cy.stubThinxApi()`. The dead helpers `saveLocalStorage`/`restoreLocalStorage` (`commands.ts`) are unused by specs. The live-API login path (`startLoggedOut()` + `cy.login()`) is opt-in and skipped in CI. Set `testIsolation: true` explicitly so it is greppable.
+### TypeScript (D5): convert, do not bump
+`cypress/support/index.ts` -> `e2e.js` (three `import` lines: `./commands`, `./session`, `./api-stubs`, plus the vue-warn import), `cypress/support/commands.ts` -> `commands.js`. They contain no type syntax, so a rename is lossless. `session.js`, `api-stubs.js`, `credentials.js` are already JS. Keep `typescript ~4.5.5` for the vue-cli toolchain.
 
-### `Cypress.env()` removal (F2) - rewrite plan
-Sites: `credentials.js:23` (`Cypress.env(envName)` for `THINX_TEST_USER|LOGIN_USERNAME|THINX_TEST_PASSWORD|LOGIN_PASSWORD`), `credentials.js:48` (`Cypress.env('LIVE_LOGIN')`), `commands.ts:97-98` (`ADMIN_USER`/`ADMIN_PASS`), `admin.spec.js:10-11`. `Cypress.config('baseUrl')` (`oauth-return.spec.js:36`) is unaffected. Rules from the guide [CITED]: secrets go to async `cy.env([...])`; public values go to `Cypress.expose()` (config key `expose`, or `--expose a=b`). `cy.env()` cannot feed `this.skip()` synchronously. Recommended: compute **booleans** in `setupNodeEvents` from `process.env.CYPRESS_*` and publish them as public flags (`LIVE_LOGIN`, `HAS_LOGIN_CREDS`, `HAS_ADMIN_CREDS`) for the `beforeEach` skip gates, and have `cy.login()` / `cy.loginAsAdmin()` read the real secrets with `cy.env([...])` inside the command chain. Never put a password in `expose`. Whether `setupNodeEvents` may populate `config.expose` is untested [ASSUMED]; the fallback is `cypress run --expose LIVE_LOGIN=1` from the CI/dev script.
+### `testIsolation`
+Default `true` since Cypress 12; set it explicitly so it is greppable. Risk **low** [VERIFIED: grep]: only `beforeEach` hooks, no `before()`/`after()`, no `cy.session`, every spec re-visits through `cy.visitApp(...)` with per-test `cy.stubThinxApi()`. The live-API login path is opt-in and skipped in CI.
+
+### `Cypress.env()` removal: rewrite plan (sites re-verified)
+`credentials.js:23` (`Cypress.env(envName)`), `credentials.js:48` (`String(Cypress.env('LIVE_LOGIN')) === '1'`), `commands.ts:97-98` (`Cypress.env('ADMIN_USER')` / `('ADMIN_PASS')`), `admin.spec.js:10-11`; `commands.ts:90,95` and `credentials.js:10` only mention it in comments (update the text). `Cypress.config('baseUrl')` (`oauth-return.spec.js:36`) is unaffected. Rules [CITED]: `cy.env([...])` is async, read-only, 4000 ms default timeout, logs key names only, and "assert on a derived boolean"; `Cypress.expose()` is synchronous and for non-sensitive values. So: skip gates read `Cypress.expose('HAS_ADMIN_CREDS')` etc. (D6); `cy.login()` / `cy.loginAsAdmin()` read the real secrets with `cy.env([...])` inside the chain. Never put a password in `expose`.
 
 ### Other Cypress 15/16 items checked against the repo [VERIFIED: git grep]
-`cy.exec`, `.end()`, `getCookie*`, `getAll*Storage`, `SelectorPlayground`, `httpVersion`, 3-argument `cy.stub(obj,name,fn)`: **none used**. 42 `cy.intercept` sites (Chrome/Edge use the new native network path; the CI image has no Chrome so Electron is used; Electron is "deprecated" but works, so Phase 1 stays on Electron and avoids the new path). `keystrokeDelay` 10 to 0 affects the 33 `.type(` call sites only through timing; watch debounced inputs (build-log search) on the first run. Assertions inside `.then()` no longer retry: no `.then(... expect(` pattern exists (0 hits).
+`cy.exec`, `.end()`, `getCookie*`, `getAll*Storage`, `SelectorPlayground`, 3-argument `cy.stub(obj,name,fn)`: none used. `keystrokeDelay` default 10 -> 0 (33 `.type(` sites; watch debounced inputs such as build-log search on the first run). The CI image has no Chrome/Chromium/Firefox (`command -v` for all returned nothing), so Phase 1 stays on **Electron**, which Cypress 16 deprecates as a test browser but still runs [CITED]; the new native-network path applies only to Chrome/Edge, so `cy.intercept` behaviour is unchanged.
 
 ### Version picks
-- **cypress `16.3.0`** (see Standard Stack). Needs Node 22/24: CI test job uses the `thinxcloud/console-build-env:vue` image (Node 24.22.3); the Docker build stage uses 22.15.1. Local: Node 22/24 only.
-- **eslint-plugin-cypress**: do not bump in Phase 1 (F3). If the planner wants spec linting on the Vue 2 tree: `3.6.0`. The newest-14-day answer for the Vue 3 tree is `7.0.5` (2026-11-13; `7.0.6` 2026-11-19, `7.1.0` 2026-11-19 and `7.2.0` 2026-11-22 are too new today), to be used from Phase 2 with ESLint 10.
-- TypeScript support files: `cypress/support/{index,commands}.ts` with `typescript ~4.5.5` and a `target: es5` tsconfig; Cypress 16's preprocessor compatibility with TS 4.5 is untested [ASSUMED]. If the first run fails to compile, convert the two support `.ts` files to `.js` (they carry no type annotations).
+- **cypress `16.3.0`**. Local runs: Node 22.15.0 or 24.15.0 from nvm, or the CI image (Node 24.22.3). Local default Node is v25.1.0 (rejected by Cypress 16).
+- **eslint-plugin-cypress**: do not bump in Phase 1 (peer `eslint >=10` for 7.x). `7.0.5` for `vue/next` in Phase 2.
 
-### Selector hardening: exact BS4/framework selectors in the specs (to remove)
+### Selector hardening: framework selectors in the specs (recounted on the current tree)
+Existing hooks: **170 distinct** `data-cy` values (178 attribute occurrences) in `vue/src` [VERIFIED]; new ones from the map: `dashboard-device-map`, `device-map-empty`, `device-map`, `device-map-error`, `device-rssi`. Add hooks in the Vue 2 templates (test-prep edits allowed by the roadmap hard constraints).
 
-Target pattern: the repo already has **165 distinct `data-cy` values** (173 attribute occurrences in `vue/src`, 352 `data-cy` references in specs) [VERIFIED: git grep], e.g. `platform-pill-All`, `card-transformers`, `date-from`, `device-row`. Add hooks in the **Vue 2 templates** (test-prep edit allowed by the hard constraints), keep kebab-case domain names. (`b-pane` from the roadmap criterion is literally the substring of `.tab-pane`: 8 occurrences, all `.tab-pane.active`.)
+| Selector in specs | Count (lines) | Replacement |
+|-------------------|---------------|-------------|
+| `custom-control` (`.custom-control-label`) | 11 (`devices.spec.js:152,153`; `device-detail.spec.js:56,70,159`; `profile.spec.js:83`; `history.spec.js:78,261,264`) | Select the **input** (`input[data-cy=..]`, `.check({force:true})`/`.uncheck()`); single checkboxes: `data-cy` on `<b-form-checkbox>` already reaches the `<input>` (`computedAttrs`, D8); groups (`flag-filter`, `transformer-checkboxes`, push-config): scope by the group `data-cy` and match `input[value=..]` (D8: BV2 sets `domProps.value`). |
+| `.nav-tabs`, `.nav-link` | 18 / 17 (`history.spec.js` 21 lines, `profile.spec.js` 11, `build-log-search.spec.js:22`) | `data-cy=tab-audit-log`, `tab-build-log`, `tab-profile`, `tab-notifications`, `tab-avatar`, `tab-account`, `tab-admin` via `:title-link-attributes="{ 'data-cy': '...' }"` (BV2 `tab.js:36` `titleLinkAttributes: makeProp(PROP_TYPE_OBJECT)`; bootstrap-vue-next `title-link-attrs`, a later codemod item). "Admin tab hidden" becomes `[data-cy=tab-admin]` `should('not.exist')`. |
+| `.tab-pane` (`.tab-pane.active`, the roadmap's `b-pane`) | 8 | Wrapper `data-cy=pane-audit` / `pane-build` inside each `<b-tab>`; never `.active`. |
+| `.modal-footer` / `.modal-body` + `.btn-*` | 9 + 3 (`devices.spec.js:104,123,135,154`; `profile.spec.js:103,108`; `rsakeys.spec.js:48-62`; `build-log-search.spec.js:78,81`) | Declarative `<b-modal>` (`#transfer-modal`, `#push-config-modal`, `BuildLogDialog`): explicit `<b-button data-cy="transfer-ok">` in the `modal-footer` slot. `$bvModal.msgBoxConfirm` (10): shared `utils/confirmDialog.js` passing `id: 'confirm-dialog'` and VNode `okTitle`/`cancelTitle` carrying `data-cy="confirm-ok"` / `confirm-cancel` (D8); support helpers `cy.confirmOk()` / `cy.confirmCancel()` target only those. Phase 3's `useConfirm()` emits the same hooks. |
+| `.alert-success` / `.alert-danger` | 12 | `data-cy=alert-success` / `alert-danger` on `b-alert` (attrs fall through), or existing per-card hooks. |
+| `.table.table-striped`, `table.table`, `.table tbody tr`, `.table-danger` | 11 | `data-cy=users-table`, `devices-table`, `repos-table`; `data-cy=audit-row` + `data-flag` instead of the contextual class. |
+| `.dropdown-toggle` | 1 (`profile.spec.js:115`) | **Corrected (D7):** `toggle-class="settings-dropdown-toggle"` (app-owned class) on the `b-nav-item-dropdown` at `Header.vue:39`; add to the selector-guard allow-list with a comment. |
+| `.card` | 0 now | (the first pass counted 2; no longer present) |
+| `.page-title`, `.page-top-line h1` | 18 | App/theme class, survives; add `data-cy=page-title` in the shared header to remove the last non-hook dependency. |
+| `btn-*` variant assertions | 13 | Prefer state attributes (`aria-pressed` exists on `platform-pill-*`); `btn-*` names are identical in Bootstrap 5, so leave and note for the Phase 3 wrapper owner. |
+| `[role=img]`, `svg` in `device-map.spec.js` | 4 | ARIA/structural inside the amCharts container; acceptable, but keep it out of the selector guard's banned list. |
 
-| Selector in specs | Count | Where (spec:line) | Replacement (new `data-cy` unless noted) |
-|-------------------|-------|-------------------|------------------------------------------|
-| `.custom-control-label` | 9 | `devices.spec.js:152,153`; `device-detail.spec.js:56,70,159`; `profile.spec.js:83`; `history.spec.js:78,261,264` | Select the **input**: `input[data-cy=...]` + `.check({force:true})`/`.uncheck()`. Single checkboxes: put `data-cy` on `<b-form-checkbox>` (it already reaches the `<input>`, see `input[data-cy=auto-update-switch]`). Option groups (`flag-filter`, `transformer-checkboxes`, push-config): scope by the existing group `data-cy` and match `input[value=...]`; confirm Vue 2 renders `value` on the input [ASSUMED]. |
-| `.nav-tabs .nav-link` / `.nav-tabs` + `.nav-link` | 16 link selectors (18 `nav-tabs` refs) | `history.spec.js:17,18,35,37,42,67,189,212,222`; `profile.spec.js:27,57,82,97,129,140`; `build-log-search.spec.js:22` | `data-cy=tab-audit-log`, `tab-build-log`; `tab-profile`, `tab-notifications`, `tab-avatar`, `tab-account`, `tab-admin` via `:title-link-attributes="{ 'data-cy': '...' }"` (BootstrapVue 2 prop exists: `node_modules/bootstrap-vue/src/components/tabs/tab.js:36` `titleLinkAttributes: makeProp(PROP_TYPE_OBJECT)`; bootstrap-vue-next equivalent is `title-link-attrs`, a Phase 3/5 codemod item). "Admin tab hidden" assertions become `[data-cy=tab-admin]` `should('not.exist')`. |
-| `.tab-pane.active [data-cy=date-from]` etc. | 8 | `history.spec.js:61,62,69,251,256,279,289,291` | Add a wrapper `data-cy=pane-audit` / `pane-build` inside each `<b-tab>`; specs address the pane they just clicked. Do not use `.active`. |
-| `.modal-footer .btn-danger` / `.btn-warning` / `.btn-info` / `.btn-secondary`, `.modal-footer` + `contains('button', ...)`, `.modal-body`, `.modal` | 9 + 3 + 1 | `devices.spec.js:104,123,135,154`; `profile.spec.js:103,108`; `rsakeys.spec.js:48,49,60,61,62`; `build-log-search.spec.js:78,81` | **Declarative `<b-modal>`** (`#transfer-modal`, `#push-config-modal`, `BuildLogDialog`): use the `modal-footer` slot with explicit `<b-button data-cy="transfer-ok">` etc. (BV2 slot props `{ ok, cancel }`). **`$bvModal.msgBoxConfirm`** sites (10): BootstrapVue 2 forwards any modal prop including `id` ("Prop ID is allowed, but really only should be used for testing", `bv-modal.js:32-34`) and turns `okTitle`/`cancelTitle` into slot content (`propsToSlots`), so a small shared `utils/confirmDialog.js` can pass `id: 'confirm-dialog'` and VNode titles `h('span', { attrs: { 'data-cy': 'confirm-ok' } }, 'Revoke')`. Add Cypress helpers `cy.confirmOk()` / `cy.confirmCancel()` in `support/` that target `[data-cy=confirm-ok]`/`[data-cy=confirm-cancel]` only. Verify click-through on the span [ASSUMED]. Phase 3's `useConfirm()` then emits the same hooks. |
-| `.alert-success` / `.alert-danger` | 12 | `devices.spec.js:110,127,143,161,170`; `device-detail.spec.js:77,141,162`; `profile.spec.js:53,93`; `repositories.spec.js:46`; `login.spec.js:38` | `data-cy=alert-success` / `alert-danger` on the `b-alert` (attrs fall through), or the existing per-card hooks (`[data-cy=card-transformers] [data-cy=alert-success]`). |
-| `.table.table-striped`, `table.table`, `.table tbody tr`, `.table-danger` | 15 | `admin.spec.js:22,23,40`; `devices.spec.js:89,93`; `deep-link.spec.js:68`; `repositories.spec.js:18,26-32,45`; `history.spec.js:76,80` | `data-cy=users-table`, `devices-table`, `repos-table`; `data-cy=audit-row` + a `data-flag` attribute for the danger-row count (rather than a Bootstrap contextual class). |
-| `.dropdown-toggle` | 1 | `profile.spec.js:115` (`[data-cy=settings-dropdown] .dropdown-toggle`) | `data-cy=settings-dropdown-toggle` via `toggle-attrs` (`b-nav-item-dropdown` prop) [ASSUMED]. |
-| `.card` | 2 | `dashboard.spec.js:55,74` | `data-cy=card-checkins`. |
-| `.page-title`, `.page-top-line h1` | 17 (+1) | many | Theme/own class, not Bootstrap, so it survives; still add `data-cy=page-title` in the shared page header to remove the last non-hook dependency. |
-| Variant-class assertions `have.class 'btn-light'/'btn-primary'/'btn-warning'/'not.have.class btn-link'` | 7 | `devices.spec.js:24`; `dashboard.spec.js:70,72,73`; `device-detail.spec.js:58` | Prefer `aria-pressed`/state attributes where they exist (`platform-pill-*` already has `aria-pressed`); otherwise keep, since `btn-*` names are identical in Bootstrap 5. Note for the Phase 3 wrapper owner. |
-| `.platform-bullet`, `.build-log-match--current`, `.widget-auth` | few | `repositories.spec.js:26-28`; `build-log-search.spec.js:31,38,40`; `login.spec.js:38` | App-owned classes; leave. |
-
-Because the same templates are edited by CLEAN-02, do hardening **after** CLEAN-02 on `History.vue`, `Devices.vue`, `DeviceDetail.vue`.
+Because CLEAN-02 edits the same templates, do hardening **after** CLEAN-02 on `History.vue`, `Devices.vue`, `DeviceDetail.vue`.
 
 ## Q6 - Warning gate and construct gate (TEST-03 groundwork)
 
 ### Fail-on-`[Vue warn]` Cypress hook
-- Vue 2 dev build reports through `console.error("[Vue warn]: ...")`; Vue 3 through `console.warn`. Wrap **both**. Cypress runs the app with `yarn serve` (development mode) so warnings exist; the production bundle strips them.
-- Accumulate in a **module-level array in the spec context** (not on `win`), because `testIsolation` and in-test reloads recreate `win`:
+- Vue 2 dev build reports through `console.error("[Vue warn]: ...")`; Vue 3 through `console.warn`. Wrap **both**. Cypress runs against `yarn serve` (dev mode), so warnings exist; production strips them.
+- Accumulate in a module-level array (not on `win`), since `testIsolation` and reloads recreate `win`.
 
 ```js
-// cypress/support/vue-warn.js  (import from support/index.ts)
+// cypress/support/vue-warn.js  (imported from e2e.js)
 const warnings = [];
 Cypress.on('window:before:load', (win) => {
   ['error', 'warn'].forEach((level) => {
@@ -443,16 +391,16 @@ Cypress.on('window:before:load', (win) => {
 });
 beforeEach(() => { warnings.length = 0; });
 afterEach(function () {
-  const seen = warnings.slice();
-  expect(seen, 'Vue warnings during "' + this.currentTest.title + '"').to.deep.equal([]);
+  if (Cypress.expose('FAIL_ON_VUE_WARN') === false) return;     // report-only baseline mode
+  expect(warnings.slice(), 'Vue warnings during "' + this.currentTest.title + '"').to.deep.equal([]);
 });
 Cypress.Commands.add('vueWarnings', () => cy.wrap(warnings.slice(), { log: false }));
 ```
-- **Caveats to resolve in the first run:** (1) a failing `afterEach` makes Mocha skip the remaining tests of that suite; run first in a **report-only** mode (`Cypress.expose('FAIL_ON_VUE_WARN')` false) to baseline, then enforce. (2) Six specs already do `cy.stub(win.console, 'error').as('consoleError')` in `onBeforeLoad` (`auth-extras:17`, `dashboard:14`, `device-detail:18`, `devices:14`, `history:12`, `profile:19`), which replaces the wrapper for that visit; the order of `onBeforeLoad` vs `window:before:load` is unverified [ASSUMED], so fold those assertions into the shared gate in the same change. (3) The unit harness already asserts `warnings: []` on rendered pages, so the baseline is expected to be clean.
-- **Seeded-violation proof:** a self-test spec `cypress/integration/_gate-selftest.spec.js` calls `cy.window().then((w) => w.console.error('[Vue warn]: seeded'))` and asserts `cy.vueWarnings()` returns exactly one entry, then clears it; and a node-level self-test (below) for the grep gate.
+- **Caveats:** (1) a failing `afterEach` makes Mocha skip the rest of that suite: baseline in report-only mode first, then enforce. (2) **Seven** specs replace `win.console.error` with `cy.stub(...)` (D11); a stub installed after the wrapper replaces it and blinds the gate for Vue 2. Switch those seven to `cy.spy(win.console, 'error').as('consoleError')` (calls through, `not.have.been.called` still works), which is order-independent; the order of `onBeforeLoad` vs `window:before:load` is unverified [ASSUMED], so the first run must include a seeded warning inside one of those seven specs. (3) The unit harness already asserts `warnings: []` on rendered pages, so the baseline should be clean.
+- **Seeded-violation proof:** `cypress/integration/_gate-selftest.spec.js` calls `cy.window().then((w) => w.console.error('[Vue warn]: seeded'))`, asserts `cy.vueWarnings()` returns exactly that one entry, then clears it; plus the node self-test below. A gate that cannot fail proves nothing.
 
-### Construct inventory (read-only, already produced)
-Command (repo's installed tools, no config file needed) [VERIFIED: ran]:
+### Construct inventory (read-only, re-run this session on HEAD; 77 files scanned, 0 parse errors)
+Command (installed tools, no config file) [VERIFIED: ran]:
 ```bash
 cd services/console/vue
 ESLINT_USE_FLAT_CONFIG=false node_modules/.bin/eslint --no-eslintrc --no-ignore \
@@ -464,71 +412,77 @@ ESLINT_USE_FLAT_CONFIG=false node_modules/.bin/eslint --no-eslintrc --no-ignore 
   --rule vue/no-deprecated-events-api:error --rule vue/no-deprecated-vue-config-keycodes:error \
   --ext .vue,.js -f json src
 ```
-Inventory (75 files scanned, 0 parse errors; same on ESLint 9.39.4 + plugin 10.12.1; `vue/require-explicit-emits` shown from the second run):
 
-| Rule | Hits | Locations |
-|------|------|-----------|
-| `vue/no-deprecated-slot-attribute` | 9 | `Header.vue:6,17,46`; `Login.vue:30,46`; `PasswordReset.vue:15,51,66`; `Calendar.vue:4` (deleted by CLEAN-01 to 8) |
-| `vue/no-deprecated-filter` | 8 | Q2 table (to 0 after CLEAN-02) |
-| `vue/no-deprecated-dollar-listeners-api` | 5 (3 lines) | `Widget.vue:127,151,152` |
-| `vue/no-deprecated-destroyed-lifecycle` | 3 | `BuildLogDialog.vue:60`, `ImpersonationBanner.vue:28`, `DeviceDetail.vue:500` (`beforeDestroy`) |
-| `vue/no-deprecated-slot-scope-attribute` | 1 | `Calendar.vue:4` (gone after CLEAN-01) |
-| `vue/require-explicit-emits` (plugin 10 run) | 4 | `IconButton.vue:29` (click), `List.vue:75,87` (selection-update), `Widget.vue:163` (load) |
-| `vue/no-deprecated-v-bind-sync`, `-v-on-native-modifier`, `-events-api`, `-dollar-scopedslots-api` | 0 | (`.sync` count is 0) |
+| Rule | Hits now | Locations | After CLEAN-01/02 |
+|------|----------|-----------|-------------------|
+| `vue/no-deprecated-destroyed-lifecycle` | **4** | `BuildLogDialog.vue:60`, `DeviceMap.vue:58` (new), `ImpersonationBanner.vue:28`, `DeviceDetail.vue:513` | 4 (all live) |
+| `vue/no-deprecated-slot-attribute` | 9 | `Header.vue:6,17,46`; `Login.vue:30,46`; `PasswordReset.vue:15,51,66`; `Calendar.vue:4` | 8 |
+| `vue/no-deprecated-filter` | 8 | Q2 | 0 |
+| `vue/no-deprecated-dollar-listeners-api` | 5 (3 lines) | `Widget.vue:127,151,152` | 5 |
+| `vue/no-deprecated-slot-scope-attribute` | 1 | `Calendar.vue:4` | 0 |
+| `-v-bind-sync`, `-v-on-native-modifier`, `-events-api`, `-dollar-scopedslots-api` | 0 | (`.sync` count is 0) | 0 |
 
-Not rule-covered, counted by grep [VERIFIED]: `@dismissed` **18** (`AdminUsers` 2, `Apikeys` 1, `Channels` 1, `DeviceDetail` 4, `Devices` 2, `Enviros` 1, `Profile` 3, `Repositories` 1, `Rsakeys` 1, `TransformerEditor` 1, `Transformers` 1); `Vue.set` 3 sites; `$delete(`/`$on(`: only `this.$api.$delete(...)` (the app's own API method; **a gate regex must not flag it**).
+Not rule-covered, grep [VERIFIED]: `@dismissed` **18** in 11 files (`AdminUsers` 2, `Apikeys` 1, `Channels` 1, `DeviceDetail` 4, `Devices` 2, `Enviros` 1, `Profile` 3, `Repositories` 1, `Rsakeys` 1, `TransformerEditor` 1, `Transformers` 1); `Vue.set` at `List.vue:74`, `Notifications.vue:85,92`; `this.$api.$delete(...)` is the app's own API method and **must not** be flagged. `vue/require-explicit-emits` (plugin 10 run in the first pass): 4 hits, `IconButton.vue:29`, `List.vue:75,87`, `Widget.vue:163`.
 
 ### CI grep gate (`scripts/check-vue2-constructs.cjs`, zero dependencies)
-- Roots: `--root src` (report mode, expected non-zero on Vue 2) and default `next/src` (enforce mode; "no Vue 3 tree yet" notice and exit 0 until Phase 2). Scans `*.vue`, `*.js`.
-- Patterns (comment-stripped, anchored to avoid the `$api.$delete` false positive): `(^|\s)filters\s*:`; mustache pipe `\{\{[^}]*[^|\s}]\s*\|\s*[A-Za-z_$]` (not `||`); `\bbeforeDestroy\b|\bdestroyed\s*\(`; `\$listeners|\$scopedSlots`; `\.sync\s*=`; `(^|\s)slot\s*=\s*["']|slot-scope`; `\bVue\.(set|delete)\(|this\.\$(set|delete)\(`; `@dismissed|v-on:dismissed`; `this\.\$(on|off|once)\(`; `\.native\b`.
-- **Self-test (the "demonstrably fails" criterion):** `scripts/fixtures/vue2-constructs-seed.vue` carries one instance of each pattern; `node scripts/check-vue2-constructs.cjs --selftest` asserts the scan of the fixture exits 1 **and** names every pattern, and a clean fixture exits 0. Chain `node scripts/check-vue2-constructs.cjs --selftest` into `test:unit` so CI exercises it with no parent-repo change.
+- Roots: `--root src` (report mode; expected non-zero on Vue 2) and default `next/src` (enforce; "no Vue 3 tree yet" notice, exit 0 until Phase 2). Scans `*.vue`, `*.js`.
+- Patterns (comment-stripped, anchored to avoid the `$api.$delete` false positive): `(^|\s)filters\s*:`; mustache pipe `\{\{[^}]*[^|\s}]\s*\|\s*[A-Za-z_$]`; `\bbeforeDestroy\b|\bdestroyed\s*\(`; `\$listeners|\$scopedSlots`; `\.sync\s*=`; `(^|\s)slot\s*=\s*["']|slot-scope`; `\bVue\.(set|delete)\(|this\.\$(set|delete)\(`; `@dismissed|v-on:dismissed`; `this\.\$(on|off|once)\(`; `\.native\b`.
+- **Self-test (the "demonstrably fails" criterion):** `scripts/fixtures/vue2-constructs-seed.vue` carries one instance of each pattern; `--selftest` asserts the fixture scan exits 1 **and** names every pattern, and a clean fixture exits 0. Chain `node scripts/check-vue2-constructs.cjs --selftest` into `test:unit`.
 
 ## Q7 - Suggested internal ordering
 
 | Order | Step | Notes |
 |-------|------|-------|
-| 0 | Capture the **baseline in the CI image**: `yarn install --frozen-lockfile`, `LC_ALL=C yarn test:unit` (done locally: green), `yarn build:perf`, `yarn test:ci` on Cypress 9 | Proves "still passes" is meaningful; do before any edit |
-| 1 | **CLEAN-03 tag `vue2-baseline`** on `b9b0b10` | Moved ahead of SPIKE-05 sign-off (deviation from the roadmap's order, harmless: a tag changes nothing and must precede the first edit; the sign-off gates only deletion) |
-| 2 | SPIKE-05 operator packet | Blocks CLEAN-01 only |
-| 2' | **SPIKE-01, -02, -03, -04** in scratch dirs | Independent of everything else, run in parallel with the repo steps; 03 and 04 are already evidenced, re-run only to record in `01-SPIKES.md` |
-| 3 | CLEAN-01 (git rm, main.js, `yarn remove`, `csp-browser.cjs`/README, `dead-code-guard.cjs`) | Serialize with step 5 because both rewrite `package.json`/`yarn.lock` |
-| 4 | CLEAN-02 (filters to methods, `milestone-v116.cjs` anchor, `filter-removal.cjs`) | Independent of step 3 (different files) but same lockfile-free; can parallelize with 3 |
-| 5 | TEST-01a: `yarn add -D cypress@16.3.0`, `cypress.config.js`, env rewrite, support TS check, first green run in CI image | Parallelizable with 3/4 on a separate worktree **if** lockfile edits are serialized |
-| 6 | TEST-01b: `data-cy` hooks + spec rewrites (after 4) | Touches the same three templates as CLEAN-02 |
-| 7 | Gates: `vue-warn.js` (report-only then enforce), `check-vue2-constructs.cjs` + selftest | After 5 (support file lives in Cypress 16) |
-| 8 | Freeze guard + `FREEZE.md` + `.husky/pre-push`, then tag `vue2-frozen` | Last commit of the phase |
-| 9 | Ship (Vue 2 only): push console `thinx-staging`; bump parent pin; push parent `thinx-staging` (separate commit and push calls, per AGENTS.md); verify with the `amcharts` grep on the served bundle | Phase deploys to production |
-
-**Parallel-safe:** spikes (all) vs repo work; CLEAN-01 vs CLEAN-02 (different files; merge `package.json` carefully); Cypress config migration vs CLEAN steps (separate worktree). **Serial:** anything writing `package.json`/`yarn.lock`; selector hardening after CLEAN-02; freeze tag last.
+| 0 | Baseline in the CI image: `yarn install --frozen-lockfile`, `yarn test:unit`, `yarn build:perf`, `yarn test:ci` on Cypress 9 | Done this session on HEAD (see Baseline); plan 01-01 should re-record it into `01-BASELINE.md` |
+| 1 | **CLEAN-03 tag `vue2-baseline` on `ff1c41c`** | Before any edit; read-only |
+| 2 | SPIKE-05 operator packet (D12, D13 included) | Blocks CLEAN-01 only |
+| 2' | SPIKE-01..04 (+ addendum) in scratch dirs | Independent; run parallel to repo steps |
+| 3 | CLEAN-01 | Serialize with step 5 (both rewrite `package.json`/`yarn.lock`) |
+| 4 | CLEAN-02 | Different files from step 3 |
+| 5 | TEST-01a: `yarn add -D cypress@16.3.0 --exact`, config, env rewrite, `.ts` -> `.js`, first green run in CI image | |
+| 6 | TEST-01b..e: hooks + spec rewrites (after step 4) | Same three templates as CLEAN-02 |
+| 7 | Gates: `vue-warn.js` (report-only then enforce), construct gate + selftest | After 5 |
+| 8 | Freeze guard, `FREEZE.md`, `.husky/pre-push`, tag `vue2-frozen` | Last commit |
+| 9 | Ship (Vue 2 only): push console `thinx-staging`; bump parent pin; push parent `thinx-staging` (separate commit and push calls); D4 symbol proof | Production deploy; first push carries D13 commits |
 
 ## Common Pitfalls
 
 ### P1: `useModal().hide('x')` hides the wrong modal
-`hide(trigger?, id?)` takes the trigger first. **Avoid:** port `$bvModal.hide(id)` as `hide(undefined, id)`; spike assertion (d). **Warning sign:** the wrong or last-opened modal closes.
+`hide(trigger?, id?)`. Port `$bvModal.hide(id)` as `hide(undefined, id)`; spike assertion covers it.
 
 ### P2: Removing `main.js` registrations half-way
-Delete `layout.js` without the `Vue.mixin(layoutMixin)` line (or the reverse) and the build fails; remove `v-calendar` without the `VCalendar` import and `yarn build` fails. Do the files, imports, registrations and `yarn remove` in one commit.
+Deleting `layout.js` without `Vue.mixin(layoutMixin)` (or the reverse) breaks the build; removing `v-calendar` without its import breaks it. One commit: files, imports, registrations, `yarn remove`.
 
 ### P3: `yarn remove` without a lockfile commit
-The Docker stage runs `yarn install --frozen-lockfile` (verified in `Dockerfile`), so a stale `yarn.lock` fails the **production** image build, not just CI.
+The Docker stage and CI run `yarn install --frozen-lockfile`; a stale `yarn.lock` fails the **production** image build.
 
 ### P4: A gate that cannot fail
-A grep gate over a tree with no violations proves nothing. Ship the seeded fixture self-test and the negative-control Rollbar run.
+Ship the seeded fixture self-test and the Rollbar negative control.
 
 ### P5: `$api.$delete` false positive
-The app's own `this.$api.$delete(...)` (`store/*.js`) matches a naive `\$delete\(`. Anchor to `this\.\$delete\(` / `Vue\.delete`.
+Anchor to `this\.\$delete\(` / `Vue\.delete`.
 
 ### P6: Cypress 16 on the wrong Node
-Local Node 25 fails the engine check and is unsupported; use the CI image or Node 22/24. The CI test job image is Node 24.22.3; the Docker stage is 22.15.1.
+Node 25 and 20 are unsupported; use nvm 22.15.0/24.15.0 or the CI image.
 
 ### P7: `afterEach` failure skips the rest of a suite
-Baseline warnings in report-only mode first, then enforce (Q6).
+Report-only baseline first, then enforce.
 
 ### P8: Secrets in committed spike evidence
-Use `<32-hex-dummy>` in prose; gitleaks runs on staged changes (AGENTS.md).
+Use `<32-hex-dummy>`; gitleaks runs on staged changes.
+
+### P9 (new): Removing amCharts "because the roadmap says amCharts4 is dead"
+`REQUIREMENTS.md:14` still names "amCharts4 `Map`". Only `pages/Visits/components/Map/Map.vue` is dead. `yarn remove @amcharts/amcharts4*` breaks `DeviceMap.vue`, `device-geo.cjs` and `device-map.spec.js`. The guard must assert presence.
+
+### P10 (new): A gate that counts `beforeDestroy` as a failure on the frozen tree
+`DeviceMap.vue:58` is live and `device-geo.cjs:189` pins its exact text. The construct gate runs in **report** mode on `src` (enforce only on `next/src`); do not "fix" `beforeDestroy` in the frozen tree (a `.cjs` spec would have to change too). The Vue 3 port renames it in Phase 5/6 and must update/port that assertion (TEST-02).
+
+### P11 (new): Pushing carries unrelated commits
+The first Phase 1 push to `thinx-staging` also publishes the 12 local docs/tooling commits (D13), including `632fc51` (Dockerfiles under `vue-dev/` and `dev/`).
 
 ## Code Examples
-Q3 (tag), Q5 (`cypress.config.js`), Q6 (warn hook), SPIKE-01 (`confirm.js`), SPIKE-02 (payload test) above are the load-bearing snippets. The dead-code guard core:
+
+Q3 (tag), Q5 (`cypress.config.js`), Q6 (warn hook), SPIKE-01 (`confirm.js` shape), SPIKE-02 (payload test) above. The dead-code guard core (updated, amCharts asserted present):
 
 ```js
 // tests/unit/dead-code-guard.cjs  (chain into test:unit)
@@ -538,12 +492,14 @@ const gone = ['src/pages/Visits/components/Map/Map.vue', 'src/pages/Visits/compo
   'src/pages/Visits/components/Calendar/Calendar.vue', 'src/pages/Visits/components/Calendar/Calendar.scss',
   'src/pages/Visits/components/AreaChart/AreaChart.vue', 'src/components/Sparklines/Sparklines.vue', 'src/components/Sparklines/Sparklines.scss', 'src/mixins/layout.js'];
 gone.forEach((p) => assert(!fs.existsSync(path.join(root, p)), p + ' must stay deleted'));
-const pkg = require('../../package.json');
-['@amcharts/amcharts4', '@amcharts/amcharts4-geodata', 'animated-number-vue', 'apexcharts', 'vue-apexcharts', 'v-calendar']
-  .forEach((d) => assert(!(pkg.dependencies || {})[d], d + ' must not return'));
+const pkg = require('../../package.json'); const deps = pkg.dependencies || {};
+['animated-number-vue', 'apexcharts', 'vue-apexcharts', 'v-calendar'].forEach((d) => assert(!deps[d], d + ' must not return'));
+['@amcharts/amcharts4', '@amcharts/amcharts4-geodata'].forEach((d) => assert(deps[d], d + ' is LIVE (DeviceMap) and must stay'));
+const lock = fs.readFileSync(path.join(root, 'yarn.lock'), 'utf8');
+['animated-number-vue', 'apexcharts', 'vue-apexcharts', 'v-calendar'].forEach((d) => assert(!new RegExp('^"?' + d + '@', 'm').test(lock), d + ' must not be in yarn.lock'));
 const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
 assert(!/VCalendar|VueApexCharts|layoutMixin|apexchart/.test(main), 'main.js must not register the removed libraries');
-['src/pages/Visits/Visits.vue', 'src/pages/Visits/components/CheckinsTimeline/CheckinsTimeline.vue']
+['src/pages/Visits/Visits.vue', 'src/pages/Visits/components/CheckinsTimeline/CheckinsTimeline.vue', 'src/components/DeviceMap/DeviceMap.vue', 'src/utils/deviceGeo.js']
   .forEach((p) => assert(fs.existsSync(path.join(root, p)), p + ' is live and must exist'));
 console.log('dead-code-guard: all ok');
 ```
@@ -553,11 +509,12 @@ console.log('dead-code-guard: all ok');
 | Old | Current | Impact |
 |-----|---------|--------|
 | `cypress.json`, `integration/`, `plugins/index` | `cypress.config.js` `e2e`, `setupNodeEvents`, `specPattern` | Q5 |
-| `Cypress.env()` | `cy.env()` (secrets) / `Cypress.expose()` (public) | Q5, required by 16.0 |
+| `Cypress.env()` | `cy.env()` (secrets) / `Cypress.expose()` (public) | Required by 16.0 |
+| Cypress TS 4.x | Cypress 15+ needs TS 5.x+ | D5: convert the 3 support files to JS |
 | `$bvModal.msgBoxConfirm` | `useModal().create(...).show()` returning `event.ok` | SPIKE-01, Phase 3 |
-| `vue-moment` / filters | methods (now), dayjs `relativeTime` (Phase 5) | Q2 |
+| vue-moment / filters | methods now, dayjs `relativeTime` in Phase 5 | Q2 |
 
-**Deprecated/outdated here:** `eslint-plugin-cypress` 2.x (works on ESLint 8 but unmaintained); Electron as Cypress test browser (deprecated in 16, still works).
+**Deprecated/outdated here:** `eslint-plugin-cypress` 2.x (works on ESLint 8, unmaintained); Electron as a Cypress test browser (deprecated in 16, still works).
 
 ## Runtime State Inventory
 
@@ -565,25 +522,24 @@ console.log('dead-code-guard: all ok');
 
 | Category | Items Found | Action Required |
 |----------|-------------|------------------|
-| Stored data | None: the deleted components render no persisted data; no datastore key contains the removed names | None |
-| Live service config | The gluster CSP file carries `d37gvrvc0wt4s1.cloudfront.net` and `cdnjs.cloudflare.com`; **intentionally unchanged** | None in Phase 1 (record in SPIKE-05) |
-| OS-registered state | None for the console; local `~/Library/Caches/Cypress` holds binary `9.7.0` | Cypress 16.3.0 binary downloads on first `yarn install` (postinstall) |
-| Secrets/env vars | CI/Dockerfile ARG/ENV names unchanged. New: `CYPRESS_*` live-login/admin vars now feed `cy.env()` | Update the comment text in `credentials.js`/`commands.ts` that says "auto-promoted to `Cypress.env`" |
-| Build artifacts | `vue/dist/` (stale, older bundle, 7.1 MB JS) and `vue/node_modules` still contain the 6 removed packages until `yarn install`; `cypress/results` junit files | `rm -rf dist` before the verification build; `yarn install --frozen-lockfile` after `yarn remove` |
+| Stored data | None: deleted components render no persisted data; no datastore key contains the removed names | None |
+| Live service config | The gluster CSP file carries `d37gvrvc0wt4s1.cloudfront.net` and `cdnjs.cloudflare.com` and `'unsafe-eval'`; intentionally unchanged | None in Phase 1 (record in SPIKE-05) |
+| OS-registered state | None for the console; `~/Library/Caches/Cypress` holds binary `9.7.0` | Cypress 16.3.0 binary downloads on first install (postinstall) |
+| Secrets/env vars | CI/Dockerfile ARG/ENV names unchanged. `CYPRESS_*` live-login/admin vars now feed `cy.env()` / `config.expose` booleans | Update comments in `credentials.js`/`commands.js` that say "auto-promoted to `Cypress.env`" |
+| Build artifacts | `vue/dist/` (replaced by the baseline run), `vue/node_modules` still contain the 4 removed packages until `yarn install`; `cypress/results` | `rm -rf dist` before the verification build; `yarn install --frozen-lockfile` after `yarn remove` |
 
 ## Environment Availability
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|------------|-----------|---------|----------|
-| Node (local) | unit tests, scripts | yes | v25.1.0 | n/a (fine for `.cjs` unit tests, which passed) |
-| Node 22/24 for Cypress 16 | TEST-01, SPIKE-02 | **no locally** | local is 25.1.0 | CI image `thinxcloud/console-build-env:vue` (Node 24.22.3) or `nvm use 22` |
-| Docker | pre-runs, local Cypress | yes | 29.9.3 | n/a |
-| `thinxcloud/console-build-env:vue` | spikes, CI parity | yes (pulled) | Node 24.22.3, yarn 1.22.22 | n/a |
-| yarn classic | install | yes (local 1.22.22) | 1.22.22 | n/a |
-| Playwright | `test:csp:browser` | **no** (not in `package.json`) | n/a | use Cypress for SPIKE-02; install ad hoc for the manual CSP smoke |
-| Network to npm / docs / `cloudfront` / `cdnjs` | spikes | yes | n/a | n/a |
+| Node (local default) | unit tests, scripts | yes | v25.1.0 | fine for `.cjs` unit tests (passed) |
+| Node 22/24 for Cypress 16 | TEST-01, SPIKE-02 | **yes via nvm** | `v22.15.0`, `v24.15.0` in `~/.nvm/versions/node` (first pass said "no", wrong) | CI image Node 24.22.3 |
+| Docker | pre-runs, CI-image runs | yes | 29.9.3 | n/a |
+| `thinxcloud/console-build-env:vue` | spikes, CI parity | yes (local) | Node 24.22.3, yarn 1.22.22, **no Chrome/Chromium/Firefox** | Electron only |
+| yarn classic | install | yes | 1.22.22 | n/a |
+| Playwright | `test:csp:browser` | no (not in `package.json`) | n/a | use Cypress for SPIKE-02 |
+| Network (npm, docs, cloudfront, cdnjs, console.thinx.cloud) | spikes, symbol proof | yes | n/a | n/a |
 
-**Missing with fallback:** Node 22/24 locally (use the image); Playwright (use Cypress).
 **Blocking:** none.
 
 ## Validation Architecture
@@ -591,29 +547,29 @@ console.log('dead-code-guard: all ok');
 ### Test Framework
 | Property | Value |
 |----------|-------|
-| Framework | Plain-Node `.cjs` scripts (16 chained in `test:unit`, plus helper `device-detail-deps.cjs`); Cypress 9.7.0 now, **16.3.0** after TEST-01 |
-| Config file | `cypress.json` now, `cypress.config.js` after TEST-01; no unit-runner config |
-| Quick run command | `cd services/console/vue && LC_ALL=C yarn test:unit` (26 s, green at baseline) |
-| Full suite command | `yarn install --frozen-lockfile && LC_ALL=C yarn test:unit && yarn build:perf && yarn test:ci` (exactly the parent `test-vue-console` job) |
+| Framework | Plain-Node `.cjs` scripts (17 chained in `test:unit` incl. `device-geo.cjs` and the bundle-checker `--selftest`); Cypress 9.7.0 now, **16.3.0** after TEST-01 |
+| Config file | `cypress.json` now, `cypress.config.js` after TEST-01 |
+| Quick run command | `cd services/console/vue && LC_ALL=C yarn test:unit` (about 22 s locally) |
+| Full suite command | `bash vue/scripts/ci-image-run.sh 'yarn test:unit; yarn build:perf; yarn test:ci'` (mirrors the parent `test-vue-console` job) |
 
 ### Phase Requirements to Test Map
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
 |--------|----------|-----------|-------------------|-------------|
-| CLEAN-01 | 9 paths gone, 6 deps gone, `main.js` clean, Visits/CheckinsTimeline live, build passes | unit + build | `node tests/unit/dead-code-guard.cjs && yarn build:perf` | Wave 0 |
-| CLEAN-02 | No pipe filters; replacement text identical | unit | `node tests/unit/filter-removal.cjs` + existing `device-list-parity.cjs` | Wave 0 (new) / exists |
-| CLEAN-03 | Tag exists; later commits trailered | script | `git rev-parse vue2-baseline^{tag} && node scripts/check-vue2-freeze.cjs --strict` | Wave 0 |
-| SPIKE-01..05 | Verdicts recorded with evidence | manual doc review | n/a (artefact: `01-SPIKES.md`) | Wave 0 |
-| TEST-01 | Specs green on Vue 2 under Cypress 16, `data-cy` only | e2e | `yarn test:ci` + `grep -nE "custom-control|nav-tabs|tab-pane|modal-footer|\.btn-" cypress/integration` must be empty | existing specs; hooks Wave 0 |
-| (TEST-03 groundwork) | Seeded `[Vue warn]` and seeded construct both fail | e2e + unit | `yarn cy:test --spec cypress/integration/_gate-selftest.spec.js`; `node scripts/check-vue2-constructs.cjs --selftest` | Wave 0 |
+| CLEAN-01 | 9 paths gone, 4 deps gone, amCharts present, `main.js` clean, live files present, build passes | unit + build | `node tests/unit/dead-code-guard.cjs && yarn build:perf`; post-deploy `node scripts/check-bundle-symbols.cjs --url https://console.thinx.cloud --absent apexcharts,ApexCharts,vc-container,v-calendar --present amcharts,worldLow,device-map` | Wave 0 |
+| CLEAN-02 | No pipe filters; replacement text identical | unit | `node tests/unit/filter-removal.cjs` + `device-list-parity.cjs` | Wave 0 / exists |
+| CLEAN-03 | Tag exists on `ff1c41c`; later commits trailered | script | `git rev-parse 'vue2-baseline^{commit}'` equals `ff1c41c...` and `node scripts/check-vue2-freeze.cjs --strict` | Wave 0 |
+| SPIKE-01..05 | Verdicts with evidence | manual doc review | artefact `01-SPIKES.md` | Wave 0 |
+| TEST-01 | Specs green on Vue 2 under Cypress 16, `data-cy` only | e2e | `yarn test:ci`; `grep -nE "custom-control|nav-tabs|nav-link|tab-pane|modal-footer|modal-body|\.btn-(danger|warning|info|secondary)" cypress/integration` must be empty (allow-list `settings-dropdown-toggle`) | existing + hooks Wave 0 |
+| TEST-03 groundwork | Seeded `[Vue warn]` and seeded construct both fail | e2e + unit | `yarn cy:test --spec cypress/integration/_gate-selftest.spec.js`; `node scripts/check-vue2-constructs.cjs --selftest` | Wave 0 |
 
 ### Sampling Rate
 - **Per task commit:** `LC_ALL=C yarn test:unit` (+ the touched spec only for Cypress).
 - **Per wave merge:** full suite in the CI image.
-- **Phase gate:** full suite green on the final commit, and `curl` check of the served bundle after deploy, before `/gsd-verify-work`.
+- **Phase gate:** full suite green on the final commit, then the symbol proof after deploy, before `/gsd-verify-work`.
 
 ### Wave 0 Gaps
 - [ ] `tests/unit/dead-code-guard.cjs`, `tests/unit/filter-removal.cjs`
-- [ ] `cypress.config.js`, `cypress/support/vue-warn.js`, `_gate-selftest.spec.js`
+- [ ] `cypress.config.js`, `cypress/support/{e2e,commands}.js`, `cypress/support/vue-warn.js`, `_gate-selftest.spec.js`
 - [ ] `scripts/check-vue2-constructs.cjs` (+ fixture), `scripts/check-vue2-freeze.cjs`, `.husky/pre-push`, `vue/FREEZE.md`
 - [ ] `yarn add -D cypress@16.3.0 --exact`
 - [ ] `01-SPIKES.md`
@@ -623,66 +579,89 @@ console.log('dead-code-guard: all ok');
 ### Applicable ASVS Categories
 | ASVS Category | Applies | Standard Control |
 |---------------|---------|-----------------|
-| V7 Error handling & logging (sensitive data in telemetry) | yes (SPIKE-02) | Rollbar `scrubFields` + `scrubTelemetryInputs`, proven by payload test |
-| V14 Configuration / dependency hygiene | yes (CLEAN-01, spikes) | Remove 6 unused deps (smaller attack surface), `--ignore-scripts` for scratch installs, tracked lockfile |
-| V14.4 HTTP security headers / CSP | observe only | **No CSP change**; 4-file lockstep untouched |
-| V5 Input validation, V2/V3 auth, V6 crypto | no | not touched in this phase |
+| V7 Error handling & logging (sensitive data in telemetry) | yes (SPIKE-02) | Rollbar `scrubFields` + `scrubTelemetryInputs`, proven by payload test with negative control |
+| V14 Configuration / dependency hygiene | yes (CLEAN-01, spikes) | Remove 4 unused deps, `--ignore-scripts` for scratch installs, tracked lockfile |
+| V14.4 HTTP security headers / CSP | observe only | **No CSP change**; 4-file lockstep untouched. The live map adds no host (`DeviceMap.vue:10-12`) |
+| V5 Input validation | observe | DeviceMap tooltips are plain text from pre-escaped pins (`DeviceMap.vue:89-92`); `device-geo.cjs` asserts no `tooltipHTML|innerHTML|v-html` |
+| V2/V3 auth, V6 crypto | no | not touched |
 
 ### Known Threat Patterns
 | Pattern | STRIDE | Standard Mitigation |
 |---------|--------|---------------------|
 | Secrets in Rollbar payloads | Information disclosure | Redaction test with sentinels + negative control |
-| Supply chain via spike installs (postinstall) | Tampering | scratch dirs, `--ignore-scripts`, exact pins; cypress `postinstall` reviewed and accepted |
-| Dummy-token/secret committed in evidence | Information disclosure | placeholders only; gitleaks hook (`npm run setup:secret-hook`) |
+| Supply chain via spike installs (postinstall) | Tampering | scratch dirs, `--ignore-scripts`, exact pins; cypress `postinstall` reviewed |
+| Dummy secret committed in evidence | Information disclosure | placeholders only; gitleaks hook |
 | Freeze bypass / tag moved | Tampering | annotated tags, never force-push tags, guard checks trailers |
 | Weakening CSP via `plugin-legacy` | Elevation | rejected (4 inline scripts proven) |
+| Deleting live code under a stale list | Denial of service | D2/P9: dead-code guard asserts amCharts present; fresh `git grep` is the pre-delete gate |
 
 ## Project Constraints (from AGENTS.md; no `CLAUDE.md` in `services/console`)
-- A push to `thinx-staging` **is** the production deploy (CircleCI `api-registry`); Phase 1 ships Vue 2 to production, so every commit must keep the build and suites green. Never push to `main`; keep commit and push in **separate** Bash calls.
-- Deploy flow: push `services/console` to `thinx-staging`, bump the parent submodule pointer, push the parent to `thinx-staging`. Verify deploys by grepping a symbol in the served bundle.
-- CSP: any edit goes to the gluster `default.conf`, `console-default.conf.prod`, `vue/default.conf`, `src/default.conf` together and keeps `check-console-headers.js` green; no per-`location` `add_header`. **Phase 1 edits none.**
-- Edge/nginx changes via `docker service update` only (not relevant here).
-- Never log tokens/API keys/request bodies; secrets only at runtime; the console image is public (no token build args); gitleaks pre-commit applies.
-- Subagent prompts must not dump the environment (`env`, `export`, `printenv`). (Note: the tooling blocks a bare grep for the literal env-reading token in bash; use the Read tool for such files.)
-- `chai-http`, builder-image locks: not relevant.
+- A push to `thinx-staging` **is** the production deploy; Phase 1 ships Vue 2 to production. Never push to `main`; keep commit and push in **separate** Bash calls (the classifier denies one call that does both).
+- Deploy flow: push `services/console` to `thinx-staging`, bump the parent submodule pointer, push the parent to `thinx-staging`. Verify deploys by grepping a symbol in the served bundle (D4).
+- CSP: any edit goes to the gluster `default.conf`, `console-default.conf.prod`, `vue/default.conf`, `src/default.conf` together; no per-`location` `add_header`. **Phase 1 edits none.**
+- Never log tokens/API keys/request bodies; secrets only at runtime; the console image is public on Docker Hub (no token build args; memory `console-image-publishing`); gitleaks pre-commit applies; commits are GPG-signed (memory `gpg-signing-loopback`: unlock with `--pinentry-mode ask`, never disable signing).
+- Subagent prompts must not dump the environment (`env`, `export`, `printenv`); the CI-image runner passes no env/secrets.
+- Memory `rollbar-wiring`: classic token is 96 hex, vue 32; never pin token length; CI `ENVIRONMENT` is not `production` (do not "fix" the environment label in SPIKE-02 assertions). Memory `device-map-shipped-vue2`: never `yarn remove` amcharts.
+- Pass `--ws <name>` on every gsd call in a workstream; run `dispatch-isolation --force-isolation none` before spawning an executor (AGENTS.md "GSD / Claude workflow").
+
+## Baseline (current tree, HEAD f526174)
+
+| Check | Result |
+|-------|--------|
+| `LC_ALL=C yarn --silent test:unit` (local, Node 25.1.0) | exit 0, 500 `ok` lines, last lines `device-geo: all checks passed`, `selftest: 24 passed, 0 failed`; no tracked file modified [VERIFIED: run] |
+| `yarn build:perf` in `thinxcloud/console-build-env:vue` (Node 24.22.3) | `EXIT build=0`; `JS total:  9.17 MiB raw / 3.23 MiB gzip`, `CSS total: 622.07 KiB raw / 90.77 KiB gzip`; `js/device-map.30142fc2.js` 1048.04 KiB (277.88 KiB gz), `js/chunk-vendors.c5a2e3fe.js` 2202.43 KiB [VERIFIED: run] |
+| `yarn test:ci` (Cypress 9.7.0, 17 specs, Electron) in the CI image | `EXIT cypress=0`; `All specs passed!  03:16  100 tests  90 passing  10 skipped` (skips: `admin.spec.js` 4 of 4 and `login.spec.js` 6 of 8, the live-API/admin-credential gates) [VERIFIED: run, ~5 min wall clock for build + Cypress after `yarn install`] |
+
+The 10 skipped tests are exactly the ones gated by `Cypress.env(...)`; after the D6 rewrite the same 10 must still skip with no credentials (compare `100 / 90 / 10`), otherwise the `expose` booleans are wrong. Parity target for Cypress 16 on the cleaned tree: the same totals, 0 failing.
 
 ## Assumptions Log
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | `d3-color` resolution pin becomes stale after the 6 removals | Q1 | Leaving or removing a pin wrongly; check `yarn why d3-color` |
-| A2 | Operator can read the running image digest (rollback anchor) | Q3 | Skip the digest note |
-| A3 | `config.expose` can be populated from `setupNodeEvents` | Q5 | Use `--expose` in the npm scripts instead |
-| A4 | Cypress 16's TS preprocessing accepts `typescript ~4.5.5` and the es5 tsconfig | Q5 | Convert two support files to `.js` |
-| A5 | Vue 2 BV `b-form-checkbox-group` renders `value` on each `<input>` (for `input[value=...]` selectors) | Q5 | Add per-option wrappers or `data-cy` via `options` slots |
-| A6 | BV2 `msgBoxConfirm` VNode `okTitle` with `data-cy`, click bubbles to the button | Q5 | Use `modalClass`/`id` + positional footer selector inside the helper only |
-| A7 | `b-nav-item-dropdown` `toggle-attrs` accepts `data-cy` | Q5 | Wrap in a `data-cy` span |
-| A8 | `onBeforeLoad` vs `window:before:load` ordering | Q6 | Fold the six `cy.stub(win.console,'error')` specs into the gate |
-| A9 | The submodule checkout in `test-vue-console` has the `vue2-frozen` tag | Q3 | Guard exits 0 with a warning (non-strict) |
-| A10 | Electron deprecation is warning-only in CI | Q5 | Install Chrome in the build-env image or pin `defaultBrowser` |
-| A11 | Rollbar 4.x end-to-end redaction equals 2.x | SPIKE-02 | Source diff says yes; the browser test decides |
-| A12 | BootstrapVueNext `modelValue: <ms>` toast auto-hide semantics | SPIKE-01 | Spike (f) decides |
+| A1 | Operator can read the running image digest (rollback anchor) | Q3 | Skip the digest note |
+| A2 | Cypress 16 with `typescript 4.5.5` would misbehave or warn (docs say TS >= 5); not run | D5 | None: the plan converts to JS anyway |
+| A3 | A click on a `<span data-cy>` VNode inside the BV2 confirm button bubbles to the button | Q5 | Fall back to a `modal-class`-scoped footer selector inside the helper only |
+| A4 | `onBeforeLoad` vs `window:before:load` ordering | Q6 | The spy design is order-independent; seeded-warning proof covers it |
+| A5 | The submodule checkout in `test-vue-console` has the `vue2-frozen` tag | Q3 | Guard warns and exits 0 (non-strict) |
+| A6 | Electron deprecation is warning-only in CI | Q5 | Add Chrome to the build-env image or pin `defaultBrowser` |
+| A7 | Rollbar 4.x end-to-end redaction equals 2.x | SPIKE-02 | Source diff says yes; the browser test decides |
+| A8 | bootstrap-vue-next `modelValue: <ms>` toast auto-hide semantics | SPIKE-01 | Spike assertion (f) decides |
+| A9 | pinia's `typescript >=5.6.0` peer is optional (`peerDependenciesMeta`) | SPIKE-03 | Pin TS 5.x in `vue/next` only |
+| A10 | Vite 8 resolves the lazy amCharts 4 imports like webpack and an exclusion exists for `pdfmake`/`xlsx`/`canvg` | SPIKE-04 addendum | Larger Vue 3 bundle or a different library for the map |
 
-## Open Questions
+(First-pass A1 `d3-color` is resolved: keep the pin. First-pass A3 `expose` is resolved by docs. A4 TS is replaced by D5. A5 verified. A7 disproved.)
 
-1. **Extra orphans (F9).** Include `Form`, `NotificationsDemo/*.vue`, `screenHelper.js`, `Visits.scss` in the sign-off? Recommendation: list them; delete only if approved. Out of scope otherwise.
-2. **CHANGELOG vs live CSP discrepancy (F8).** Which is intended for the legacy console (swapped or not)? No Phase 1 action; operator answers for the post-window CSP subtraction.
-3. **Electron vs Chrome for Cypress 16.** Stay on deprecated Electron through the migration (recommended) or add Chrome to `console-build-env`.
-4. **Skip-gate design for live-API specs** (`Cypress.env` removal): `expose` flags from `setupNodeEvents` (recommended) vs `--expose` in scripts. Decide in plan.
-5. **Who records the SPIKE-05 sign-off, where.** Recommendation: the operator's reply captured in `01-SPIKES.md` by the executor.
-6. **Image-level rollback anchor** (digest, or an extra registry tag `thinx/console:vue2-baseline`). Needs the operator; a git tag alone is not enough.
-7. **Tag naming** `vue2-baseline` / `vue2-frozen` (proposed) vs a project convention.
+## Open Questions (RESOLVED)
+
+**Disposition (Phase 1 planning, revision pass 1 — each item resolved or deferred below):**
+- Q1 (device map / D12) → **operator decision** at the 01-02 SPIKE-05 `checkpoint:decision` (adopts the default: new requirement, Device-Detail map Phase 5 + Dashboard map Phase 6, amCharts 4 via lazy imports; SPIKE-04 addendum in 01-03 is the evidence). Surfaced again at the 01-12 ship checkpoint only as awareness.
+- Q2 (extra orphans) → **operator decision** at the 01-02 SPIKE-05 checkpoint (`approve-plus-orphans` option); default is list-only, delete only if approved.
+- Q3 (CHANGELOG vs live CSP) → **no Phase 1 action** — recorded in the 01-02 packet; Phase 1 changes no CSP.
+- Q4 (Electron vs Chrome) → **settled: stay on Electron** (CI image has no Chrome); encoded in 01-07's precondition/prohibition.
+- Q5 (image-level rollback anchor) → **optional operator note** in 01-01 Task 3 (A1): record the running image digest in 01-BASELINE.md if the operator has `docker service inspect`.
+- Q6 (tag names) → **settled: `vue2-baseline` / `vue2-frozen`** (used by 01-01 and 01-11).
+- Q7 (first push carries 12 local commits / D13) → **operator confirmation** at the 01-12 ship `checkpoint:human-action` (and surfaced in the 01-02 packet).
+
+1. **Device map in the Vue 3 milestone (D12).** What we know: it is live, spec-covered, and absent from every requirement; REQUIREMENTS lists a "device map" as DEFER-07 and amCharts as dead. Unclear: the Vue 3 library and which phase owns it. Recommendation: SPIKE-05 asks the operator; default proposal is a new requirement (Device Detail map in Phase 5, Dashboard map in Phase 6) keeping amCharts 4 via lazy imports, with the SPIKE-04 addendum as evidence.
+2. **Extra orphans (F9).** Include `Form`, `NotificationsDemo/*.vue`, `screenHelper.js`, `Visits.scss` in the sign-off? Recommendation: list; delete only if approved.
+3. **CHANGELOG vs live CSP discrepancy.** Which is intended for the legacy console? No Phase 1 action.
+4. **Electron vs Chrome for Cypress 16.** Recommendation: stay on Electron through the migration.
+5. **Image-level rollback anchor** (digest or an extra registry tag). Needs the operator.
+6. **Tag names** `vue2-baseline` / `vue2-frozen` (proposed).
+7. **Does the first push carry the 12 local commits (D13)?** Operator confirmation at the ship checkpoint.
 
 ## Sources
 
 ### Primary (HIGH)
-- Repository reads this session: `.planning/{ROADMAP,REQUIREMENTS}.md`, `.planning/research/{SUMMARY,STACK,PITFALLS}.md`, `vue/{package.json,Dockerfile,cypress.json,vue.config.js,perf-budget.json,.eslintrc,.gitignore}`, `vue/src/{main.js,Routes.js,mixins/*,utils/confirmLeave.js,pages/**,components/**}`, `vue/cypress/**`, `vue/tests/**`, `vue-dev/Dockerfile`, parent `.circleci/config.yml`, `CHANGELOG.md`, `AGENTS.md`.
-- `npm view` / `npm pack` (`bootstrap-vue-next@1.2.4`, `rollbar@4.2.0` and `@2.26.4`, `unplugin-vue-components@32.1.0`, `@vue/runtime-core@3.5.45`), registry dates, peers, engines, scripts.
-- Docker runs in `thinxcloud/console-build-env:vue` (SPIKE-03, SPIKE-04) and a scratch ESLint 9.39.4 / eslint-plugin-vue 10.12.1 run.
-- https://docs.cypress.io/app/references/migration-guide (16.0 and 15.0 sections), https://docs.cypress.io/app/guides/environment-variables.
+- Repository reads/greps this session on HEAD `f526174`: `vue/{package.json,Dockerfile,cypress.json,vue.config.js,perf-budget.json,yarn.lock}`, `vue/src/{main.js,Routes.js,mixins/*,components/DeviceMap/DeviceMap.vue,utils/deviceGeo.js,pages/**}`, `vue/cypress/**`, `vue/tests/**`, `vue/scripts/*`, `.planning/{REQUIREMENTS,STATE,ROADMAP}.md`, `.planning/research/*`, `CHANGELOG.md`, parent `.circleci/config.yml`, `AGENTS.md`.
+- Git: parent `git fetch origin thinx-staging` then `ls-tree`; console `rev-parse`, `merge-base`, `diff --stat`.
+- `npm view` / `npm pack` (`bootstrap-vue-next@1.2.4`, `rollbar@4.2.0`/`4.2.1`, `pinia@4.1.0`, `cypress@16.3.0`, `@amcharts/amcharts4`), `gsd-tools query package-legitimacy check`.
+- Docker: `thinxcloud/console-build-env:vue` (Node 24.22.3, browsers absent), baseline build + Cypress 9 run; ESLint 8.57.1 migration-rule run.
+- https://docs.cypress.io/app/references/migration-guide (16.0, `cy.env`, `Cypress.expose`, `expose` config key, `setupNodeEvents`), https://docs.cypress.io/app/tooling/typescript-support (TS 5.x/6.x/7.x, 15.0.0 history row).
+- `curl` this session: `console.thinx.cloud` CSP header; cloudfront and cdnjs rollbar URLs.
 
 ### Secondary (MEDIUM)
-- https://docs.cypress.io/app/references/changelog (16.0.0 breaking changes), WebSearch summary of the 16 release.
+- First-pass scratch evidence for SPIKE-03/04 (docker `vite build` and `yarn` runs, same day), carried, with peers and package contents spot re-checked.
 
 ### Tertiary
 - None relied on.
@@ -690,10 +669,10 @@ console.log('dead-code-guard: all ok');
 ## Metadata
 
 **Confidence breakdown:**
-- Deletion/filter/baseline facts: HIGH (grep, graph walk, git, two ESLint runs).
-- Cypress 16 migration: HIGH for breaking changes (docs read), MEDIUM for TS/expose mechanics.
-- SPIKE-03/04/05: HIGH (executed). SPIKE-01/02: MEDIUM (source read; browser runs pending).
-- Selector replacement mechanics (A5-A7): MEDIUM.
+- Baseline anchor, deletion/filter/construct facts, spec/selector counts: HIGH (re-derived this session).
+- Cypress 16 migration: HIGH for breaking changes and TS requirement (docs read), MEDIUM for first-run mechanics.
+- SPIKE-03/04/05: HIGH (executed, same-day carry). SPIKE-01/02: MEDIUM (source read twice; browser runs pending).
+- Selector replacement mechanics: HIGH for checkbox/tabs/modal id (source read), MEDIUM for confirm-button click-through.
 
 **Research date:** 2026-11-30
-**Valid until:** 2026-12-14 (fast-moving: Cypress/Vite/eslint-plugin-vue releases weekly; re-check the 14-day cutoff when installing)
+**Valid until:** 2026-12-14 (fast-moving: Cypress, Vite, bootstrap-vue-next release weekly; re-check the 14-day cutoff when installing)
