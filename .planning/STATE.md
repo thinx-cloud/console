@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Vue 3.5 Migration
-current_phase: 1
+current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: "Phase 1 HALTED pre-execution: stale baseline caught by plan 01-01. Merged production (device map) into thinx-staging (merge 6275472, behind=0). Awaiting Phase 1 re-plan against ff1c41c."
-last_updated: "2026-12-01T09:49:48.671Z"
-last_activity: 2026-11-30
+stopped_at: Plan 01-01 Tasks 1-2 done; paused at Task 3 checkpoint (operator authorizes vue2-baseline tag push)
+last_updated: "2026-12-01T10:22:42.763Z"
+last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 1bace2298508eb4ebd0967f1de6096bc050991b0
+state_head: 1dce01aac4b84976e73a2e6bcf34e9477cec2e3b
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -29,10 +29,10 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 
 ## Current Position
 
-Phase: 1 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — READY TO EXECUTE
-Plan: 1 of 16
-Status: Ready to execute
-Last activity: 2026-11-30 — Phase 01 execution started
+Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
+Plan: 1 of 13
+Status: Executing Phase 01
+Last activity: 2026-12-01 — Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -50,6 +50,11 @@ Progress: [░░░░░░░░░░] 0%
 | - | - | - | - |
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P01 | 12min | 2 tasks | 1 files |
 
 ## Milestones
 
@@ -67,6 +72,7 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [v2.0]: Phases 1-8 renumbered fresh. Research "Phase 4" view groups split into Roadmap Phases 5 (fleet: CRUD, Devices, Detail) and 6 (History, Profile/Admin, Transformers, Dashboard) to isolate the two research-flagged pages and keep 2-5 criteria per phase.
 - [v2.0]: TEST-03, SEC-01 and STATE-01 are owned by Phases 7, 7 and 4 respectively; their groundwork lands earlier (Phase 1 gates, Phase 2-3 build/CSP, Phase 3 shell stores).
 - [Phase 01]: Phase 1 must be re-planned against production ff1c41c: keep @amcharts/amcharts4(+geodata) (live DeviceMap.vue on Dashboard+DeviceDetail); only pages/Visits/components/Map demo is dead; fix view->pages paths; post-deploy symbol-gone proof uses apexcharts/v-calendar/vc-container + confirm-ok, never amcharts; anchor baseline on ff1c41c. Plan 01-01 Task 2 (scripts/check-bundle-symbols.cjs, scripts/ci-image-run.sh) already committed & tree-independent.
+- [Phase 01]: vue2-baseline annotated tag created locally on production ff1c41c (diff gate: only 3 tooling files differ); push gated on operator (01-01 Task 3).
 
 ### Pending Todos
 
@@ -99,7 +105,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T12:48:09.187Z
-Stopped at: Phase 1 HALTED pre-execution: stale baseline caught by plan 01-01. Merged production (device map) into thinx-staging (merge 6275472, behind=0). Awaiting Phase 1 re-plan against ff1c41c.
-Resume file: None
-Next action: `/gsd-plan-phase 1` (use `--research-phase`; the spikes are the research).
+Last session: 2026-12-01T10:22:42.696Z
+Stopped at: Plan 01-01 Tasks 1-2 done; paused at Task 3 checkpoint (operator authorizes vue2-baseline tag push)
+Resume file: .planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-01-SUMMARY.md
+Next action: Operator authorizes `git push origin vue2-baseline` (plan 01-01 Task 3 checkpoint); then finish 01-01 and continue Phase 1 execution.
