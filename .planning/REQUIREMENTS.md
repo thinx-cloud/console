@@ -12,7 +12,7 @@
 ### Foundations & cleanup (CLEAN)
 
 - [x] **CLEAN-01**: Dead Visits/demo components and their only-consumers are deleted from the Vue 2 tree after a re-grep confirms zero static/dynamic imports (amCharts4 `Map`, `v-calendar` `Calendar`, apexcharts `Sparklines`, `AreaChart`, `animated-number-vue`, unused `layoutMixin`); the Vue 2 app still builds and its tests pass.
-- [ ] **CLEAN-02**: Vue 2 template filters (`fromNow` etc., 4 pages) are removed/replaced on the Vue 2 app so no `{{ x | filter }}` syntax remains to silently mis-compile under Vue 3.
+- [x] **CLEAN-02**: Vue 2 template filters (`fromNow` etc., 4 pages) are removed/replaced on the Vue 2 app so no `{{ x | filter }}` syntax remains to silently mis-compile under Vue 3.
 - [ ] **CLEAN-03**: A Vue 2 baseline git tag is created before migration work begins, and `vue/` (Vue 2 tree) changes are review-gated to security-only for the migration window.
 
 ### Spikes / de-risking (SPIKE)
@@ -137,7 +137,7 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | CLEAN-01 | Phase 1 | Complete |
-| CLEAN-02 | Phase 1 | Pending |
+| CLEAN-02 | Phase 1 | Complete |
 | CLEAN-03 | Phase 1 | Pending |
 | SPIKE-01 | Phase 1 | Pending |
 | SPIKE-02 | Phase 1 | Pending |
