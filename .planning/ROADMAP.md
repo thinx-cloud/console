@@ -65,19 +65,34 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
 **Plans:** 13 plans
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Baseline record + `vue2-baseline` tag on ff1c41c, rollback anchor (CLEAN-03)
 - [ ] 01-02-PLAN.md — SPIKE-05 operator sign-off packet + decisions; confirms CSP hosts (blocks CLEAN-01)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-03-PLAN.md — SPIKE-03 (pinia) + SPIKE-04 (Vite env/NODE_ENV/plugin-legacy) + amCharts-under-Vite addendum
-- [ ] 01-04-PLAN.md — SPIKE-01 (bootstrap-vue-next 1.2.4) + SPIKE-02 (Rollbar 4.x redaction) browser spikes
 - [ ] 01-05-PLAN.md — CLEAN-01: delete 9 dead files + 4 deps + `main.js` atomically; dead-code guard (keep amCharts)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-04-PLAN.md — SPIKE-01 (bootstrap-vue-next 1.2.4) + SPIKE-02 (Rollbar 4.x redaction) browser spikes
 - [ ] 01-06-PLAN.md — CLEAN-02: template filters → methods; filter-removal equivalence guard
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-07-PLAN.md — TEST-01a: Cypress 16.3.0, `cypress.config.js`, `.ts`→`.js`, env rewrite (legitimacy gate)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-08-PLAN.md — TEST-01 `data-cy` hardening A1 (wave 5): shared confirm helper + confirm-on-leave + Devices/DeviceDetail/Rsakeys/Profile/Admin/build-log specs
 - [ ] 01-09-PLAN.md — TEST-01 `data-cy` hardening B (wave 5): History tabs, dashboard, device-map, auth specs
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 01-10-PLAN.md — Gates (wave 6): fail-on-`[Vue warn]` hook + Vue-2-construct gate + seeded self-tests (TEST-03 groundwork)
-- [ ] 01-11-PLAN.md — CLEAN-03 freeze (wave 7): freeze guard, `.husky/pre-push`, `FREEZE.md`, `vue2-frozen` tag
-- [ ] 01-12-PLAN.md — Ship (wave 8): production deploy (Vue 2) + served-bundle symbol proof
 - [ ] 01-13-PLAN.md — TEST-01 `data-cy` hardening A2 (wave 6; split from 01-08): Repositories/Apikeys/Channels/Enviros/Transformers specs (consumes 01-08's confirm helper)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 01-11-PLAN.md — CLEAN-03 freeze (wave 7): freeze guard, `.husky/pre-push`, `FREEZE.md`, `vue2-frozen` tag
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 01-12-PLAN.md — Ship (wave 8): production deploy (Vue 2) + served-bundle symbol proof
 
 **Notes:**
 - Spikes are throwaway scratch work; only their verdicts are recorded (in the phase directory). Nothing from a spike ships.
