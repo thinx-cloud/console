@@ -268,3 +268,74 @@ Without the explicit devtools-api, yarn classic does not auto-install peers, so 
 - Pin table entries: `pinia` `4.1.0` and `@vue/devtools-api` `8.2.1`, both exact, both published well before the cutoff.
 - Re-run this once in the real Vue 3 Dockerfile stage (the research asked for that; this spike used the CI image, which is the same base image as the Dockerfile's `FROM`).
 - Fallback `pinia@3.0.4` recorded as **not needed**.
+
+## SPIKE-04 addendum — amCharts 4 under Vite
+
+**Status: GO, 2026-12-01 (plan 01-03).** The three lazy imports of the live `DeviceMap` resolve and run under Vite 8.3.7 with `vue@3.5.45`, the `pdfmake`/`xlsx`/`canvg` export dependencies can be excluded with a small importer-scoped plugin, and `chart.dispose()` runs under a Vue 3 `beforeUnmount` hook in a real browser. This is the evidence for the D12 decision (operator approved on 2026-12-01: keep amCharts 4 via lazy imports, Device Detail map in Phase 5, Dashboard map in Phase 6). Assumptions A10 (Vite resolves the lazy imports and an exclusion exists) is confirmed.
+
+### Method
+
+Same scratch Vite project as SPIKE-04 (outside the repo, inside `thinxcloud/console-build-env:vue`, node v24.22.3). amCharts at the repo's resolved versions from `vue/yarn.lock`: `@amcharts/amcharts4@4.10.40` and `@amcharts/amcharts4-geodata@4.1.32` (declared `^4.10.13` / `^4.1.19` in `vue/package.json`). Scratch `DeviceMap.vue` copies the live component's three dynamic imports (`vue/src/components/DeviceMap/DeviceMap.vue:46-48`: `@amcharts/amcharts4/core`, `@amcharts/amcharts4/maps`, `@amcharts/amcharts4-geodata/worldLow`), creates a `MapChart` with `MapPolygonSeries` on the world geodata, and calls `chart.dispose()` in `beforeUnmount` (the Vue 3 rename of `beforeDestroy`). Built with `NODE_ENV=production vite build`, default minification. The browser check used the repo's pinned Cypress 9.7.0 (Electron) from the existing CI cache volume against `vite preview`.
+
+### 1. The three lazy imports resolve (Vite 8 / Rolldown)
+
+Both builds succeed (`✓ built`). Each `import()` becomes its own lazy chunk (`core`, `maps`, `worldLow`), plus one shared chunk `ColorSet` for amCharts internals used by both `core` and `maps`. Vite ignores the webpack `/* webpackChunkName: "device-map" */` comment, so the single webpack `device-map` chunk becomes four chunks here; harmless, but a bundle-size check keyed to the chunk name `device-map` must be rewritten for Vite.
+
+### 2. Chunk sizes (minified bytes, gzip in kB)
+
+**Without any exclusion** (469 modules transformed):
+
+| Chunk | Bytes | gzip kB | Loaded when |
+|-------|-------|---------|-------------|
+| index (entry: Vue + component + preload helper) | 65,067 | 25.72 | page load |
+| core | 49,827 | 12.18 | device map mount |
+| maps | 227,613 | 55.48 | device map mount |
+| worldLow | 245,510 | 94.41 | device map mount |
+| ColorSet (shared amCharts internals) | 508,202 | 118.97 | device map mount |
+| canvg | 204,249 | 60.42 | only on chart export |
+| xlsx | 486,305 | 158.42 | only on chart export |
+| vfs_fonts | 870,240 | 427.24 | only on chart export |
+| pdfmake | 1,324,420 | 571.55 | only on chart export |
+
+**With the exclusion plugin below** (207 modules transformed): `canvg`, `xlsx`, `vfs_fonts`, `pdfmake` each collapse to a **30-byte** stub chunk (`export default {}`); the device-map chunks are unchanged: `core` 49,827 + `maps` 227,613 + `worldLow` 245,510 + `ColorSet` 508,180 = **1,031,130 bytes (about 1.0 MB raw, about 281 kB gzip)** lazy-loaded when the map mounts. The excluded export chunks total 2,885,214 bytes raw (about 2.75 MiB, 1,217.6 kB gzip). They are **not** tree-shaken away: without the plugin they exist as separate lazy chunks that are only fetched by amCharts' export code, so they cost build time and deploy size, not first-load bytes. (The webpack comment in `vue.config.js:46` quotes "about 5.5 MiB" for the Vue 2 build; that figure is not reproduced here and the two numbers measure different bundlers and minifiers, so do not compare them directly. Use this one for the Vite budget.)
+
+d3 dependencies actually bundled (unminified build with the plugin): `d3-array`, `d3-geo` and `d3-geo-projection`, all inside the `maps` chunk. `d3-force`, `d3-selection` and `d3-transition` (also declared by amCharts 4) are not pulled in by the `core`/`maps` entry points the device map uses. The `d3-color` resolution pin in `package.json` (KEEP list, SPIKE-05 section (d)) matters for the Vue 2 install; whether `vue/next` still needs it is a Phase 2 install-time check, not a bundle concern.
+
+### 3. The exclusion mechanism (webpack `IgnorePlugin` equivalent)
+
+The `pdfmake`, `xlsx` and `canvg` imports sit in amCharts 4's export code behind dynamic `import()`. The Vite/Rollup equivalent of `vue.config.js:48-53` is a small plugin with `enforce: 'pre'` whose `resolveId(source, importer)` returns a virtual id when the importer is inside `@amcharts/amcharts4/` and the specifier matches `(pdfmake|xlsx|canvg)`, and whose `load` returns `export default {};`. It is the same predicate as the existing `IgnorePlugin.checkResource`, ported one-to-one:
+
+```js
+const ignoreExportDeps = {
+  name: 'ignore-amcharts-export-deps',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (!importer || !/[\\/]@amcharts[\\/]amcharts4[\\/]/.test(importer)) return null;
+    if (/(^|[\\/])(pdfmake|xlsx|canvg)([\\/.]|$)/.test(source)) return '\0empty-export-dep:' + source;
+    return null;
+  },
+  load(id) { return id.startsWith('\0empty-export-dep:') ? 'export default {};' : null; },
+};
+```
+
+Same behavioural cost as today: exporting a chart would fail to load these modules (`DeviceMap.vue` does not use amCharts' export feature). Not tested here: `build.rollupOptions.external` and `resolve.alias`; both are alternatives, but `external` leaves a bare specifier the browser cannot resolve and `alias` is not importer-scoped, so the plugin is the recommended form. Side note: the install still downloads `pdfmake` and its transitive tree even though nothing from it is bundled; yarn warned about `crypto-js@4.2.0` (discontinued) and `jpeg-exif@1.1.4` (no longer supported) under `@amcharts/amcharts4 > pdfmake > @foliojs-fork/pdfkit`. These are bundle-excluded but remain in `yarn.lock`, so a dependency scanner will keep reporting them for as long as amCharts 4 stays.
+
+### 4. `chart.dispose()` under `beforeUnmount` (real browser)
+
+Cypress 9.7.0 (Electron) against the built, excluded bundle served by `vite preview`, spec `dispose.spec.js`: **passing**.
+
+- `window.__chartError` undefined and `window.__chartCreated === true` (the three imports loaded and `am4core.create(..., MapChart)` succeeded).
+- More than 100 `svg path` elements rendered (world polygons drawn from `worldLow`).
+- Before unmount: `chart.isDisposed() === false`, svg present under `#app`.
+- `app.unmount()` ran the component's `beforeUnmount`, which called `chart.dispose()`: afterwards the hook flag is set, `chart.isDisposed() === true`, and 0 `svg` elements remain under `#app`.
+- The same spec also passes against the no-exclusion build (export chunks present but never fetched at map load).
+
+This matches the live `beforeDestroy` -> `dispose()` pattern and the `destroyed` guard (`if (this.destroyed) return;`) already in `DeviceMap.vue`; the Vue 3 port only renames the hook.
+
+### Verdict and carry-forward for D12
+
+- **GO** on keeping amCharts 4 via lazy imports under Vite 8 (no library change needed for the device-map port).
+- Phase 2 budget: about 1.0 MB raw / 281 kB gzip lazy-loaded with the map, zero on pages without it; keep the exclusion plugin in the Phase 2 Vite config and carry the same `pdfmake`/`xlsx`/`canvg` predicate.
+- Anything that keys on the webpack chunk name `device-map` (none found in `vue/scripts/check-bundle-symbols.cjs` today) needs rewriting for Vite, which emits `core`/`maps`/`worldLow`/`ColorSet` chunks instead.
+- The scratch `DeviceMap` was a faithful copy of the import and dispose pattern, not the full live component (no device markers, no `deviceGeo` util). Parity of the markers is Phase 5/6 scope and is covered by `device-map.spec.js` in the parity oracle.
+- Scratch projects and logs lived outside the repo (session scratchpad and throwaway containers) and were removed; nothing but this file changed.
