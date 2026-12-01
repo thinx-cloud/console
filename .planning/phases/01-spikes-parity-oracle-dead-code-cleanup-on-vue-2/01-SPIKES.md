@@ -177,3 +177,57 @@ yarn.lock:3680:    d3-color "1 - 3"
 | Approver | operator (matej) |
 | Date | 2026-12-01 |
 | CLEAN-01 (01-05) cleared | Yes. Cleared to proceed with the 9-file + 4-dependency core list only |
+
+## SPIKE-04 — verdict (GO, ESM-only)
+
+**Status: GO, 2026-12-01 (plan 01-03).** Re-run from scratch, not carried from research. Vite `envPrefix` stays `['VUE_APP_']`, `NODE_ENV=production` goes on the build command only, and `@vitejs/plugin-legacy` is rejected (ESM-only). No repo file changed; the scratch project lived outside the repo and was removed.
+
+### Method
+
+Scratch Vite project (outside the repo, session scratchpad), run inside the CI image `thinxcloud/console-build-env:vue` (node v24.22.3, yarn 1.22.22), installed with `yarn add --ignore-scripts --exact`. Pins and their publish dates (`npm view <pkg> time`, checked 2026-12-01):
+
+| Package | Pin | Published |
+|---------|-----|-----------|
+| vue | 3.5.45 | 2026-11-05 |
+| vite | 8.3.7 | 2026-11-09 |
+| @vitejs/plugin-vue | 6.0.10 | 2026-10-10 |
+| @vitejs/plugin-legacy | 8.2.4 | 2026-11-05 |
+
+14-day-rule cutoff re-checked at run time: today is 2026-12-01, so the cutoff is 2026-11-17 and every pin above is older than it. The research pin table stays valid until 2026-12-14 as the plan says; after that the cutoff moves and the pins need re-checking.
+
+`vite.config.mjs`: `envPrefix: ['VUE_APP_']`, `@vitejs/plugin-vue`, `build.minify: false`, and `process.env.VUE_APP_CFG = 'set-in-config'` assigned inside the config. Shell exports `VUE_APP_FOO=from-shell` and `LEAKY_UNPREFIXED=should-not-leak`. The page logs `import.meta.env`; the built bundle was inspected for the replaced `import.meta.env` object.
+
+### Measured: NODE_ENV and import.meta.env
+
+| Build | Command | Bundle `import.meta.env` |
+|-------|---------|--------------------------|
+| (a) Docker-style `ENV NODE_ENV=development` | `NODE_ENV=development vite build` | **PROD=false DEV=true MODE=production** |
+| (b) command-only production | `NODE_ENV=production vite build` | **PROD=true DEV=false MODE=production** |
+
+Full objects from the bundles:
+
+```
+(a) "BASE_URL": "/", "DEV": true,  "MODE": "production", "PROD": false, "SSR": false, "VUE_APP_CFG": "set-in-config", "VUE_APP_FOO": "from-shell"
+(b) "BASE_URL": "/", "DEV": false, "MODE": "production", "PROD": true,  "SSR": false, "VUE_APP_CFG": "set-in-config", "VUE_APP_FOO": "from-shell"
+```
+
+- `vite build` always reports `MODE=production`; it is `NODE_ENV` that drives `PROD`/`DEV`. With the current `vue/Dockerfile:47` (`ENV NODE_ENV=development`) a Vite build would ship `PROD=false DEV=true` (Vue dev warnings, dev-only branches). The production flag must be passed as `NODE_ENV=production vite build` on the command only.
+- `VUE_APP_*` from the shell reaches the bundle, and assigning `process.env.VUE_APP_*` inside `vite.config.mjs` also reaches it (`VUE_APP_CFG`).
+- Unprefixed variables do not leak: `LEAKY_UNPREFIXED` is absent from the env object (`LEAK=undefined`) and the value `should-not-leak` matches 0 times in the production bundle. So `envPrefix` stays `['VUE_APP_']`, never `''`, which would put every build-environment variable into the public bundle.
+
+### Measured: @vitejs/plugin-legacy@8.2.4 is rejected
+
+| Build | `<script>` elements with an inline body in `dist/index.html` | External scripts |
+|-------|--------------------------------------------------------------|------------------|
+| ESM-only (`plugin-vue` only) | **0** | 1 |
+| with `@vitejs/plugin-legacy@8.2.4` | **4 inline** scripts | 2 |
+
+The 4 inline scripts are: the modern-browser probe (`import.meta.resolve` check, sets `window.__vite_is_modern_browser`), the legacy-fallback loader (`type="module"`), the `nomodule` Safari-10 `beforeload` fix, and the `nomodule` `vite-legacy-entry` bootstrap (`System.import(...)`). The production `script-src` has no `'unsafe-inline'`, so all four would be blocked, and adding it would be a CSP elevation (threat T-01-04). `dist-legacy/assets/` also gains `polyfills-legacy-*.js` and `index-legacy-*.js` that nothing needs on the supported browsers. **Decision: ESM-only, no `@vitejs/plugin-legacy`.** The plain ESM-only `dist/index.html` contains a single `<script type="module" crossorigin src="...">` and no inline script, which the current CSP allows.
+
+### Base image facts (carried to Phase 2)
+
+- `thinxcloud/console-build-env:vue` is **Node v24.22.3**, yarn 1.22.22 (`docker run ... node --version` re-run in this plan).
+- `vue/Dockerfile:60` still has `ENV NODE_VERSION="22.15"` and nvm-installs it (lines 62-69), so the Dockerfile stage runs Node 22.15 while CI runs Node 24. Phase 2 should align on one (`npm view vite@8.3.7 engines` = `^20.19.0 || >=22.12.0`; both satisfy it).
+- Carry to Phase 2: `vue/src/mixins/hostnames.js:22` has `if (key === 'API' && process.env.NODE_ENV === 'development') {`, which is live in production today only because `vue/Dockerfile:47` sets `ENV NODE_ENV=development`. It flips as soon as Phase 2 builds with `NODE_ENV=production` on the command, so the Vite port must replace it with an explicit variable (not `import.meta.env.DEV`).
+
+Evidence logs lived in the session scratchpad and were not committed (scratch only, per the prohibition on committing spike code).
