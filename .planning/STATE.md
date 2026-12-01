@@ -5,11 +5,11 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: "Plan 01-02 Task 1 done; paused at Task 2 checkpoint:decision (operator go/no-go on CLEAN-01 deletion scope)"
-last_updated: "2026-12-01T10:26:05.449Z"
+stopped_at: "Plan 01-01 complete (vue2-baseline pushed); 01-02 Task 2 still awaits operator go/no-go on CLEAN-01 deletion scope"
+last_updated: "2026-12-01T14:54:56.720Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 326bf0a1f73a0b3ff63a1cf3dac87869b0dbf5b6
+state_head: ec411ba2ef317ebb65bd79f23f4b1d4567e91ae9
 progress:
   total_phases: 8
   completed_phases: 0
@@ -30,8 +30,8 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 1 of 13
-Status: Executing Phase 01
+Plan: 2 of 13
+Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -107,7 +107,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T10:26:04.770Z
-Stopped at: Plan 01-02 Task 1 done; paused at Task 2 checkpoint:decision (operator go/no-go on CLEAN-01 deletion scope)
+Last session: 2026-12-01T14:54:56.651Z
+Stopped at: Plan 01-01 complete (vue2-baseline pushed); 01-02 Task 2 still awaits operator go/no-go on CLEAN-01 deletion scope
 Resume file: .planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-02-SUMMARY.md
-Next action: Operator answers the 01-02 Task 2 decision (approve-core / approve-plus-orphans / modify, see 01-SPIKES.md) and the 01-01 Task 3 tag-push authorization (`git push origin vue2-baseline`); then finish both and continue Phase 1 execution.
+Next action: Operator answers the 01-02 Task 2 decision (approve-core / approve-plus-orphans / modify, see 01-SPIKES.md); then finish 01-02 and continue Phase 1 execution. 01-01 is done (tag pushed 2026-12-01); CLEAN-03 stays open until the freeze guard plan lands.

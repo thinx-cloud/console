@@ -6,7 +6,7 @@ tags: [baseline, git-tag, rollback-anchor, cypress, ci-image, vue2]
 requires: []
 provides:
   - "01-BASELINE.md: proven-green CI-image baseline of the Vue 2 tree (pre-edit)"
-  - "Local annotated tag vue2-baseline on production commit ff1c41c (push pending operator authorization)"
+  - "Annotated tag vue2-baseline on production commit ff1c41c, pushed to origin (tag object 6c43b3d)"
 affects: [01-02, 01-03, phase-07, phase-08]
 tech-stack:
   added: []
@@ -18,13 +18,12 @@ key-files:
 key-decisions:
   - "vue2-baseline anchors on production ff1c41c (parent pin 83438ae7), never b9b0b10 or v1.999."
   - "Tag created annotated and unsigned (tag.gpgsign is not set); never to be moved or force-pushed once pushed."
-status: partial
-checkpoint: "Task 3 (human-action, blocking): operator must authorize `git push origin vue2-baseline`"
+status: complete
 estimate:
   tokens: 34000
 actuals:
   tokens: 1500
-  tasks: 2
+  tasks: 3
   commits: 1
 plan_head_before: 473642c97a3ad81ad40f6b3abf6e54f6b42d981d
 plan_head_after: 1dce01aac4b84976e73a2e6bcf34e9477cec2e3b
@@ -34,7 +33,7 @@ completed: 2026-12-01
 
 # Phase 1 Plan 01: Baseline and vue2-baseline tag Summary
 
-Proven-green CI-image baseline of the Vue 2 tree recorded in `01-BASELINE.md`, and an annotated `vue2-baseline` tag created locally on production commit `ff1c41c`; the tag push is held at the Task 3 operator checkpoint.
+Proven-green CI-image baseline of the Vue 2 tree recorded in `01-BASELINE.md`, and an annotated `vue2-baseline` tag on production commit `ff1c41c`, pushed to origin after operator authorization.
 
 ## Tasks
 
@@ -42,7 +41,7 @@ Proven-green CI-image baseline of the Vue 2 tree recorded in `01-BASELINE.md`, a
 |------|------|--------|--------|
 | 1 (tracer) | Record CI-image baseline | Green end to end, recorded | `1dce01a` |
 | 2 | Diff gate and annotated `vue2-baseline` tag | Tag created locally on ff1c41c, gate passed | no file change (git tag object `6c43b3d`) |
-| 3 | Authorize and push the tag | NOT EXECUTED: blocking human-action checkpoint | n/a |
+| 3 | Authorize and push the tag | Operator authorized; `git push origin vue2-baseline` succeeded (new tag, no force) | no file change (remote ref) |
 
 ### Task 1: baseline (all expected figures matched RESEARCH)
 
@@ -60,7 +59,7 @@ Tracer gate: the verify command re-ran green on the first execution; no expansio
 - `git diff --name-only ff1c41c HEAD -- vue src` lists exactly `vue/package.json`, `vue/scripts/check-bundle-symbols.cjs`, `vue/scripts/ci-image-run.sh`.
 - `git cat-file -t vue2-baseline` = `tag`; `git rev-parse 'vue2-baseline^{commit}'` = `ff1c41c2fa4b8fb433b50d5895686e48a1efefc6` (equals `git rev-parse ff1c41c`).
 - Tag message: "Vue 2.6 console, production state before the v2.0 Vue 3.5 migration (parent pin 83438ae7, console ff1c41c, vue/package.json 2.2.0)".
-- Not pushed. The post-tag diff gate re-run still lists exactly the same three files (backstop truth satisfied).
+- Pushed in Task 3 (below). The post-tag diff gate re-run still lists exactly the same three files (backstop truth satisfied).
 
 ## Deviations from Plan
 
@@ -82,15 +81,15 @@ None. No source files were created or modified.
 
 None. No new network endpoints, auth paths or schema changes.
 
-## Pending for the continuation agent (Task 3)
+### Task 3: push
 
-1. Operator authorizes the tag push. Then, as its own separate Bash call (never combined with a commit): `git push origin vue2-baseline` (no `--force`).
-2. Verify: `git ls-remote --tags origin refs/tags/vue2-baseline` returns the tag object `6c43b3d803d6ad87420ae42b9543df32acb11e8a`, and its peeled `^{}` entry is `ff1c41c2fa4b8fb433b50d5895686e48a1efefc6`.
-3. Optional (A1): operator may add the running console image digest (`docker service inspect`) to `01-BASELINE.md`.
-4. After the push: advance the plan counter (`state.advance-plan`), mark CLEAN-03 part 1 progress (CLEAN-03 itself also needs the freeze guard from a later plan, so do not mark it fully complete), and set `status: complete` in this SUMMARY.
+Operator approved the push. `git push origin vue2-baseline` (own call, no `--force`) created the new tag on `git@github.com:thinx-cloud/console.git`. `git ls-remote --tags origin 'refs/tags/vue2-baseline*'` returns `6c43b3d803d6ad87420ae42b9543df32acb11e8a refs/tags/vue2-baseline` and the peeled `refs/tags/vue2-baseline^{}` = `ff1c41c2fa4b8fb433b50d5895686e48a1efefc6`. The tag must never be moved or force-pushed.
+
+The optional A1 image-digest anchor was skipped: it needs production ssh access, which was out of scope for this continuation. CLEAN-03 is not fully complete; its freeze guard comes from a later plan, so `requirements.mark-complete` defers it.
 
 ## Self-Check: PASSED
 
 - FOUND: `.planning/phases/01-spikes-parity-oracle-dead-code-cleanup-on-vue-2/01-BASELINE.md`
 - FOUND: commit `1dce01a`
 - FOUND: annotated tag `vue2-baseline` -> `ff1c41c`
+- FOUND: remote tag `vue2-baseline` (object `6c43b3d`, peeled `ff1c41c`) via ls-remote
