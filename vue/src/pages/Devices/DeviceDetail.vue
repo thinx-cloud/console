@@ -36,7 +36,7 @@
               <tr><td class="text-muted">Firmware</td><td>{{ device.firmware }}</td></tr>
               <tr><td class="text-muted">Version</td><td>{{ device.version }}</td></tr>
               <tr><td class="text-muted">Status</td><td>{{ device.status }}</td></tr>
-              <tr><td class="text-muted">Last seen</td><td>{{ device.lastupdate | fromNow }}</td></tr>
+              <tr><td class="text-muted">Last seen</td><td>{{ fromNow(device.lastupdate) }}</td></tr>
               <tr><td class="text-muted">Commit</td><td><code>{{ device.commit }}</code></td></tr>
               <tr>
                 <td class="text-muted">MQTT Channel</td>
@@ -269,7 +269,7 @@
                 <tbody>
                   <!-- Rows are a summary only; the full log loads only from the row's View button (G-36-3). -->
                   <tr v-for="(build, i) in buildHistory" :key="i">
-                    <td>{{ build.date | fromNow }}</td>
+                    <td>{{ fromNow(build.date) }}</td>
                     <td><code>{{ build.build_id }}</code></td>
                     <td>
                       <b-badge :variant="buildStatusVariant(build.status)">{{ build.status || '—' }}</b-badge>
@@ -340,12 +340,6 @@ function deviceSymbol(raw) {
 export default {
   name: "DeviceDetail",
   components: { BuildLogDialog, DeviceMap },
-  filters: {
-    fromNow(val) {
-      if (!val) return '—';
-      return moment(val).fromNow();
-    }
-  },
   data() {
     return {
       device: null,
@@ -524,6 +518,10 @@ export default {
     if (leaving) next(); else next(false);
   },
   methods: {
+    fromNow(val) {
+      if (!val) return '—';
+      return moment(val).fromNow();
+    },
     buildStatusVariant,
     hasBuildLog,
     openBuildLog(build) { this.$refs.buildLogDialog.open(build); },

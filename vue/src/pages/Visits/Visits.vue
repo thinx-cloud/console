@@ -72,7 +72,7 @@
               <thead><tr><th>Time</th><th>Event</th></tr></thead>
               <tbody>
                 <tr v-for="(item, i) in auditItems.slice(0, 10)" :key="i">
-                  <td class="text-muted" style="white-space:nowrap">{{ item.date | shortDate }}</td>
+                  <td class="text-muted" style="white-space:nowrap">{{ shortDate(item.date) }}</td>
                   <td>{{ item.message }}</td>
                 </tr>
               </tbody>
@@ -88,7 +88,7 @@
               <thead><tr><th>Time</th><th>Device</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
                 <tr v-for="(item, i) in buildItems.slice(0, 10)" :key="i">
-                  <td class="text-nowrap">{{ item.date | shortDate }}</td>
+                  <td class="text-nowrap">{{ shortDate(item.date) }}</td>
                   <td>{{ formatBuildName(item) }}</td>
                   <td>
                     <b-badge :variant="badgeVariant(item.status)">{{ item.status || '—' }}</b-badge>
@@ -130,12 +130,6 @@ export default {
   name: "Dashboard",
   mixins: [hostnameMixin],
   components: { CheckinsTimeline, BuildLogDialog, DeviceMap },
-  filters: {
-    shortDate(val) {
-      if (!val) return '—';
-      return new Date(val).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    },
-  },
   data() {
     return {
       loading: true,
@@ -215,6 +209,10 @@ export default {
     this.loadData();
   },
   methods: {
+    shortDate(val) {
+      if (!val) return '—';
+      return new Date(val).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    },
     ...mapGetters({ getStats: 'stats/getStats', getToday: 'stats/getToday', getTimeline: 'stats/getTimeline', getDevices: 'devices/getItems', getAudit: 'auditlog/getItems', getBuildLog: 'buildlog/getItems', getProfile: 'profile/getProfile' }),
     ...mapActions({ fetchDashboard: 'stats/fetchDashboard', fetchToday: 'stats/fetchToday', fetchDevices: 'devices/fetchItems' }),
     extractMetric(data, key) {

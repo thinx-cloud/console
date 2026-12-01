@@ -36,7 +36,7 @@
           </thead>
           <tbody>
             <tr v-for="(item, i) in filteredAudit" :key="i" :class="rowClass(item)" data-cy="audit-row">
-              <td style="white-space:nowrap">{{ item.date | formatDate }}</td>
+              <td style="white-space:nowrap">{{ formatDate(item.date) }}</td>
               <td>{{ item.message }}</td>
               <td>
                 <b-badge
@@ -108,7 +108,7 @@
                  screen-reader users get the row's "View" button, so the row keeps its table
                  semantics (35 WR-01). -->
             <tr v-for="(item, i) in filteredBuilds" :key="i" data-cy="build-row" :class="{ 'build-row': hasBuildLog(item) }" v-on="rowListeners(item)">
-              <td class="text-nowrap">{{ item.date | formatDate }}</td>
+              <td class="text-nowrap">{{ formatDate(item.date) }}</td>
               <td>{{ item.name }}</td>
               <td>
                 <b-badge :variant="buildStatusVariant(item.status)">{{ item.status || '—' }}</b-badge>
@@ -182,12 +182,6 @@ import { buildStatusVariant, hasBuildLog } from "@/utils/buildLog";
 export default {
   name: "History",
   components: { BuildLogDialog },
-  filters: {
-    formatDate(val) {
-      if (!val) return '—';
-      return new Date(val).toLocaleString();
-    },
-  },
   data() {
     return {
       loading: true,
@@ -290,6 +284,10 @@ export default {
     auditFlagFilter() { this.syncFiltersToQuery(); },
   },
   methods: {
+    formatDate(val) {
+      if (!val) return '—';
+      return new Date(val).toLocaleString();
+    },
     buildStatusVariant,
     hasBuildLog,
     openBuildLog(build) { this.$refs.buildLogDialog.open(build); },

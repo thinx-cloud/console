@@ -138,7 +138,7 @@
                 ><i class="fa fa-warning" aria-hidden="true"></i></span>
               </span>
             </td>
-            <td>{{ device.lastupdate | fromNow }}</td>
+            <td>{{ fromNow(device.lastupdate) }}</td>
             <td class="actions-cell">
               <IconButton
                 :icon="buildAction(device).icon"
@@ -218,7 +218,7 @@
               ><i class="fa fa-warning" aria-hidden="true"></i></span>
             </span>
           </p>
-          <p class="mb-2 small">{{ device.lastupdate | fromNow }}</p>
+          <p class="mb-2 small">{{ fromNow(device.lastupdate) }}</p>
           <div class="d-flex align-items-center flex-nowrap">
             <div class="abc-checkbox d-inline-block mr-2">
               <input
@@ -312,12 +312,6 @@ const DEVICE_SYMBOLS = require.context('@/assets/thinx/ioticons', false, /^\.\/b
 export default {
   name: "Devices",
   components: { PlatformBullet, IconButton, BuildLogDialog },
-  filters: {
-    fromNow(val) {
-      if (!val) return '—';
-      return moment(val).fromNow();
-    }
-  },
   data() {
     return {
       items: [],
@@ -403,6 +397,10 @@ export default {
     this.$watch(() => this.$route.params, () => { this.loadData(); }, { immediate: true });
   },
   methods: {
+    fromNow(val) {
+      if (!val) return '—';
+      return moment(val).fromNow();
+    },
     asText,
     ...mapGetters({ getItems: 'devices/getItems', getEnviros: 'enviros/getItems', getBuildItems: 'buildlog/getItems' }),
     ...mapActions({

@@ -140,8 +140,8 @@ async function renderDeviceDetail(builds, dev, transformerItems = [], options = 
   let vm, vnode;
   try {
     vm = new Vue({ render: compiled.render, staticRenderFns: compiled.staticRenderFns, data: device.data, computed: device.computed,
-      filters: { fromNow: v => (v ? String(v) : '—') }, components: { BuildLogDialog: { render: h => h('div') } },
-      methods: Object.assign({}, device.methods, overrides, extraMethods) });
+      components: { BuildLogDialog: { render: h => h('div') } },
+      methods: Object.assign({}, device.methods, { fromNow: v => (v ? String(v) : '—') }, overrides, extraMethods) });
     vm.$route = { params: { udid: dev.udid } };
     await vm.loadDevice();
     vnode = vm._render();
@@ -432,7 +432,7 @@ assert.ok(sshUrlCard.text.includes('ssh://git@github.com/org/repo.git'), 'ssh://
     ['(a) click handler on the Build ID cell', mutate('<td><code>{{ build.build_id }}</code></td>', '<td @click="openBuildLog(build)"><code>{{ build.build_id }}</code></td>')],
     ['(b) keydown Enter handler on the <code>', mutate('<code>{{ build.build_id }}</code>', '<code @keydown.enter="openBuildLog(build)">{{ build.build_id }}</code>')],
     ['(c) @click.native on the status badge', mutate('<b-badge :variant="buildStatusVariant(build.status)">', '<b-badge :variant="buildStatusVariant(build.status)" @click.native="openBuildLog(build)">')],
-    ['(d) tabindex on the date cell', mutate('<td>{{ build.date | fromNow }}</td>', '<td tabindex="0">{{ build.date | fromNow }}</td>')],
+    ['(d) tabindex on the date cell', mutate('<td>{{ fromNow(build.date) }}</td>', '<td tabindex="0">{{ fromNow(build.date) }}</td>')],
   ];
   for (const [name, template] of mutations) {
     const mutated = await renderDeviceDetail(zBuilds, zDev, [], { template, expectClean: false });
