@@ -19,8 +19,8 @@
 
 - [ ] **SPIKE-01**: bootstrap-vue-next 1.2.4 completeness is verified against the app's needs: `useModal` usable outside `setup()` / from a router guard, id-based show/hide, kebab `<b-*>` tag resolution (or a PascalCase codemod decision), `BFormTags`/`BFormFile`/`BTabs`/dropdown slots/`BCollapse`/tooltip directive present, and the `<BApp>` composable caveat documented.
 - [ ] **SPIKE-02**: Rollbar 2.x→4.x scrubbing parity is proven by a browser payload test that raises an error carrying `token`/`jwt`/`api_key` fields and asserts redaction on the new SDK (and the bundle resolves the browser entry).
-- [ ] **SPIKE-03**: `pinia@4.1.0` + its `@vue/devtools-api` peer install cleanly in the real yarn-classic Docker build (fallback `pinia@3.0.4` recorded if not).
-- [ ] **SPIKE-04**: Build/env unknowns are resolved: Vite `loadEnv` picks up Docker `ENV VUE_APP_*`, `NODE_ENV=development` behavior under `vite build`, base-image Node version, and the `plugin-legacy` inline-script claim (confirming ESM-only is viable).
+- [x] **SPIKE-03**: `pinia@4.1.0` + its `@vue/devtools-api` peer install cleanly in the real yarn-classic Docker build (fallback `pinia@3.0.4` recorded if not).
+- [x] **SPIKE-04**: Build/env unknowns are resolved: Vite `loadEnv` picks up Docker `ENV VUE_APP_*`, `NODE_ENV=development` behavior under `vite build`, base-image Node version, and the `plugin-legacy` inline-script claim (confirming ESM-only is viable).
 - [x] **SPIKE-05**: Operator sign-off is obtained that the dead Visits components may be deleted under the Vue 2 freeze, and the `d37gvrvc0wt4s1.cloudfront.net` / `cdnjs` CSP host identities are confirmed.
 
 ### Toolchain & delivery skeleton (TOOL)
@@ -141,8 +141,8 @@
 | CLEAN-03 | Phase 1 | Pending |
 | SPIKE-01 | Phase 1 | Pending |
 | SPIKE-02 | Phase 1 | Pending |
-| SPIKE-03 | Phase 1 | Pending |
-| SPIKE-04 | Phase 1 | Pending |
+| SPIKE-03 | Phase 1 | Complete |
+| SPIKE-04 | Phase 1 | Complete |
 | SPIKE-05 | Phase 1 | Complete |
 | TEST-01 | Phase 1 | Pending |
 | TOOL-01 | Phase 2 | Pending |

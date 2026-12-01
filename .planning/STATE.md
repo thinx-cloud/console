@@ -5,16 +5,16 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-01T14:56:55.127Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-01T15:19:21.309Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 9991d94ac3378ae0866ca4e4b0883c352105a8e4
+state_head: 2095dbd2ac8a8c359328e13a94cb35b616dc5a6a
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 3 of 13
+Plan: 4 of 13
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 12min | 2 tasks | 1 files |
 | Phase 01 P02 | 10min | 1 tasks | 1 files |
 | Phase 01 P02 | ~15 min | 2 tasks | 2 files |
+| Phase 01 P03 | 20min | 3 tasks | 1 files |
 
 ## Milestones
 
@@ -78,6 +79,9 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [Phase 01]: Plan 01-02: SPIKE-05 packet keeps amCharts4(+geodata), DeviceMap.vue and the d3-color pin; CLEAN-01 = 9 files + 4 deps. D13 is now 20 local commits (signed, fast-forward), not 12. Operator go/no-go pending.
 - [Phase 01]: SPIKE-05 approve-core: CLEAN-01 deletes 9 files + 4 deps only; amCharts4, DeviceMap.vue, deviceGeo.js, d3-color pin kept; extra orphans deferred
 - [Phase 01]: D12 adopted: new Vue 3 device-map requirement (Device Detail Phase 5, Dashboard Phase 6), amCharts 4 via lazy imports; CSP hosts unchanged in Phase 1
+- [Phase 01]: SPIKE-04: ESM-only Vite build, plugin-legacy rejected (4 inline scripts vs prod CSP); NODE_ENV=production on the build command only; envPrefix stays VUE_APP_
+- [Phase 01]: SPIKE-03: pinia@4.1.0 needs @vue/devtools-api@8.2.1 as explicit dependency; pinia@3.0.4 fallback not needed
+- [Phase 01]: SPIKE-04 addendum: amCharts 4 via lazy imports works under Vite 8; exclude pdfmake/xlsx/canvg with an importer-scoped resolveId plugin (about 1.0 MB raw lazy device-map chunks)
 
 ### Pending Todos
 
@@ -110,7 +114,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:56:55.042Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-12-01T15:19:21.226Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
 Next action: Continue Phase 1 with 01-03 (SPIKE-03/04). 01-01 and 01-02 are done; CLEAN-01 (01-05) is cleared for the approve-core list only (9 files + 4 deps, extra orphans deferred). Do not push thinx-staging without the operator (push is the production deploy). CLEAN-03 stays open until the freeze guard plan lands.
