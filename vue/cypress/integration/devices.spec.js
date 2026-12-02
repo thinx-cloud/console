@@ -11,7 +11,7 @@ describe('Devices feature', function() {
         // first test real. Devices.vue is the most-modified component on this
         // branch (13 new attributes), which is exactly the kind of change that
         // surfaces as a `[Vue warn]` routed through console.error.
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     cy.wait('@getDevices');

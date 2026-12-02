@@ -16,7 +16,7 @@ describe('Profile feature', function() {
           // real. Profile.vue took 7 new attributes in this branch, two on components
           // with non-obvious attribute fall-through, which is exactly the kind of
           // change that surfaces as a `[Vue warn]` routed through console.error.
-          cy.stub(win.console, 'error').as('consoleError');
+          cy.spy(win.console, 'error').as('consoleError');
         },
       });
       cy.wait('@getProfile');

@@ -15,7 +15,7 @@ describe('Device Detail feature', function() {
         // DeviceDetail.vue took 7 new attributes on this branch, which is exactly
         // the kind of change that surfaces as a `[Vue warn]` routed through
         // console.error once the detail page renders below.
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     cy.wait('@getDevices');

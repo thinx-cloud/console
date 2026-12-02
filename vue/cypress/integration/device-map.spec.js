@@ -15,7 +15,7 @@ describe('Device map', function() {
     cy.visitApp('/#/app/dashboard', {
       session: true,
       onBeforeLoad(win) {
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     cy.wait('@getDevices');

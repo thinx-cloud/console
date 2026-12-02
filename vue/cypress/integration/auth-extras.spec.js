@@ -14,7 +14,7 @@ describe('Auth Extras feature', function() {
         // Cypress fails a test on an uncaught exception by default, but a logged
         // console.error is invisible to it. Stub it so "no console errors" is a
         // real assertion rather than a decorative one.
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     // Widget.vue renders its `title` prop into <h5 class="title">, and the

@@ -11,7 +11,7 @@ describe('Dashboard feature', function() {
       onBeforeLoad(win) {
         // Cypress already fails on uncaught exceptions; a logged console.error is
         // invisible to it, so stub it to make this assertion real.
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     cy.get('.page-title').should('contain', 'Dashboard');

@@ -9,7 +9,7 @@ describe('History feature', function() {
     cy.visitAppRoute('/app/history', {
       session: true,
       onBeforeLoad(win) {
-        cy.stub(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'error').as('consoleError');
       },
     });
     cy.wait(['@getAuditLog', '@getBuildLog']);
