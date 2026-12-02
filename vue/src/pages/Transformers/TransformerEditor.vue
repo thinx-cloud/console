@@ -8,24 +8,25 @@
       Transformer - <span class="fw-semi-bold">{{ form.alias }}</span>
     </h1>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="hasChanges" variant="warning" show>You have unsaved changes.</b-alert>
+    <b-alert v-if="error" variant="danger" show dismissible data-cy="transformer-editor-error" @dismissed="error = null">{{ error }}</b-alert>
+    <b-alert v-if="hasChanges" variant="warning" show data-cy="transformer-editor-unsaved">You have unsaved changes.</b-alert>
 
     <b-form-group label="Name" label-for="transformer-alias" class="mb-3" style="max-width:400px">
-      <b-form-input id="transformer-alias" v-model="form.alias" @input="hasChanges = true" />
+      <b-form-input id="transformer-alias" v-model="form.alias" data-cy="transformer-editor-alias" @input="hasChanges = true" />
     </b-form-group>
 
     <codemirror
       v-model="form.body"
       :options="editorOptions"
       @input="hasChanges = true"
+      data-cy="transformer-editor-body"
       class="mb-3"
     />
 
-    <b-button variant="success" @click="save" :disabled="saving || !loaded || !form.alias.trim()">
+    <b-button variant="success" data-cy="transformer-editor-save" @click="save" :disabled="saving || !loaded || !form.alias.trim()">
       {{ saving ? 'Saving…' : 'Save Transformer' }}
     </b-button>
-    <b-button variant="default" class="ml-2" @click="cancel">Back to Transformers</b-button>
+    <b-button variant="default" class="ml-2" data-cy="transformer-editor-back" @click="cancel">Back to Transformers</b-button>
   </div>
 </template>
 

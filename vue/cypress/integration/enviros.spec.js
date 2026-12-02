@@ -64,6 +64,34 @@ describe('Environment Globals feature', function() {
       cy.get('@unstubbed.all').should('have.length', 0);
     });
 
+    it('Should delete the selected variable only after the shared confirm is accepted (ENV-02)', function() {
+      // No default DELETE /env stub: this test owns it, registered after stubThinxApi.
+      cy.intercept({ method: 'DELETE', pathname: '/api/v2/env' }, {
+        statusCode: 200,
+        body: { success: true, response: 'env_deleted' },
+      }).as('deleteEnv');
+
+      cy.contains('[data-cy=enviro-row]', 'ssid').find('input[data-cy=enviro-select]').check({ force: true });
+      cy.get('[data-cy=enviro-bulk-delete]').should('be.enabled');
+
+      // Keep: the confirm closes and nothing is sent.
+      cy.get('[data-cy=enviro-bulk-delete]').click();
+      cy.get('#confirm-dialog').should('contain', 'Delete the variable "ssid"?');
+      cy.confirmCancel();
+      cy.get('[data-cy=confirm-ok]').should('not.exist');
+      cy.get('@deleteEnv.all').should('have.length', 0);
+      cy.get('[data-cy=enviro-row]').should('have.length', 2);
+
+      // Delete: exactly one DELETE /env naming the selected key.
+      cy.get('[data-cy=enviro-bulk-delete]').click();
+      cy.confirmOk();
+      cy.wait('@deleteEnv').its('request.body').should('deep.equal', { names: ['ssid'] });
+      // The store re-reads the list after the delete.
+      cy.wait('@getEnv');
+      cy.get('@deleteEnv.all').should('have.length', 1);
+      cy.get('@unstubbed.all').should('have.length', 0);
+    });
+
   });
 
 });

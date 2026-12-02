@@ -8,22 +8,24 @@
     </h1>
 
     <p>
-      <b-button variant="success" @click="$bvModal.show('create-channel-modal')">Add Mesh Channel</b-button>
+      <b-button variant="success" data-cy="channel-add" @click="$bvModal.show('create-channel-modal')">Add Mesh Channel</b-button>
       <b-button
         variant="danger"
+        data-cy="channel-delete"
         @click="deleteSelected"
         :disabled="!isSelected"
         class="ml-2"
       >Delete ({{ selectedCount }})</b-button>
     </p>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
+    <b-alert v-if="error" variant="danger" show dismissible data-cy="channels-error" @dismissed="error = null">{{ error }}</b-alert>
     <b-alert v-if="loadFailed" variant="danger" show data-cy="channels-load-error">Could not load mesh channels. Refresh to retry.</b-alert>
 
     <p>Mesh channels allow groups of devices to communicate with each other.</p>
 
     <List
       v-if="!loadFailed"
+      data-cy="channels-table"
       @selection-update="selectionUpdated"
       :datasource="items"
       :dataheaders="headers"
@@ -33,10 +35,10 @@
     <!-- Create Modal -->
     <b-modal id="create-channel-modal" title="Add Mesh Channel" @ok="create" ok-title="Create">
       <b-form-group label="Channel ID" label-for="channel-mesh-id">
-        <b-form-input id="channel-mesh-id" v-model="form.mesh_id" placeholder="e.g. living-room" required />
+        <b-form-input id="channel-mesh-id" data-cy="channel-create-mesh-id" v-model="form.mesh_id" placeholder="e.g. living-room" required />
       </b-form-group>
       <b-form-group label="Alias" label-for="channel-alias">
-        <b-form-input id="channel-alias" v-model="form.alias" placeholder="e.g. Living Room Sensors" />
+        <b-form-input id="channel-alias" data-cy="channel-create-alias" v-model="form.alias" placeholder="e.g. Living Room Sensors" />
       </b-form-group>
     </b-modal>
   </div>

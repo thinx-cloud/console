@@ -8,20 +8,22 @@
     </h1>
 
     <p>
-      <b-button variant="success" @click="$bvModal.show('create-apikey-modal')">Add API Key</b-button>
+      <b-button variant="success" data-cy="apikey-add" @click="$bvModal.show('create-apikey-modal')">Add API Key</b-button>
       <b-button
         variant="danger"
+        data-cy="apikey-delete"
         @click="deleteSelected"
         :disabled="!isSelected"
         class="ml-2"
       >Delete ({{ selectedCount }})</b-button>
     </p>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
+    <b-alert v-if="error" variant="danger" show dismissible data-cy="apikeys-error" @dismissed="error = null">{{ error }}</b-alert>
     <b-alert v-if="loadFailed" variant="danger" show data-cy="apikeys-load-error">Could not load API keys. Refresh to retry.</b-alert>
 
     <List
       v-if="!loadFailed"
+      data-cy="apikeys-table"
       @selection-update="selectionUpdated"
       :datasource="items"
       :dataheaders="headers"
@@ -31,15 +33,15 @@
     <!-- Create Modal -->
     <b-modal id="create-apikey-modal" title="Add API Key" @ok="create" ok-title="Create">
       <b-form-group label="Alias" label-for="apikey-alias">
-        <b-form-input id="apikey-alias" v-model="form.alias" placeholder="e.g. My Device Key" required />
+        <b-form-input id="apikey-alias" data-cy="apikey-create-alias" v-model="form.alias" placeholder="e.g. My Device Key" required />
       </b-form-group>
     </b-modal>
 
     <!-- Created Key Result Modal -->
-    <b-modal id="apikey-result-modal" title="API Key Created" ok-only ok-title="Close">
+    <b-modal id="apikey-result-modal" data-cy="apikey-result-modal" title="API Key Created" ok-only ok-title="Close">
       <p>Your new API key has been created. Copy it now — it will not be shown again.</p>
-      <b-form-input readonly :value="createdKey" class="mb-2" />
-      <b-button variant="outline-secondary" size="sm" @click="copyToClipboard(createdKey)">Copy to clipboard</b-button>
+      <b-form-input readonly :value="createdKey" class="mb-2" data-cy="apikey-created-value" />
+      <b-button variant="outline-secondary" size="sm" data-cy="apikey-copy" @click="copyToClipboard(createdKey)">Copy to clipboard</b-button>
     </b-modal>
   </div>
 </template>

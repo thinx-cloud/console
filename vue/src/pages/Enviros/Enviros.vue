@@ -84,6 +84,7 @@
 <script>
 import { mapGetters, mapActions } from "vuex";
 import IconButton from '@/components/IconButton/IconButton';
+import { confirmDialog } from '@/utils/confirmDialog';
 
 export default {
   name: "Enviros",
@@ -172,7 +173,7 @@ export default {
       this.confirming = true;
       let confirmed = false;
       try {
-        confirmed = await this.$bvModal.msgBoxConfirm(text, {
+        confirmed = await confirmDialog(this, text, {
           title: 'Confirm Delete', okVariant: 'danger', okTitle: one ? 'Delete variable' : 'Delete variables',
           cancelTitle: one ? 'Keep variable' : 'Keep variables', autoFocusButton: 'cancel', bodyClass: 'text-break' });
       } catch (e) { confirmed = false; }

@@ -34,7 +34,7 @@
 
     <!-- Create Modal -->
     <b-modal id="create-repo-modal" title="Add Repository" @ok="create" ok-title="Add" size="lg">
-      <b-alert :show="!!error" variant="danger" class="mb-3" data-cy="repo-create-error">{{ error }}</b-alert>
+      <b-alert :show="!!error" variant="danger" class="mb-3">{{ error }}</b-alert>
       <b-form-group label="Git URL *" label-for="repo-url">
         <b-form-input
           id="repo-url"

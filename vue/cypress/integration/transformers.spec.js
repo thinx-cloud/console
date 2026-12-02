@@ -34,9 +34,9 @@ describe('Transformers feature', function() {
         req.reply({ fixture: deleted ? 'api/profile-transformers-after-delete.json' : 'api/profile-transformers.json' });
       }).as('getProfileStateful');
 
-      // The b-form-checkbox inputs are visually hidden by the custom-control styling.
-      cy.contains('[data-cy=transformer-row]', 'passthrough').find('input[type=checkbox]').check({ force: true });
-      cy.contains('[data-cy=transformer-row]', 'battery').find('input[type=checkbox]').check({ force: true });
+      // The checkbox inputs are visually hidden by the framework styling, so check with force.
+      cy.contains('[data-cy=transformer-row]', 'passthrough').find('input[data-cy=transformer-select]').check({ force: true });
+      cy.contains('[data-cy=transformer-row]', 'battery').find('input[data-cy=transformer-select]').check({ force: true });
       cy.get('[data-cy=transformer-bulk-delete]').should('contain', 'Delete selected (2)');
       cy.get('[data-cy=transformer-bulk-delete]').click();
 
@@ -67,7 +67,7 @@ describe('Transformers feature', function() {
     });
 
     it('Should send nothing when the delete dialog is dismissed (TRANS-04)', function() {
-      cy.contains('[data-cy=transformer-row]', 'battery').find('input[type=checkbox]').check({ force: true });
+      cy.contains('[data-cy=transformer-row]', 'battery').find('input[data-cy=transformer-select]').check({ force: true });
       cy.get('[data-cy=transformer-bulk-delete]').should('contain', 'Delete selected (1)');
       cy.get('[data-cy=transformer-bulk-delete]').click();
       cy.get('#transformer-delete-modal').should('be.visible');

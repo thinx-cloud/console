@@ -589,7 +589,7 @@ check('Y1 deep-link.spec.js is stub-only, has no skip/only/retries/numeric wait/
 const W3_SPECS = [
   ['integration/rsakeys.spec.js', 3],
   ['integration/transformers.spec.js', 2],
-  ['integration/enviros.spec.js', 2],
+  ['integration/enviros.spec.js', 3], // 01-13 adds the shared-confirm bulk delete test
   ['integration/repositories.spec.js', 2],
   ['integration/build-log-search.spec.js', 3],
 ];

@@ -1105,7 +1105,13 @@ function enviroHarness(state = {}) {
     show: (id) => { calls.show.push(id); },
     hide: (id) => { calls.hide.push(id); calls.hideWhileSaving.push(vm.editSaving); },
     msgBoxConfirm: (text, opts) => {
-      calls.confirm.push({ text, opts });
+      // confirmDialog.js hands VNode titles with the confirm-ok / confirm-cancel hooks; record
+      // their text (a failed deepEqual on a VNode would print its circular tree).
+      const titleText = (t) => (t && typeof t === 'object' ? (t.children || []).map((c) => c.text).join('') : t);
+      const titleHook = (t) => (t && typeof t === 'object' && t.data && t.data.attrs ? t.data.attrs['data-cy'] : null);
+      assert.equal(titleHook(opts.okTitle), 'confirm-ok', 'the OK button carries the shared hook');
+      assert.equal(titleHook(opts.cancelTitle), 'confirm-cancel', 'the Cancel button carries the shared hook');
+      calls.confirm.push({ text, opts: Object.assign({}, opts, { okTitle: titleText(opts.okTitle), cancelTitle: titleText(opts.cancelTitle) }) });
       control.confirm = deferred();
       return control.confirm.promise;
     },
@@ -1439,7 +1445,7 @@ checkAsync('E10 a stored write whose list refresh fails resolves refreshed:false
 
 const enviroBulkOf = (vnode) => one(byCy(vnode, 'enviro-bulk-delete'), 'enviro-bulk-delete');
 const enviroLoadAlertsOf = (vnode) => byCy(vnode, 'enviros-load-error');
-const CONFIRM_ONE = { title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete variable', cancelTitle: 'Keep variable', autoFocusButton: 'cancel', bodyClass: 'text-break' };
+const CONFIRM_ONE = { id: 'confirm-dialog', title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete variable', cancelTitle: 'Keep variable', autoFocusButton: 'cancel', bodyClass: 'text-break' };
 const CONFIRM_MANY = Object.assign({}, CONFIRM_ONE, { okTitle: 'Delete variables', cancelTitle: 'Keep variables' });
 
 check('F1 rows have an enviro-select checkbox; the Selected environment variables toolbar sits between the intro and the table', () => {
