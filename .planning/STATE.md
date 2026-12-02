@@ -133,13 +133,14 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T16:45:00Z (paused ~17:43 CET; operator asked to resume autonomously after 22:00 CET)
-Stopped at: 01-12 deploy DONE and committed (1f63094); paused before Phase-01 completion gates.
-Resume file: None (handoff is this note + the scheduled task prompt)
+Last session: 2026-12-02T16:50:00Z
+Stopped at: Phase 01 verification gates run — VERIFIED 9/9 (human_needed); awaiting operator UAT.
+Resume file: None
 
-State at pause:
-- 01-11 COMPLETE (freeze guard + hook + FREEZE.md + test:unit chain; vue2-frozen tag on e934084, pushed/force-updated on origin). Guard fixed for CI (no-git -> warn+exit0 non-strict).
-- 01-12 COMPLETE (automated): production deploy done. console thinx-staging=e934084; parent thinx-staging=cf691249 (submodule -> e934084); thinx_vue rolled to image …5a8c3504 (converged). CI green gate passed (0 failing, 10 skipped). Served-bundle symbol proof PASSED (apexcharts/ApexCharts/vc-container/v-calendar=0; amcharts=24/worldLow=8/device-map=36/confirm-ok=6), recorded in 01-SPIKES.md.
-- All 13 Phase-01 plans now have SUMMARYs. Local thinx-staging is 1 commit ahead of origin (1f63094, docs-only; NOT pushed — a .planning-only push would trigger a wasteful console rebuild and is unnecessary).
+Phase 01 state:
+- All 13 plans complete. Production deploy live and proven (console e934084, image …5a8c3504; served-bundle symbol proof passed).
+- gsd-verifier: human_needed, 9/9 must-haves verified (CLEAN-01/02/03, SPIKE-01..05, TEST-01). 01-VERIFICATION.md committed.
+- Code review (advisory, freeze guard): 0 critical, 2 warning, 4 info — all open follow-ups in 01-REVIEW-DISPOSITION.md (WR-01 --full-history merge-prune; WR-02 strict pre-push blocks tag-less clones). Not applied (would churn the shipped vue2-frozen baseline).
+- Sole open item: operator visual confirmation the amCharts device map renders on console.thinx.cloud Dashboard + Device Detail (01-UAT.md).
 
-Next action (autonomous resume): finish Phase 01 completion gates with `/gsd-execute-phase 01` (it finds all plans summarized -> resumes at the phase gates: aggregate_results -> verify_phase_goal [code review + verifier] -> update_roadmap/phase.complete -> transition). NO production writes remain. The ONE open human item is operator visual confirmation that the amCharts device map renders on console.thinx.cloud Dashboard + a Device Detail page — record it as an open UAT item, do NOT block phase completion on it (the positive symbol proof already passed). Do not push the docs-only commit to thinx-staging. Then report Phase 01 complete and the next phase (Phase 02).
+Next action: operator runs `/gsd-verify-work 01` to tick the one UAT item; verify-work then auto-marks Phase 01 complete and transitions to Phase 02. Do NOT run phase.complete manually from the human_needed branch. Advisory follow-ups available but not blocking: /gsd-secure-phase 01, /gsd-validate-phase 01, /gsd-ui-review 01, and the 2 freeze-guard warnings (fold into the next vue/ change as a Vue2-Freeze: parity-fix).
