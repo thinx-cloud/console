@@ -72,6 +72,7 @@ function loadSfc(rel, deps = {}) {
   const all = {
     mapGetters: () => ({}),
     mapActions: () => ({}),
+    ...require('./confirm-dialog-dep.cjs')(),
     ...deps,
   };
   const mod = { exports: {} };
@@ -255,7 +256,15 @@ function harness(state = {}) {
   const control = { confirm: null, deleteItems: null };
   vm.$bvModal = {
     msgBoxConfirm: (text, options) => {
-      calls.confirm.push({ text, options });
+      // confirmDialog.js hands VNode titles carrying the data-cy hooks; record their text so the
+      // option assertions read as before, and the hooks next to them.
+      const titleText = (t) => (t && typeof t === 'object' ? (t.children || []).map((c) => c.text).join('') : t);
+      const hook = (t) => (t && t.data && t.data.attrs ? t.data.attrs['data-cy'] : undefined);
+      calls.confirm.push({
+        text,
+        options: Object.assign({}, options, { okTitle: titleText(options.okTitle), cancelTitle: titleText(options.cancelTitle) }),
+        hooks: { ok: hook(options.okTitle), cancel: hook(options.cancelTitle) },
+      });
       control.confirm = deferred();
       return control.confirm.promise;
     },
@@ -314,9 +323,10 @@ checkAsync('A2 deleteRow confirms with the key name and Keep key; no or a reject
   assert.equal(typeof text, 'string', 'the confirm body is plain text');
   assert.ok(text.includes('"' + item.name + '"'), 'body names the key in double quotes: ' + text);
   assert.deepEqual(options, {
-    title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete', cancelTitle: 'Keep key',
+    id: 'confirm-dialog', title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete', cancelTitle: 'Keep key',
     autoFocusButton: 'cancel', bodyClass: 'text-break',
   });
+  assert.deepEqual(calls.confirm[0].hooks, { ok: 'confirm-ok', cancel: 'confirm-cancel' }, 'the shared dialog hooks');
   control.confirm.resolve(false);
   await run;
   assert.equal(calls.deleteItems.length, 0, 'Keep key sends nothing');
@@ -712,7 +722,7 @@ checkAsync('C3 deleteSelected: one dialog, Keep key / Keep keys, rows disabled w
   assert.equal(one.calls.confirm.length, 1, 'one msgBoxConfirm while a confirmation is open');
   assert.ok(/this deploy key/.test(one.calls.confirm[0].text), 'count wording for one: ' + one.calls.confirm[0].text);
   assert.deepEqual(one.calls.confirm[0].options, {
-    title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete', cancelTitle: 'Keep key',
+    id: 'confirm-dialog', title: 'Confirm Delete', okVariant: 'danger', okTitle: 'Delete', cancelTitle: 'Keep key',
     autoFocusButton: 'cancel', bodyClass: 'text-break',
   });
   one.control.confirm.resolve(false);

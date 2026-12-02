@@ -14,8 +14,9 @@ export const CONFIRM_OK_HOOK = 'confirm-ok';
 export const CONFIRM_CANCEL_HOOK = 'confirm-cancel';
 
 export function confirmDialog(vm, message, options = {}) {
-  const h = vm.$createElement;
-  const label = (text, hook) => h('span', { attrs: { 'data-cy': hook } }, text);
+  // A vm without a render helper (a bare object in a unit test) gets plain-text titles.
+  const h = typeof vm.$createElement === 'function' ? vm.$createElement : null;
+  const label = (text, hook) => (h ? h('span', { attrs: { 'data-cy': hook } }, text) : text);
   const { okTitle = 'OK', cancelTitle = 'Cancel', ...rest } = options;
   return Promise.resolve(vm.$bvModal.msgBoxConfirm(message, {
     ...rest,

@@ -51,9 +51,6 @@
         <b-form-textarea id="shown-deploy-key" readonly :value="createdPubkey" rows="5" class="key-result-text" />
         <b-button variant="default" size="sm" data-cy="result-copy" @click="copyToClipboard(createdPubkey)"><i class="fa fa-copy" aria-hidden="true"></i><span class="key-toolbar__text">Copy key</span></b-button>
       </b-form-group>
-      <template #modal-footer="{ ok }">
-        <b-button variant="default" data-cy="result-close" @click="ok()">Close</b-button>
-      </template>
     </b-modal>
     <b-modal id="rsakey-rename-modal" title="Rename deploy key" @shown="onRenameShown" @hide="onRenameHide" @hidden="onRenameHidden">
       <b-form id="rsakey-rename-form" @submit.prevent="saveRename">

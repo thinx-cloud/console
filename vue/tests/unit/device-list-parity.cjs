@@ -93,6 +93,7 @@ function loadSfc(rel, deps = {}) {
     mapActions: () => ({}),
     moment: () => ({ fromNow: () => 'a moment ago' }),
     require: fakeRequire,
+    ...require('./confirm-dialog-dep.cjs')(),
     ...deps,
   };
   const mod = { exports: {} };
@@ -1329,7 +1330,13 @@ check('table actions: Build, View log, Edit, Revoke, all IconButtons; Revoke kee
     assert.equal(asked[0][0], 'Revoke this device? This cannot be undone.');
     assert.equal(asked[0][1].title, 'Confirm Revoke');
     assert.equal(asked[0][1].okVariant, 'danger');
-    assert.equal(asked[0][1].okTitle, 'Revoke');
+    // confirmDialog.js hands VNode titles carrying the shared data-cy hooks (never assert on a
+    // VNode directly: a failed equality would try to print its circular tree).
+    const okNode = asked[0][1].okTitle;
+    assert.equal(okNode.children.map((c) => c.text).join(''), 'Revoke', dev.alias + ' OK title');
+    assert.equal(okNode.data.attrs['data-cy'], 'confirm-ok');
+    assert.equal(asked[0][1].cancelTitle.data.attrs['data-cy'], 'confirm-cancel');
+    assert.equal(asked[0][1].id, 'confirm-dialog');
   });
 });
 

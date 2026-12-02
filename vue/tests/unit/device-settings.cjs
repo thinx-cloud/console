@@ -36,7 +36,7 @@ function loadDeviceDetail() {
     mapGetters: () => ({}), mapActions: () => ({}), BuildLogDialog: {}, moment: () => ({ fromNow: () => '' }),
     parseEnvironmentJSON: () => ({ ok: true }), buildStatusVariant: () => 'secondary', hasBuildLog: () => false,
     confirmLeave: async () => true,
-  }, S);
+  }, require('./confirm-dialog-dep.cjs')(), S);
   const mod = { exports: {} };
   new Function('module', ...Object.keys(deps), code)(mod, ...Object.values(deps));
   return { def: mod.exports.default, template: sfc.template.content };

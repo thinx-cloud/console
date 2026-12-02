@@ -79,6 +79,7 @@ function loadSfc(rel, deps = {}) {
   const all = {
     mapGetters: () => ({}),
     mapActions: () => ({}),
+    ...require('./confirm-dialog-dep.cjs')(),
     ...deps,
   };
   const mod = { exports: {} };
