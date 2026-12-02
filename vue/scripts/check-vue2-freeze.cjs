@@ -90,8 +90,16 @@ function run(argv, emit, cwdOverride) {
   const strict = argv.includes('--strict');
   const cwd = cwdOverride || repoRoot();
   if (!cwd) {
-    emit('error: not inside a git repository');
-    return 2;
+    // No git repo at all — e.g. the CI image runs the test:unit chain on a
+    // copy of the tree with .git stripped. The freeze is not checkable here,
+    // so treat it like an unresolvable tag: warn + exit 0 non-strict, fatal
+    // only under --strict (which only ever runs from a real repo, pre-push).
+    if (strict) {
+      emit('FAIL: not inside a git repository and --strict is set');
+      return 1;
+    }
+    emit('warning: not inside a git repository — freeze not checkable here (exit 0, non-strict)');
+    return 0;
   }
 
   if (!tagResolves(cwd)) {
@@ -201,6 +209,24 @@ function selftest() {
     check('no tag warning is emitted', r.lines.some((l) => /not present yet/.test(l)), r.lines.join('|'));
     r = exec(['--strict'], bare);
     check('no tag, --strict exits 1', r.code === 1, `code=${r.code} ${r.lines.join('|')}`);
+
+    // NO GIT REPO (the CI image copies the tree without .git): with no cwd
+    // override repoRoot() returns null. Non-strict must warn + exit 0 so the
+    // test:unit chain passes in the container; --strict is fatal.
+    // Must live OUTSIDE tmp (which is a git repo) or repoRoot() walks up into it.
+    const nogit = fs.mkdtempSync(path.join(os.tmpdir(), 'vue2-freeze-nogit-'));
+    const savedCwd = process.cwd();
+    try {
+      process.chdir(nogit);
+      r = exec([]); // no cwdOverride -> exercises repoRoot() === null
+      check('no git repo, non-strict warns + exits 0', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
+      check('no git repo warning is emitted', r.lines.some((l) => /not inside a git repository/.test(l)), r.lines.join('|'));
+      r = exec(['--strict']);
+      check('no git repo, --strict exits 1', r.code === 1, `code=${r.code} ${r.lines.join('|')}`);
+    } finally {
+      process.chdir(savedCwd);
+      fs.rmSync(nogit, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
