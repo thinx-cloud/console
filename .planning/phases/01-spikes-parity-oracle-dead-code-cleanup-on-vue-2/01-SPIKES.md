@@ -342,7 +342,7 @@ This matches the live `beforeDestroy` -> `dispose()` pattern and the `destroyed`
 
 ## SPIKE-01 — bootstrap-vue-next 1.2.4 (browser run)
 
-**Status: thin slice GREEN, 2026-12-02 (plan 01-04, task 2).** The full assertions and the single-line verdict follow in the next commit of this section.
+**SPIKE-01 verdict: GO** (2026-12-02, plan 01-04). `bootstrap-vue-next@1.2.4` with `unplugin-vue-components@32.1.0` + `BootstrapVueNextResolver`, `app.use(createBootstrap())` and `<BApp>` passes all six spike-build assertions in a real browser (Cypress 16.3.0, Electron 150) with **zero `[Vue warn]`**. No PascalCase codemod and no root-`setup()` provide fallback is needed. Four port rules came out of the run and are listed under "Findings that change the port" below; none is a blocker. Evidence: 11 of 11 Cypress tests green, 3 consecutive runs plus one more run with the optional peers removed.
 
 ### Method
 
@@ -385,3 +385,43 @@ Cypress 16.3.0 result (`thin.cy.js`, 2 of 2 passing, 3 s):
 - Cancel: the guard resolved false, the route stayed `/editor`, the modal left the DOM (`unmountLazy`).
 - OK ("Leave"): the guard resolved true and the route changed to `/`.
 - `useModal()` was called exactly once (`window.__useModalCalls === 1`), no confirm error, and the `[Vue warn]` count (app `warnHandler` plus console hook) was **0**.
+
+### Full assertions (Cypress 16.3.0, `full.cy.js`, 11 of 11 passing)
+
+The `[Vue warn]` count comes from the app's `app.config.warnHandler` plus a console hook, and runs on the Vite dev server (a production build strips Vue warnings, so the check has to use dev mode). `vite build` of the same app also succeeds (193 modules, one 341 kB JS chunk, 274 kB CSS).
+
+| # | Assertion | Result |
+|---|-----------|--------|
+| (a) | The app's **40 distinct kebab `<b-*>` tags** (`git grep -ohE "<b-[a-z0-9-]+"` over `vue/src`, dead files excluded) | **38 resolve**: no raw `<b-*>` element is left in the DOM and `[Vue warn]` is 0 on the page that uses all 38 (incl. `b-nav-item-dropdown`, `b-nav-form`, `b-input`, `b-breadcrumb-item`, `b-input-group-text`, `b-form-checkbox-group`, `b-tooltip`) |
+| (a2) | The 2 removed tags `b-input-group-append` (5 uses) and `b-input-group-prepend` (1 use) | Both warn `Failed to resolve component: b-input-group-append` / `...-prepend` and render as raw custom elements: the failure mode is a **silent visual break plus a dev warning**, so the port needs the 6 sites rewritten (Bootstrap 5 has no append/prepend wrapper; put the child directly inside `b-input-group`) |
+| (b) | Presence of each component/directive the requirement lists | all **present and functional** (list below) |
+| (c) | Confirm dialog outcomes | OK resolves **true**; Esc, backdrop click and the X button each resolve **false**; Enter on the initially focused "Keep editing" button resolves false. After 5 open/close cycles there are **no duplicate element ids**, no leftover `.modal` node (`unmountLazy`), `useModal()` was called once, `[Vue warn]` 0 |
+| (d) | `hide(trigger, id)` order and id-based show/hide | see "Findings" 1 and 2: **the trap is real**, and one further limit was found |
+| (e) | `useToast().create({ body, variant, modelValue: 2000 })` | renders (`.toast.show.text-bg-success`), fades in over about 0.5 s, shows about 2 s, auto-hides (class `show` removed at about 2.25 s, opacity 0). Assumption A8 (`modelValue: <ms>` = auto-hide delay) is **confirmed** |
+| (f) | BApp only, no `createBootstrap()` plugin | the guard path **fails**: `useModal() must be called within setup(), and BApp, useRegistry or plugin must be installed/provided.`; no dialog opens. So `app.use(createBootstrap())` is **mandatory** for `app.runWithContext(() => useModal())` |
+
+**(b) Per-component presence (all PRESENT, kebab tag resolved by the resolver, behaviour exercised in the browser):**
+
+| Component / directive | Present | Behaviour checked |
+|-----------------------|---------|-------------------|
+| `BFormTags` (`b-form-tags`, `v-model`, `separator=","`, `remove-on-delete`, `input-id`, `placeholder`) | yes | typing `x,` plus Enter adds a tag chip |
+| `BFormFile` (`b-form-file`) | yes | renders `input[type=file]` (note: `data-cy` on the tag lands on the **inner input**, not the wrapper) |
+| `BTabs` + `BTab` (`b-tabs`, `b-tab`) | yes | `v-model:index` tracks the active tab and switching shows the other pane. BV2's numeric `v-model="activeTabIndex"` (`History.vue`) becomes `v-model:index`; plain `v-model` is now the tab **id** string |
+| `BDropdown` + `BDropdownItem` + `BDropdownItemButton` slots | yes | `#button-content` slot renders the custom toggle; default-slot items open and are visible. `BNavItemDropdown`, `BDropdownDivider`, `BNavForm` also resolve (assertion (a)) |
+| `BCollapse` (`:visible`) | yes | `show` class toggles with the bound `visible` flag |
+| `v-b-tooltip` (`vBTooltip`, `.hover.focus`) | yes, as a **directive** | resolved from the kebab `v-b-tooltip` by the resolver (`directives: true` default); a `.tooltip` with the `title` text appears on hover |
+
+### Findings that change the port
+
+1. **`hide(trigger, id)` argument order (RESEARCH P1, confirmed).** `useModal().hide('m-a')` is **not** `$bvModal.hide('m-a')`: the first argument is `trigger`, so with `id` undefined it hides the **top of the modal stack**. With modal A open and B stacked above it, `hide('m-a')` closed B and left A open. The port must be `hide(undefined, id)`. Applies to the `hide` count of about 17 `$bvModal` references.
+2. **`show(id)` / `hide(undefined, id)` work only for orchestrator modals (new, not in RESEARCH).** With modals created through `useModal().create({ id })`, `hide(undefined, 'orch-1')` hides the lower modal and leaves the top one, `show('orch-1')` re-opens it, `hideAll()` closes everything. For **declarative `<b-modal id="...">`** (15 tags in `vue/src`), `show(id)` and `hide(undefined, id)` are **silent no-ops** in 1.2.4. Cause, read from `dist/BModal-DtQlIFNn.js`: `defineExpose({ id: computedId })` exposes a **computed ref**, while `useModal().show/hide` compare `modal.exposed?.id === id` without unwrapping it, so the lookup never matches (`useModalManager` itself uses `toValue(...)`, so the bug is local to those two helpers). What does work for declarative modals: `useModal().get(id).show()` / `.hide()` (uses `toValue`, verified opening a closed lazy modal and closing the lower modal of a stack) and `v-model` / `:model-value`. **Phase 3 rule: port `$bvModal.show/hide('id')` on declarative modals to `useModal().get('id').show()/hide()` or to the modal's `v-model`; use `hide(undefined, id)` only for `create({ id })` modals.** Pin to 1.2.4 until a later version is checked for this.
+3. **Toast nodes persist until destroyed (new).** A raw `create()` toast auto-hides but its `.toast` element stays in the DOM (no `show` class, opacity 0) until `controller.destroy()`. A wrapper that does `try { await ctl.show(); } finally { await ctl.destroy(); }` leaves no node (verified: 0 `.toast` nodes after the managed toast hid). The port's `toast()` helper should use that form, same as the confirm wrapper.
+4. **Confirm shape, verified as the port template.** `app.runWithContext(() => useModal())` once and cached, `create({ focus: 'cancel', lazy: true, unmountLazy: true, okTitle, cancelTitle })`, `await ctl.show()`, `ev.ok === true`, `await ctl.destroy()` in `finally`. `runWithContext` works because `createBootstrap()` provides the registry at app level; `<BApp>` must still be mounted for `create()` (a missing BApp throws `BApp component must be mounted to use the modal controller`).
+
+### Other facts recorded
+
+- **Peers (feeds Phase 2).** Yarn classic does not install peers, so `@vueuse/integrations` and `focus-trap` (both `optional: true`) were installed by hand first. The whole suite (11 of 11) and `vite build` also pass **with both removed**, so they are not needed for the features the app uses. `bootstrap@5.3.8` reports an unmet optional-style peer `@popperjs/core@^2.11.8` after the removal; nothing in the run needed it (floating-ui does positioning in bootstrap-vue-next). Phase 2 can leave all of them out of `vue/next/package.json` and add them only if a feature needs them.
+- **Cypress 16.3.0.** `cypress.config.js` must be ESM (`export default defineConfig`) when the project `package.json` has `"type": "module"`. Cypress 16 prints a deprecation notice for the Electron test browser; the specs ran fine on it.
+- **Test-harness lessons for TEST-01.** `cy.type('{esc}')` on a transitioning modal can hit a `.modal` without `show` and fail "requires a valid typeable element" (one flaky run before the fix); assert the focus first (`cy.focused().should('contain.text', 'Keep editing').type('{esc}')`) and the suite was then stable over 4 runs. A toast's `be.visible` check must target `.toast.show`, since the node exists at opacity 0 during fade-in.
+- **Pins.** Exact versions run: `vue 3.5.45`, `vite 8.3.7`, `@vitejs/plugin-vue 6.0.10`, `bootstrap-vue-next 1.2.4`, `bootstrap 5.3.8`, `unplugin-vue-components 32.1.0`, `vue-router 4.6.4`, `cypress 16.3.0`; resolved at install time by yarn classic: `@floating-ui/vue 2.0.1`, `@vueuse/core 14.2.1`, `reka-ui 2.12.0`, `@internationalized/date 3.12.4`. **No pin changed versus the research**; `bootstrap-vue-next` 1.2.5 / 1.3.0 / 1.4.0 are still inside the 14-day window (cutoff 2026-11-18 today), so 1.2.4 stays the pin. The research pin table stays valid until 2026-12-14. Four patch versions became eligible after the research (vite 8.3.8, plugin-vue 6.0.11, bootstrap 5.3.9, vue-router 4.6.5); feed that back to Phase 2 planning, not a blocker.
+- The scratch app, its docker volumes and the Cypress cache volume lived outside the repo and were removed; only this file changed.
