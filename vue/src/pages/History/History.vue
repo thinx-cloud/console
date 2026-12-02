@@ -9,7 +9,8 @@
     <b-tabs v-else v-model="activeTabIndex" content-class="mt-3">
 
       <!-- Audit Log Tab -->
-      <b-tab title="Audit Log">
+      <b-tab title="Audit Log" :title-link-attributes="{ 'data-cy': 'tab-audit-log' }">
+        <div data-cy="pane-audit">
         <b-form inline class="mb-2">
           <label class="mr-2 mb-0">From</label>
           <b-form-input type="date" data-cy="date-from" v-model="dateFrom" class="mr-3" style="max-width:180px" />
@@ -81,10 +82,12 @@
           ><i class="la la-exclamation-circle text-danger log-paging-icon" aria-hidden="true"></i>Couldn't load older entries. Select Load more to try again.</span>
         </div>
         <div class="sr-only" aria-live="polite" aria-atomic="true" data-cy="audit-paging-status">{{ auditStatus }}</div>
+        </div>
       </b-tab>
 
       <!-- Build Log Tab -->
       <b-tab title="Build Log" :title-link-attributes="{ 'data-cy': 'tab-build-log' }">
+        <div data-cy="pane-build">
         <b-form inline class="mb-2">
           <label class="mr-2 mb-0">From</label>
           <b-form-input type="date" data-cy="date-from" v-model="dateFrom" class="mr-3" style="max-width:180px" />
@@ -166,6 +169,7 @@
           ><i class="la la-exclamation-circle text-danger log-paging-icon" aria-hidden="true"></i>Couldn't load older entries. Select Load more to try again.</span>
         </div>
         <div class="sr-only" aria-live="polite" aria-atomic="true" data-cy="build-paging-status">{{ buildStatus }}</div>
+        </div>
       </b-tab>
 
     </b-tabs>

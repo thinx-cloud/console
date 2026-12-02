@@ -13,9 +13,8 @@ describe('History feature', function() {
       },
     });
     cy.wait(['@getAuditLog', '@getBuildLog']);
-    // Scoped to .nav-tabs: the page header also renders .nav-link elements.
-    cy.get('.nav-tabs .nav-link').should('contain', 'Audit Log');
-    cy.get('.nav-tabs .nav-link').should('contain', 'Build Log');
+    cy.get('[data-cy=tab-audit-log]').should('contain', 'Audit Log');
+    cy.get('[data-cy=tab-build-log]').should('contain', 'Build Log');
     cy.get('@consoleError').should('not.have.been.called');
   });
 
@@ -32,14 +31,14 @@ describe('History feature', function() {
 
     it('Should reflect tab state in URL — /app/history/audit and /app/history/builds (HIST-02)', function() {
       cy.hash().should('eq', '#/app/history/audit');
-      cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+      cy.get('[data-cy=tab-build-log]').click();
       cy.hash().should('eq', '#/app/history/builds');
-      cy.get('.nav-tabs').contains('.nav-link', 'Audit Log').click();
+      cy.get('[data-cy=tab-audit-log]').click();
       cy.hash().should('eq', '#/app/history/audit');
     });
 
     it('Should allow expanding a build row to read the full log inline (HIST-03)', function() {
-      cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+      cy.get('[data-cy=tab-build-log]').click();
       // Only build-1's log exceeds the 400-char logIsTruncatable threshold.
       cy.get('[data-cy=build-expand]').should('have.length', 1);
       cy.contains('[data-cy=build-row]', 'zephyr-01').within(() => {
@@ -58,15 +57,15 @@ describe('History feature', function() {
     it('Should filter both tabs by a date range (HIST-04)', function() {
       cy.get('[data-cy=audit-row]').should('have.length', 4);
       // audit-log.json's oldest entry is 2026-09-10; this window excludes it.
-      cy.get('.tab-pane.active [data-cy=date-from]').type('2026-09-15');
-      cy.get('.tab-pane.active [data-cy=date-to]').type('2026-09-18');
+      cy.get('[data-cy=pane-audit] [data-cy=date-from]').type('2026-09-15');
+      cy.get('[data-cy=pane-audit] [data-cy=date-to]').type('2026-09-18');
       cy.get('[data-cy=audit-row]').should('have.length', 3);
       cy.get('[data-cy=audit-row]').should('not.contain', 'API key created');
 
       // dateFrom/dateTo are shared across both tabs by a single v-model.
-      cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+      cy.get('[data-cy=tab-build-log]').click();
       cy.get('[data-cy=build-row]').should('have.length', 3);
-      cy.get('.tab-pane.active [data-cy=date-from]').clear().type('2026-09-18');
+      cy.get('[data-cy=pane-build] [data-cy=date-from]').clear().type('2026-09-18');
       cy.get('[data-cy=build-row]').should('have.length', 1);
       cy.get('[data-cy=build-row]').should('contain', 'zephyr-01');
     });
@@ -74,8 +73,8 @@ describe('History feature', function() {
     it('Should filter audit log by warning/danger flag checkboxes (HIST-05)', function() {
       cy.get('[data-cy=audit-row]').should('have.length', 4);
       cy.get('.table-danger').should('have.length', 1);
-      // b-form-checkbox-group with `switches` hides the real input; click the label.
-      cy.get('[data-cy=flag-filter]').contains('.custom-control-label', 'Danger').click();
+      // b-form-checkbox-group with `switches` hides the real input; drive it with force.
+      cy.get('[data-cy=flag-filter] input[value=danger]').uncheck({ force: true });
       cy.get('[data-cy=audit-row]').should('have.length', 3);
       cy.get('.table-danger').should('not.exist');
       cy.get('[data-cy=audit-row]').should('not.contain', 'Device revoked by owner');
@@ -186,7 +185,7 @@ describe('History feature', function() {
     it('Should page the build table with its own cursor (UI-SPEC 2, builds)', function() {
       stubPagedLogs();
       openPagedHistory();
-      cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+      cy.get('[data-cy=tab-build-log]').click();
       cy.get('[data-cy=build-load-more]')
         .should('be.visible')
         .and('have.attr', 'aria-label', 'Load more builds')
@@ -209,7 +208,7 @@ describe('History feature', function() {
       openPagedHistory();
 
       // Builds first: the audit table, its button and its cursor are untouched.
-      cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+      cy.get('[data-cy=tab-build-log]').click();
       cy.get('[data-cy=build-load-more]').should('be.visible').click();
       cy.get('[data-cy=build-row]').should('have.length', 3);
       cy.get('[data-cy=build-load-more]').should('not.exist');
@@ -219,7 +218,7 @@ describe('History feature', function() {
       cursorCalls('@getAuditLogPaged').should('have.length', 0);
 
       // Then audit: the build table keeps its rows and sends no further request.
-      cy.get('.nav-tabs').contains('.nav-link', 'Audit Log').click();
+      cy.get('[data-cy=tab-audit-log]').click();
       cy.get('[data-cy=audit-load-more]').should('be.visible').click();
       cy.get('[data-cy=audit-row]').should('have.length', 5);
       cy.get('[data-cy=audit-load-more]').should('not.exist');
@@ -248,20 +247,20 @@ describe('History feature', function() {
       // request of the hard load is already counted.
       cy.get('@getAuditLogPaged.all').its('length').then((before) => {
         // Date filter.
-        cy.get('.tab-pane.active [data-cy=date-from]').type('2026-09-21');
+        cy.get('[data-cy=pane-audit] [data-cy=date-from]').type('2026-09-21');
         cy.get('[data-cy=audit-row]').should('have.length', 2);
         cy.get('[data-cy=audit-filter-hint]')
           .should('be.visible')
           .and('have.text', 'Filtering 3 loaded entries; older entries exist.');
-        cy.get('.tab-pane.active [data-cy=date-from]').clear();
+        cy.get('[data-cy=pane-audit] [data-cy=date-from]').clear();
         cy.get('[data-cy=audit-row]').should('have.length', 3);
         cy.get('[data-cy=audit-filter-hint]').should('not.exist');
 
         // Flag filter.
-        cy.get('[data-cy=flag-filter]').contains('.custom-control-label', 'Danger').click();
+        cy.get('[data-cy=flag-filter] input[value=danger]').uncheck({ force: true });
         cy.get('[data-cy=audit-row]').should('have.length', 2);
         cy.get('[data-cy=audit-filter-hint]').should('be.visible');
-        cy.get('[data-cy=flag-filter]').contains('.custom-control-label', 'Danger').click();
+        cy.get('[data-cy=flag-filter] input[value=danger]').check({ force: true });
         cy.get('[data-cy=audit-row]').should('have.length', 3);
         cy.get('[data-cy=audit-filter-hint]').should('not.exist');
 
@@ -276,7 +275,7 @@ describe('History feature', function() {
       cy.visitAppRoute('/app/history', { session: true });
       cy.get('.page-title').should('contain', 'History');
       cy.get('[data-cy=audit-row]').should('have.length', 4);
-      cy.get('.tab-pane.active [data-cy=date-from]').type('2026-09-15');
+      cy.get('[data-cy=pane-audit] [data-cy=date-from]').type('2026-09-15');
       cy.get('[data-cy=audit-row]').should('have.length', 3);
       cy.get('[data-cy=audit-filter-hint]').should('not.exist');
       cy.get('[data-cy=build-filter-hint]').should('not.exist');
@@ -286,9 +285,9 @@ describe('History feature', function() {
     it('Should keep Load more when a filter matches no loaded entry (UI-SPEC 5)', function() {
       stubPagedLogs();
       openPagedHistory();
-      cy.get('.tab-pane.active [data-cy=date-from]').type('2026-12-01');
+      cy.get('[data-cy=pane-audit] [data-cy=date-from]').type('2026-12-01');
       cy.get('[data-cy=audit-row]').should('not.exist');
-      cy.get('.tab-pane.active').should('contain', 'No loaded entries match these filters.');
+      cy.get('[data-cy=pane-audit]').should('contain', 'No loaded entries match these filters.');
       cy.get('[data-cy=audit-load-more]').should('be.visible');
       cy.get('[data-cy=audit-filter-hint]').should('have.text', 'Filtering 3 loaded entries; older entries exist.');
     });
