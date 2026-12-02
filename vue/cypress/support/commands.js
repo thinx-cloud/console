@@ -41,6 +41,22 @@ Cypress.Commands.add('restoreLocalStorage', () => {
   });
 });
 
+// Shared confirm dialog (src/utils/confirmDialog.js, also used by confirmLeave): the OK and
+// Cancel buttons carry data-cy=confirm-ok / confirm-cancel. Specs never select a
+// .modal-footer .btn-* button.
+// The hooks sit on a span inside each button. BootstrapVue disables both buttons while the
+// modal is transitioning, and a click on a span inside a disabled button is swallowed without
+// Cypress noticing, so wait for the enclosing button to be enabled before clicking.
+Cypress.Commands.add('confirmOk', () => {
+  cy.get('[data-cy=confirm-ok]').closest('button').should('be.enabled');
+  cy.get('[data-cy=confirm-ok]').click();
+});
+
+Cypress.Commands.add('confirmCancel', () => {
+  cy.get('[data-cy=confirm-cancel]').closest('button').should('be.enabled');
+  cy.get('[data-cy=confirm-cancel]').click();
+});
+
 // Credential resolution lives in ./credentials so the spec-level skip gates
 // (hasLoginCredentials) can never disagree with what this command accepts.
 //

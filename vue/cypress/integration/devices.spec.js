@@ -86,11 +86,11 @@ describe('Devices feature', function() {
     cy.get('[data-cy=device-card]').should('not.exist');
     cy.get('[data-cy=view-grid]').click();
     cy.get('[data-cy=device-card]').should('have.length', 4);
-    cy.get('table.table').should('not.exist');
+    cy.get('[data-cy=devices-table]').should('not.exist');
     cy.get('[data-cy=view-grid]').should('have.attr', 'aria-pressed', 'true');
     cy.get('[data-cy=view-list]').should('have.attr', 'aria-pressed', 'false');
     cy.get('[data-cy=view-list]').click();
-    cy.get('table.table').should('be.visible');
+    cy.get('[data-cy=devices-table]').should('be.visible');
     cy.get('[data-cy=view-list]').should('have.attr', 'aria-pressed', 'true');
     cy.get('[data-cy=view-grid]').should('have.attr', 'aria-pressed', 'false');
   });
@@ -101,7 +101,7 @@ describe('Devices feature', function() {
     cy.intercept({ method: 'GET', pathname: '/api/v2/device' }, { fixture: 'api/devices-after-revoke.json' }).as('getDevicesAfterRevoke');
 
     cy.contains('[data-cy=device-row]', 'alpha-node').find('[data-cy=row-revoke]').click();
-    cy.get('.modal-footer .btn-danger').click();
+    cy.confirmOk();
 
     cy.wait('@revokeDevices').its('request.body').should('deep.equal', { udids: ['udid-a'] });
     cy.wait('@getDevicesAfterRevoke');
@@ -120,7 +120,7 @@ describe('Devices feature', function() {
       .check({ force: true });
     cy.contains('[data-cy=device-row]', 'alpha-node').find('input[type=checkbox]').check({ force: true });
     cy.get('[data-cy=bulk-revoke]').should('contain', 'Revoke (2)').click();
-    cy.get('.modal-footer .btn-danger').click();
+    cy.confirmOk();
 
     cy.wait('@revokeDevices').its('request.body.udids').should('have.length', 2)
       .and('have.members', ['udid-z', 'udid-a']);
@@ -132,7 +132,7 @@ describe('Devices feature', function() {
     cy.get('[data-cy=bulk-transfer]').click();
     cy.get('#transfer-modal').should('be.visible');
     cy.get('#transfer-to').type('new-owner@example.test');
-    cy.get('#transfer-modal .modal-footer .btn-warning').click();
+    cy.get('[data-cy=transfer-ok]').click();
 
     cy.wait('@transferDevices').its('request.body').should('deep.equal', {
       udids: ['udid-z'],
@@ -147,11 +147,11 @@ describe('Devices feature', function() {
     cy.contains('[data-cy=device-row]', 'zephyr-01').find('input[type=checkbox]').check({ force: true });
     cy.get('[data-cy=bulk-push]').click();
     cy.get('#push-config-modal').should('be.visible');
-    // Both env.json globals render as checkboxes; clicking the label toggles the
-    // hidden custom-control input.
-    cy.get('#push-config-modal .custom-control-label').should('have.length', 3); // ssid, mqtt_host, reset_devices
-    cy.get('#push-config-modal').contains('.custom-control-label', 'ssid').click();
-    cy.get('#push-config-modal .modal-footer .btn-info').click();
+    // Both env.json globals render as checkboxes (plus the reset toggle); the inputs are
+    // visually hidden by the checkbox styling, so they are checked with force.
+    cy.get('#push-config-modal input[type=checkbox]').should('have.length', 3); // ssid, mqtt_host, reset_devices
+    cy.get('[data-cy=push-config-enviros] input[value=ssid]').check({ force: true });
+    cy.get('[data-cy=push-config-ok]').click();
 
     cy.wait('@pushConfiguration').its('request.body').should('deep.equal', {
       udids: ['udid-z'],
