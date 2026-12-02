@@ -8,7 +8,7 @@
       >
         <p class="widget-auth-info">Use your username to sign in.</p>
         <form class="mt" @submit.prevent="login">
-          <b-alert class="alert-sm" variant="danger" :show="!!errorMessage">
+          <b-alert class="alert-sm" variant="danger" :show="!!errorMessage" data-cy="login-error">
             {{ errorMessage }}
           </b-alert>
 

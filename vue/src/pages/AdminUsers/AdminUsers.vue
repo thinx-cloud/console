@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-top-line">
-      <h1>Admin · Users</h1>
+      <h1 data-cy="admin-users-title">Admin · Users</h1>
     </div>
     <b-alert variant="danger" :show="!!error" dismissible @dismissed="error = ''">{{ error }}</b-alert>
     <b-alert variant="success" :show="!!message" dismissible @dismissed="message = ''">{{ message }}</b-alert>

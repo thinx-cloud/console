@@ -35,7 +35,7 @@ describe('Login feature', function() {
 
       cy.wait('@login').its('response.statusCode').should('eq', 403);
       cy.location('hash').should('eq', '#/login');
-      cy.get('.widget-auth .alert-danger').should('be.visible').and('contain', 'Login failed: invalid credentials (stub)');
+      cy.get('[data-cy=login-error]').should('be.visible').and('contain', 'Login failed: invalid credentials (stub)');
     });
   });
 

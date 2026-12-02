@@ -64,8 +64,8 @@ describe('Deep link reload (NOTIF-04)', function() {
 
     function expectAdminUsers() {
       cy.location('hash').should('eq', '#/app/admin/users');
-      cy.get('.page-top-line h1').should('contain', 'Users');
-      cy.get('.table.table-striped tbody tr').should('have.length', 3);
+      cy.get('[data-cy=admin-users-title]').should('contain', 'Users');
+      cy.get('[data-cy=user-row]').should('have.length', 3);
       cy.wait(['@getProfile', '@getProfile', '@getBuildLog', '@getBuildLog', '@getAdminUsers']);
     }
 
