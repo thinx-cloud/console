@@ -425,3 +425,69 @@ The `[Vue warn]` count comes from the app's `app.config.warnHandler` plus a cons
 - **Test-harness lessons for TEST-01.** `cy.type('{esc}')` on a transitioning modal can hit a `.modal` without `show` and fail "requires a valid typeable element" (one flaky run before the fix); assert the focus first (`cy.focused().should('contain.text', 'Keep editing').type('{esc}')`) and the suite was then stable over 4 runs. A toast's `be.visible` check must target `.toast.show`, since the node exists at opacity 0 during fade-in.
 - **Pins.** Exact versions run: `vue 3.5.45`, `vite 8.3.7`, `@vitejs/plugin-vue 6.0.10`, `bootstrap-vue-next 1.2.4`, `bootstrap 5.3.8`, `unplugin-vue-components 32.1.0`, `vue-router 4.6.4`, `cypress 16.3.0`; resolved at install time by yarn classic: `@floating-ui/vue 2.0.1`, `@vueuse/core 14.2.1`, `reka-ui 2.12.0`, `@internationalized/date 3.12.4`. **No pin changed versus the research**; `bootstrap-vue-next` 1.2.5 / 1.3.0 / 1.4.0 are still inside the 14-day window (cutoff 2026-11-18 today), so 1.2.4 stays the pin. The research pin table stays valid until 2026-12-14. Four patch versions became eligible after the research (vite 8.3.8, plugin-vue 6.0.11, bootstrap 5.3.9, vue-router 4.6.5); feed that back to Phase 2 planning, not a blocker.
 - The scratch app, its docker volumes and the Cypress cache volume lived outside the repo and were removed; only this file changed.
+
+## SPIKE-02 — verdict
+
+**SPIKE-02 verdict: GO on Rollbar 4.x. Adopt `rollbar@4.2.1` (exact) for OBS-01.** Run 2026-12-02 (plan 01-04) with Cypress 16.3.0 on `rollbar@4.2.0` **and** `rollbar@4.2.1`, plus the parity control on `rollbar@2.26.5` (the version `vue-rollbar@1.0.0` installs today). With the app's verbatim options every token/jwt/api_key sentinel is redacted to `********` on all three versions, a near-miss key is **not** scrubbed (the exact-key anchored match is unchanged), and the mandatory negative control leaks every sentinel. Redaction behaviour of 4.2.0, 4.2.1 and 2.26.5 is identical in this test (same 27 `********` markers on all three). Nothing in the Vue 2 app's redaction contract is lost by going to 4.x.
+
+### Method
+
+Scratch page outside the repo (no Vue, since only the Rollbar config matters), built with Vite 8.3.7 (`minify: false` for the bundle checks) and served by `vite preview`, run in the CI image (Node v24.22.3) with Cypress 16.3.0 on Electron. The three Rollbar versions were installed side by side under npm aliases (`rollbar-420`, `rollbar-421`, `rollbar-2265`, `--ignore-scripts`, exact) and selected per build with a Vite alias. The options object is copied **verbatim** from `vue/src/main.js:30-62`: the `/^[0-9a-f]{32,}$/i` token guard (not length-pinned), `captureUncaught`, `captureUnhandledRejections`, the 8 `scrubFields` (`api_key`, `apikey`, `authorization`, `jwt`, `owner_api_key`, `refresh_token`, `session_key`, `token`, appended to Rollbar's defaults, no `overwriteScrubFields`), `scrubTelemetryInputs: true`, `payload.environment`, `payload.client.javascript.source_map_enabled: false`. `vue-rollbar`'s `Vue.use` only forwards this object to `new Rollbar(config)`, so the page calls `new Rollbar(config)` directly. The access token is the placeholder `<32-hex-dummy>`, generated at runtime in the scratch page from two 16-character halves so that no 32-character hex literal exists in any file; nothing token-shaped is in this document. `payload.environment` is a dummy label and is **not** asserted (the CI `ENVIRONMENT` is not `production`).
+
+Cypress intercepts `POST https://api.rollbar.com/api/1/item/` and replies with a stub, so no data left the machine. Per run: visit `/?mode=<m>&token=<sentinel>`, type a sentinel into a text `<input>` and blur it (DOM telemetry), click a button, `fetch('/?fetchq=1&token=<sentinel>')` (network telemetry), then `rollbar.error(new Error(...), data)` with the object below. The assertion is a substring search of the serialized request body.
+
+### Sentinels (reusable in the permanent Phase 7 test)
+
+15 sentinels, each a unique non-hex string `SNT_<where>_QZ<n>`:
+
+| Where | Key / place |
+|-------|-------------|
+| top-level custom data | `token`, `jwt`, `api_key`, `apikey`, `authorization`, `owner_api_key`, `refresh_token`, `session_key` |
+| nested custom data | `nested.token`, `nested.deep.jwt`, `nested.deep.api_key` |
+| case-insensitivity | `Token` (capital T) |
+| typed `<input>` value | typed with `cy.type`, then blur (telemetry `dom` input event) |
+| `?token=` query of the page URL | `/?mode=<m>&token=<sentinel>` (request URL and navigation telemetry) |
+| `?token=` query of a `fetch` URL | network telemetry |
+
+Near-miss keys that must **not** be scrubbed: `access_token_x`, `token_x`, `x_token` (values `NEAR_<key>_QZ<n>`).
+
+### Results (all measured)
+
+| Variant | Package | Mode | Sentinels leaked / 15 | `********` markers | Near-misses kept (3 of 3 expected) | Verdict |
+|---------|---------|------|-----------------------|--------------------|-----------------------------------|---------|
+| 4.2.0 | `rollbar@4.2.0` | verbatim options | **0** | 27 | 3 of 3 | PASS |
+| 4.2.0 | `rollbar@4.2.0` | negative control | **15** | 0 | 3 of 3 | LEAKS (as required) |
+| 4.2.1 | `rollbar@4.2.1` | verbatim options | **0** | 27 | 3 of 3 | PASS |
+| 4.2.1 | `rollbar@4.2.1` | negative control | **15** | 0 | 3 of 3 | LEAKS (as required) |
+| parity | `rollbar@2.26.5` | verbatim options | **0** | 27 | 3 of 3 | PASS (reference) |
+| parity | `rollbar@2.26.5` | negative control | **15** | 0 | 3 of 3 | LEAKS (as required) |
+
+- **Negative control** = `scrubFields: []` and `scrubTelemetryInputs: false`, otherwise identical. It leaks **all 15** sentinels on every version, including the typed input, the page-URL `?token=` and the `fetch` `?token=`. So the test can fail, every sentinel is actually present in the payload when nothing scrubs it, and the PASS rows above are meaningful (no vacuous sentinel).
+- **Anchored exact match.** `access_token_x`, `token_x` and `x_token` appear unscrubbed in the verbatim run, while `token` and `Token` are scrubbed: the scrub is a case-insensitive exact-key match, not a substring match, on 4.x as on 2.x.
+- **Telemetry inputs.** With `scrubTelemetryInputs: true` the typed value does not appear in the payload; with `false` (control) it does.
+- **Query strings.** Both `?token=` sentinels (page URL and `fetch` URL) are gone with `scrubFields` including `token`, and present without it.
+
+### Bundle resolves the browser entry
+
+Built with `minify: false` and read from the bundle's `// node_modules/...` region markers:
+
+| Version | Rollbar source files bundled | `src/browser/*` | `src/server/*` | Entry |
+|---------|------------------------------|-----------------|----------------|-------|
+| 4.2.0 | 41 | 13 (`rollbar.js`, `core.js`, `telemetry.js`, `transport/fetch.js`, `transport/xhr.js`, ...) | **0** | `exports["."].browser.import` = `./src/browser/rollbar.js` |
+| 4.2.1 | 41 | 13 | **0** | same |
+| 2.26.5 | UMD | n/a | **0** | `browser` field = `dist/rollbar.umd.min.js` (its `main` is `src/server/rollbar.js`, not used) |
+
+So Vite resolves the `browser` export condition on 4.x and the `browser` field on 2.x; no server entry is bundled. Minified size of the scratch page: **85.01 kB** (27.22 kB gzip) on 4.2.0 and 4.2.1 vs **80.50 kB** (25.29 kB gzip) on 2.26.5, so +4.5 kB (+1.9 kB gzip).
+
+### 4.2.0 vs 4.2.1 and the pin
+
+`diff -r` of the two packages' `src/` shows exactly one change: `src/defaults.js` `export const version = '4.2.1'`. `exports`, dependencies (`@rrweb/record`, `async`, `error-stack-parser-es`, `json-stringify-safe`, `lru-cache`, `request-ip`, `source-map`) and the absence of install hooks are identical. `4.2.1` is the npm `latest` dist-tag today. Both pass identically, so the choice is the newer one that already satisfies the 14-day rule.
+
+- **Pin for OBS-01: `rollbar@4.2.1`, exact.** Published 2026-11-13, so it passed the 14-day cutoff on 2026-11-27 (today the cutoff is 2026-11-18, and it is eligible).
+- **Changed versus the research:** STACK.md pinned `4.2.0`. Feed `4.2.1` back to the Phase 2 pin table before Phase 2 is planned; `4.2.0` remains an acceptable fallback (same source, same result). Re-check the cutoff and `npm view rollbar dist-tags` on the Phase 2 run date.
+
+### Limits of this run (what it does not prove)
+
+- The Rollbar endpoint was stubbed; the real service was never contacted, so server-side acceptance of a 4.x payload is untested here.
+- Only the `rollbar.error(err, data)` path with custom data plus click, input, `fetch` and navigation telemetry was exercised. The Vue `errorHandler` hook (`vm.$options.name`, `vueInfo`), `captureUncaught`, `captureUnhandledRejections`, and Rollbar's session replay and tracing (new in 4.x, off by default) were not driven. Phase 7's permanent test should add the uncaught path and a `vueInfo`-bearing error.
+- `vue-rollbar@1.0.0` itself is not used on Vue 3 (it is a Vue 2 plugin); OBS-01 wires `new Rollbar(config)` and `app.config.errorHandler` directly, which is what this spike modelled.
