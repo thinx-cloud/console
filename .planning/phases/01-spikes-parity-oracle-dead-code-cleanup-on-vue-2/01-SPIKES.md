@@ -491,3 +491,36 @@ So Vite resolves the `browser` export condition on 4.x and the `browser` field o
 - The Rollbar endpoint was stubbed; the real service was never contacted, so server-side acceptance of a 4.x payload is untested here.
 - Only the `rollbar.error(err, data)` path with custom data plus click, input, `fetch` and navigation telemetry was exercised. The Vue `errorHandler` hook (`vm.$options.name`, `vueInfo`), `captureUncaught`, `captureUnhandledRejections`, and Rollbar's session replay and tracing (new in 4.x, off by default) were not driven. Phase 7's permanent test should add the uncaught path and a `vueInfo`-bearing error.
 - `vue-rollbar@1.0.0` itself is not used on Vue 3 (it is a Vue 2 plugin); OBS-01 wires `new Rollbar(config)` and `app.config.errorHandler` directly, which is what this spike modelled.
+
+---
+
+## CLEAN-01 production deploy proof (01-12, 2026-12-02)
+
+Served-bundle symbol proof against `https://console.thinx.cloud` after rolling `thinx_vue` to the
+cleaned, frozen Vue 2 build (console `e934084`, parent `cf691249`, image
+`registry.thinx.cloud:5000/thinx/console:vue@sha256:5a8c3504…`). Command:
+
+```
+node scripts/check-bundle-symbols.cjs --url https://console.thinx.cloud \
+  --absent apexcharts,ApexCharts,vc-container,v-calendar \
+  --present amcharts,worldLow,device-map,confirm-ok
+```
+
+Result (`OK: 4 scripts scanned`, exit 0):
+
+| Symbol | Count | Expectation |
+|--------|------:|-------------|
+| amcharts | 24 | present — live device map survived CLEAN-01 ✓ |
+| worldLow | 8 | present — amCharts geodata ✓ |
+| device-map | 36 | present ✓ |
+| confirm-ok | 6 | present — shared confirm hook (01-08) ✓ |
+| apexcharts | 0 | absent — dead lib removed ✓ |
+| ApexCharts | 0 | absent ✓ |
+| vc-container | 0 | absent — v-calendar removed ✓ |
+| v-calendar | 0 | absent ✓ |
+
+This is the CLEAN-01 production verification: a served-bundle symbol proof (changing symbols only,
+per D4 — never the already-zero animejs/AnimatedNumber/usaHigh/Sparklines), not an image-digest
+comparison. The 4 dead libraries are gone from the served JS and the live amCharts device map plus
+the new confirm hook are present. Operator visual confirmation of the map on Dashboard + Device
+Detail is the remaining human check.
