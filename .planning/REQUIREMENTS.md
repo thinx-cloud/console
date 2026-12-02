@@ -97,7 +97,7 @@
 
 ### Test oracle (TEST)
 
-- [ ] **TEST-01**: Cypress is upgraded to 16 on the Vue 2 app first (config→`cypress.config.js`, `testIsolation`), with selectors hardened to `data-cy`, so the same specs run against both apps.
+- [x] **TEST-01**: Cypress is upgraded to 16 on the Vue 2 app first (config→`cypress.config.js`, `testIsolation`), with selectors hardened to `data-cy`, so the same specs run against both apps.
 - [ ] **TEST-02**: Logic-level unit specs are ported from the Vue-2-bound `tests/unit/*.cjs` harness to Vitest; the `.cjs` suite stays green on the frozen Vue 2 tree.
 - [ ] **TEST-03**: A Vue-warning-fails-test gate and a CI grep gate for Vue-2 constructs are in place; `csp-browser.cjs` is updated for Vue 3 (`__vue_app__`), and `table-row-contrast.cjs` is replaced by a browser computed-style contrast test; `perf-budget.json` patterns are re-baselined against Vite output.
 
@@ -144,7 +144,7 @@
 | SPIKE-03 | Phase 1 | Complete |
 | SPIKE-04 | Phase 1 | Complete |
 | SPIKE-05 | Phase 1 | Complete |
-| TEST-01 | Phase 1 | Pending |
+| TEST-01 | Phase 1 | Complete |
 | TOOL-01 | Phase 2 | Pending |
 | TOOL-02 | Phase 2 | Pending |
 | TOOL-03 | Phase 2 | Pending |
