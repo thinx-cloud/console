@@ -8,20 +8,22 @@
     </h1>
 
     <p>
-      <b-button variant="success" @click="$bvModal.show('create-repo-modal')">Add Repository</b-button>
+      <b-button variant="success" data-cy="repo-add" @click="$bvModal.show('create-repo-modal')">Add Repository</b-button>
       <b-button
         variant="danger"
+        data-cy="repo-delete"
         @click="deleteSelected"
         :disabled="!isSelected"
         class="ml-2"
       >Delete ({{ selectedCount }})</b-button>
     </p>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
+    <b-alert v-if="error" variant="danger" show dismissible data-cy="repositories-error" @dismissed="error = null">{{ error }}</b-alert>
     <b-alert v-if="loadFailed" variant="danger" show data-cy="repositories-load-error">Could not load repositories. Refresh to retry.</b-alert>
 
     <List
       v-if="!loadFailed"
+      data-cy="repos-table"
       @selection-update="selectionUpdated"
       :datasource="items"
       :dataheaders="headers"
@@ -32,10 +34,11 @@
 
     <!-- Create Modal -->
     <b-modal id="create-repo-modal" title="Add Repository" @ok="create" ok-title="Add" size="lg">
-      <b-alert :show="!!error" variant="danger" class="mb-3">{{ error }}</b-alert>
+      <b-alert :show="!!error" variant="danger" class="mb-3" data-cy="repo-create-error">{{ error }}</b-alert>
       <b-form-group label="Git URL *" label-for="repo-url">
         <b-form-input
           id="repo-url"
+          data-cy="repo-create-url"
           v-model="form.url"
           placeholder="https://github.com/your/repo.git"
           @input="autoAlias"
@@ -43,19 +46,19 @@
         />
       </b-form-group>
       <b-form-group label="Alias *" label-for="repo-alias">
-        <b-form-input id="repo-alias" v-model="form.alias" placeholder="my-firmware-repo" required />
+        <b-form-input id="repo-alias" data-cy="repo-create-alias" v-model="form.alias" placeholder="my-firmware-repo" required />
       </b-form-group>
       <b-form-group label="Branch" label-for="repo-branch">
-        <b-form-input id="repo-branch" v-model="form.branch" placeholder="origin/master" />
+        <b-form-input id="repo-branch" data-cy="repo-create-branch" v-model="form.branch" placeholder="origin/master" />
       </b-form-group>
       <b-form-group>
-        <b-form-checkbox v-model="form.is_private">Private repository (requires an RSA deploy key)</b-form-checkbox>
+        <b-form-checkbox v-model="form.is_private" data-cy="repo-create-private">Private repository (requires an RSA deploy key)</b-form-checkbox>
       </b-form-group>
       <b-form-group label="CircleCI Token" label-for="repo-circle-token">
-        <b-form-input id="repo-circle-token" v-model="form.circleToken" placeholder="Optional" />
+        <b-form-input id="repo-circle-token" data-cy="repo-create-circle-token" v-model="form.circleToken" placeholder="Optional" />
       </b-form-group>
       <b-form-group label="Git Secret" label-for="repo-secret">
-        <b-form-input id="repo-secret" v-model="form.secret" placeholder="Optional webhook secret" />
+        <b-form-input id="repo-secret" data-cy="repo-create-secret" v-model="form.secret" placeholder="Optional webhook secret" />
       </b-form-group>
     </b-modal>
   </div>

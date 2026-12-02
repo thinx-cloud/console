@@ -15,7 +15,7 @@ describe('Repositories feature', function() {
     cy.wait(['@getSource', '@getProfile', '@getBuildLog', '@getBuildLog']);
 
     // sources.json: four repositories; the List renders alias, branch and platform.
-    cy.get('table.table tbody tr').should('have.length', 4);
+    cy.get('[data-cy=repos-table] tbody tr').should('have.length', 4);
     const expected = [
       ['esp-arduino', 'platform-arduino', 'Arduino'],
       ['pio-sensor', 'platform-platformio', 'Platform.io'],
@@ -23,13 +23,13 @@ describe('Repositories feature', function() {
       ['legacy-repo', 'platform-unknown', 'unknown'],
     ];
     expected.forEach(([alias, platformClass, label]) => {
-      cy.contains('table.table tbody tr', alias).find('.platform-bullet').should('have.length', 1);
-      cy.contains('table.table tbody tr', alias).find('.platform-bullet').should('have.class', platformClass);
-      cy.contains('table.table tbody tr', alias).find('.platform-bullet').should('have.text', label);
+      cy.contains('[data-cy=repos-table] tbody tr', alias).find('.platform-bullet').should('have.length', 1);
+      cy.contains('[data-cy=repos-table] tbody tr', alias).find('.platform-bullet').should('have.class', platformClass);
+      cy.contains('[data-cy=repos-table] tbody tr', alias).find('.platform-bullet').should('have.text', label);
     });
     // The bullet shows the fixed label, never the raw platform string or a "Platform:" prefix.
-    cy.get('table.table').should('not.contain', 'unknown_platform');
-    cy.get('table.table').should('not.contain', 'Platform:');
+    cy.get('[data-cy=repos-table]').should('not.contain', 'unknown_platform');
+    cy.get('[data-cy=repos-table]').should('not.contain', 'Platform:');
     cy.get('@unstubbed.all').should('have.length', 0);
   });
 
@@ -42,10 +42,11 @@ describe('Repositories feature', function() {
 
     cy.get('[data-cy=repositories-load-error]').should('have.length', 1);
     cy.get('[data-cy=repositories-load-error]').should('contain', 'Could not load repositories. Refresh to retry.');
-    cy.get('table.table').should('not.exist');
-    cy.get('.alert-danger').should('have.length', 1);
+    cy.get('[data-cy=repos-table]').should('not.exist');
+    cy.get('[data-cy=repositories-error]').should('not.exist');
     // Nothing stale can be selected or deleted.
-    cy.contains('button', 'Delete (0)').should('be.disabled');
+    cy.get('[data-cy=repo-delete]').should('contain', 'Delete (0)');
+    cy.get('[data-cy=repo-delete]').should('be.disabled');
 
     // The Header's own reads settle before the test ends (48-08).
     cy.wait(['@getProfile', '@getBuildLog', '@getBuildLog']);
