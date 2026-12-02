@@ -339,3 +339,49 @@ This matches the live `beforeDestroy` -> `dispose()` pattern and the `destroyed`
 - Anything that keys on the webpack chunk name `device-map` (none found in `vue/scripts/check-bundle-symbols.cjs` today) needs rewriting for Vite, which emits `core`/`maps`/`worldLow`/`ColorSet` chunks instead.
 - The scratch `DeviceMap` was a faithful copy of the import and dispose pattern, not the full live component (no device markers, no `deviceGeo` util). Parity of the markers is Phase 5/6 scope and is covered by `device-map.spec.js` in the parity oracle.
 - Scratch projects and logs lived outside the repo (session scratchpad and throwaway containers) and were removed; nothing but this file changed.
+
+## SPIKE-01 — bootstrap-vue-next 1.2.4 (browser run)
+
+**Status: thin slice GREEN, 2026-12-02 (plan 01-04, task 2).** The full assertions and the single-line verdict follow in the next commit of this section.
+
+### Method
+
+Scratch Vite app outside the repo, run inside the CI image `thinxcloud/console-build-env:vue` (Node v24.22.3, yarn 1.22.22), with a docker volume for the work dir. Every package installed with `yarn add --ignore-scripts --exact`, except `cypress@16.3.0`, whose own postinstall was allowed so the 16.3.0 binary downloaded into a fresh cache volume (the repo's cached 9.x binary was not used). Cypress package 16.3.0, binary 16.3.0, Electron 43.8.4, bundled Node 24.22.1. Test browser: Electron (Cypress 16 prints a deprecation notice for Electron as a test browser; it still runs).
+
+Pins (exact), with publish dates from `npm view <pkg> time`, re-checked at run time 2026-12-02 (14-day cutoff = 2026-11-18):
+
+| Package | Pin | Published | Newer versions on the registry today |
+|---------|-----|-----------|----------------------------------------|
+| vue | 3.5.45 | 2026-11-05 | 3.5.46 (2026-11-20, too new) |
+| vite | 8.3.7 | 2026-11-09 | 8.3.8 (2026-11-11) is now eligible; 8.4.0 / 8.4.1 are not |
+| @vitejs/plugin-vue | 6.0.10 | 2026-10-10 | 6.0.11 (2026-11-12) is now eligible |
+| bootstrap-vue-next | **1.2.4** | 2026-11-10 | 1.2.5 (2026-11-20), 1.3.0 (2026-11-24), 1.4.0 (2026-12-01): all too new, 1.2.4 is still the newest eligible |
+| bootstrap | 5.3.8 | 2025-08-26 | 5.3.9 (2026-11-11) is now eligible |
+| unplugin-vue-components | 32.1.0 | 2026-05-20 | none newer |
+| vue-router | 4.6.4 | 2025-12-11 | 4.6.5 (2026-11-13) is now eligible |
+| cypress | 16.3.0 | 2026-11-10 | 16.4.0 (2026-11-25), 16.5.0 (2026-12-01): too new, 16.3.0 is still the newest eligible |
+
+No pin that matters for the verdict changed. Items that became 14-day-eligible after the research (vite 8.3.8, plugin-vue 6.0.11, bootstrap 5.3.9, vue-router 4.6.5) are patch bumps; the spike deliberately stayed on the research pins, so Phase 2 can take them or keep these, but should re-check the cutoff on its own run date.
+
+**Peer finding (feeds the Phase 2 pin table).** yarn classic does not install peers. After `yarn add bootstrap-vue-next@1.2.4 ...`, `@floating-ui/vue 2.0.1`, `@vueuse/core 14.2.1`, `reka-ui 2.12.0` and `@internationalized/date 3.12.4` were present (they are real `dependencies` or pulled by them), while the peers `@vueuse/integrations` and `focus-trap` were missing. Both are marked `optional: true` in `peerDependenciesMeta`, and `focus-trap` 8.2.2 is already inlined in bootstrap-vue-next's own `useSafeScrollLock` chunk. The scratch app installed `@vueuse/integrations@14.2.1` and `focus-trap@8.2.5` anyway; whether the app runs without them was not tested.
+
+### Thin slice: `useModal()` from a router guard via `app.runWithContext`
+
+Shape under test (scratch `src/confirm.js`, the future `confirmLeave(vm)`):
+
+```js
+modalApi = app.runWithContext(() => useModal());   // once, cached
+ctl = modalApi.create({ title, body, okTitle, cancelTitle, focus: 'cancel', lazy: true, unmountLazy: true });
+const ev = await ctl.show();  return ev.ok === true;   // destroy() in finally
+```
+
+Wiring: `app.use(createBootstrap()); app.use(router)`, root template `<BApp><RouterView/></BApp>`, `Components({ resolvers: [BootstrapVueNextResolver()] })`. The guard is an Options-API `beforeRouteLeave` on the `/editor` page that returns `await confirm()`. One kebab `<b-button>` sits on the home page.
+
+Cypress 16.3.0 result (`thin.cy.js`, 2 of 2 passing, 3 s):
+
+- The kebab `<b-button>` resolved: the element has `btn btn-primary` and no raw `<b-button>` element exists in the DOM.
+- Clicking the router link on `/editor` opened the dialog from the guard (`.modal.show`, text "Leave without saving?").
+- Initial focus was on the cancel button ("Keep editing"), as configured by `focus: 'cancel'`.
+- Cancel: the guard resolved false, the route stayed `/editor`, the modal left the DOM (`unmountLazy`).
+- OK ("Leave"): the guard resolved true and the route changed to `/`.
+- `useModal()` was called exactly once (`window.__useModalCalls === 1`), no confirm error, and the `[Vue warn]` count (app `warnHandler` plus console hook) was **0**.
