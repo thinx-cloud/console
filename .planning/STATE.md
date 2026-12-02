@@ -5,16 +5,16 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: Completed 01-06-PLAN.md
-last_updated: "2026-12-01T15:48:48.325Z"
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-12-02T11:56:23.903Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 6c3cfc9b758350eeb8be87e8ed1c614b34c49b7d
+state_head: 307616f722bc841ccfe2abc1075dcfbc36f13708
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 6 of 13
+Plan: 7 of 13
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P03 | 20min | 3 tasks | 1 files |
 | Phase 01 P05 | 25min | 2 tasks | 15 files |
 | Phase 01 P06 | 20min | 2 tasks | 7 files |
+| Phase 01 P04 | ~1h 20m | 4 tasks | 1 files |
 
 ## Milestones
 
@@ -86,6 +87,8 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [Phase 01]: SPIKE-04 addendum: amCharts 4 via lazy imports works under Vite 8; exclude pdfmake/xlsx/canvg with an importer-scoped resolveId plugin (about 1.0 MB raw lazy device-map chunks)
 - [Phase 01]: 01-05: CLEAN-01 deleted core 9 dead files + 4 deps; amCharts 4, DeviceMap, deviceGeo and d3-color pin kept and guarded by dead-code-guard.cjs; extra orphans stay deferred
 - [Phase 01]: 01-06: template filters converted to same-body methods (not computed); guard detects filters via compiled _f() calls
+- [Phase 01]: SPIKE-01 GO: bootstrap-vue-next 1.2.4 with createBootstrap() + BApp + app.runWithContext(useModal) works from a router guard; port hide as hide(undefined, id); declarative b-modal show/hide by id need get(id) or v-model
+- [Phase 01]: SPIKE-02 GO: rollbar 4.2.0/4.2.1 redact identically to 2.26.5 under the verbatim main.js options, negative control leaks; adopt rollbar@4.2.1 exact for OBS-01 (STACK pinned 4.2.0)
 
 ### Pending Todos
 
@@ -118,7 +121,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T15:48:48.201Z
-Stopped at: Completed 01-06-PLAN.md
+Last session: 2026-12-02T11:56:23.823Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
 Next action: Continue Phase 1 with 01-03 (SPIKE-03/04). 01-01 and 01-02 are done; CLEAN-01 (01-05) is cleared for the approve-core list only (9 files + 4 deps, extra orphans deferred). Do not push thinx-staging without the operator (push is the production deploy). CLEAN-03 stays open until the freeze guard plan lands.
