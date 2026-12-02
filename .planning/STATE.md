@@ -5,16 +5,16 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-02T12:25:08.046Z"
+stopped_at: Completed 01-08-PLAN.md
+last_updated: "2026-12-02T13:08:27.379Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 4c261e4aad6af721b50e17f0381a131645aa87fc
+state_head: 5b866c15e43f185c464b190fe05411edfe7ad48e
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 7
+  completed_plans: 8
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 8 of 13
+Plan: 9 of 13
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P06 | 20min | 2 tasks | 7 files |
 | Phase 01 P04 | ~1h 20m | 4 tasks | 1 files |
 | Phase 01 P07 | 35min | 3 tasks | 12 files |
+| Phase 01 P08 | ~2h | 3 tasks | 26 files |
 
 ## Milestones
 
@@ -91,6 +92,8 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [Phase 01]: SPIKE-01 GO: bootstrap-vue-next 1.2.4 with createBootstrap() + BApp + app.runWithContext(useModal) works from a router guard; port hide as hide(undefined, id); declarative b-modal show/hide by id need get(id) or v-model
 - [Phase 01]: SPIKE-02 GO: rollbar 4.2.0/4.2.1 redact identically to 2.26.5 under the verbatim main.js options, negative control leaks; adopt rollbar@4.2.1 exact for OBS-01 (STACK pinned 4.2.0)
 - [Phase 01]: 01-07: Cypress 16.3.0 on Vue 2; TS Cypress files converted to JS (typescript stays ~4.5.5); skip gates via Cypress.expose booleans, secrets via cy.env
+- [Phase 01]: 01-08: cy.confirmOk/confirmCancel wait for the enclosing button to be enabled (BV disables msgBox buttons while transitioning; a click on the data-cy span inside a disabled button is silently swallowed)
+- [Phase 01]: 01-08: unit-test mocks normalise VNode confirm titles to text; never assert directly on a VNode (a failed equality prints its circular tree and OOMs)
 
 ### Pending Todos
 
@@ -123,7 +126,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T12:25:07.908Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-02T13:08:27.305Z
+Stopped at: Completed 01-08-PLAN.md
 Resume file: None
 Next action: Continue Phase 1 with 01-03 (SPIKE-03/04). 01-01 and 01-02 are done; CLEAN-01 (01-05) is cleared for the approve-core list only (9 files + 4 deps, extra orphans deferred). Do not push thinx-staging without the operator (push is the production deploy). CLEAN-03 stays open until the freeze guard plan lands.
