@@ -7,7 +7,15 @@
 // Credentials come ONLY from an explicit argument or a Cypress env var, never
 // from a fixture. The fixture account in thinx.json leaked, so its keys were
 // deleted and nothing here may fall back to it (D-02). Cypress exposes
-// CYPRESS_FOO to specs as Cypress.env('FOO').
+// CYPRESS_FOO to the support code as the env value FOO.
+//
+// Cypress 16 removed the synchronous Cypress.env(), so the two halves are split:
+//   - the skip gates (hasLoginCredentials, liveLoginEnabled) are synchronous and
+//     read PUBLIC booleans that cypress.config.js publishes to Cypress.expose()
+//     from setupNodeEvents; they never see a secret;
+//   - the secrets themselves are read with cy.env([...]), which is asynchronous,
+//     so loginCredentials() returns a Cypress chain, not a plain object. Only
+//     the login commands call it, inside their own command chain.
 //
 // A real-API login is opt-in: login.spec.js runs it only when
 // liveLoginEnabled() (CYPRESS_LIVE_LOGIN=1) AND hasLoginCredentials() hold. CI
@@ -17,35 +25,40 @@ const USER_ENV_NAMES = ['THINX_TEST_USER', 'LOGIN_USERNAME'];
 const PASSWORD_ENV_NAMES = ['THINX_TEST_PASSWORD', 'LOGIN_PASSWORD'];
 
 // Explicit argument first, then the env names in order; '' when none is set.
-export function resolveCredential(explicit, envNames) {
+// `values` is the object cy.env([...]) yielded.
+export function resolveCredential(explicit, envNames, values) {
   if (explicit) return explicit;
   for (const envName of envNames) {
-    const envValue = Cypress.env(envName);
+    const envValue = values && values[envName];
     if (envValue) return String(envValue);
   }
   return '';
 }
 
-// Returns { username, password }; either may be '' when unresolvable.
+// Yields { username, password }; either may be '' when unresolvable. Must be
+// called from inside a Cypress command or test (it queues cy.env()).
 // Never log the result — it carries the password.
 export function loginCredentials(user, password) {
-  return {
-    username: resolveCredential(user, USER_ENV_NAMES),
-    password: resolveCredential(password, PASSWORD_ENV_NAMES),
-  };
+  return cy
+    .env([...USER_ENV_NAMES, ...PASSWORD_ENV_NAMES], { log: false })
+    .then((values) => ({
+      username: resolveCredential(user, USER_ENV_NAMES, values),
+      password: resolveCredential(password, PASSWORD_ENV_NAMES, values),
+    }));
 }
 
 // Gate for login-dependent suites. Call from a `function()` hook — never an
 // arrow — because the caller needs `this.skip()`.
+// HAS_LOGIN_CREDS is published by cypress.config.js with the same rule
+// loginCredentials() applies (a user name AND a password from the env names).
 export function hasLoginCredentials() {
-  const { username, password } = loginCredentials();
-  return Boolean(username && password);
+  return Cypress.expose('HAS_LOGIN_CREDS') === true;
 }
 
-// True only for CYPRESS_LIVE_LOGIN=1. Cypress turns that into the number 1, so
-// compare the string form; any other value (unset, 0, true, yes) keeps it off.
+// True only for CYPRESS_LIVE_LOGIN=1 (the config compares the string form, so any
+// other value — unset, 0, true, yes — keeps it off).
 export function liveLoginEnabled() {
-  return String(Cypress.env('LIVE_LOGIN')) === '1';
+  return Cypress.expose('LIVE_LOGIN') === true;
 }
 
 // Messages for the cy.log() that accompanies a skip. They name the env vars to

@@ -48,8 +48,9 @@ Cypress.Commands.add('restoreLocalStorage', () => {
 // run from inside a cy.* chain. Spec files MUST gate in their own beforeEach
 // via hasLoginCredentials() before calling this.
 // The app persists its tokens in sessionStorage (see src/store/auth-storage.js).
-// Cypress 9 does not clear sessionStorage between tests of the same spec and has
-// no cy.clearSessionStorage(), so the session survives into the next test: the
+// Cypress 9 did not clear sessionStorage between tests of the same spec and had
+// no cy.clearSessionStorage() (testIsolation now clears it, but the explicit clear
+// below stays so cy.login() never depends on it), so the session survived into the next test: the
 // app then routes straight to the dashboard, no login form renders, and the next
 // cy.login() dies on `Expected to find element: #username`. This surfaced only
 // once login started succeeding — while auth was broken every test began logged
@@ -69,41 +70,45 @@ function startLoggedOut() {
 }
 
 Cypress.Commands.add('login', (user, password) => {
-    const { username, password: passwordValue } = loginCredentials(user, password);
-    if (!username || !passwordValue) {
-      throw new Error('Set CYPRESS_THINX_TEST_USER and CYPRESS_THINX_TEST_PASSWORD, or pass credentials to cy.login().');
-    }
-    cy.viewport(fixtures.viewport[0], fixtures.viewport[1]);
-    startLoggedOut();
-    cy.get('#username').type(username);
-    cy.get('#password').type(passwordValue, { log: false });
-    cy.get('button').contains('login', { matchCase: false }).click();
-    cy.wait(2000);
-    // Assert the session actually exists. Without this the command types,
-    // clicks and returns happily on rejected credentials, so every downstream
-    // spec runs unauthenticated and still reports green — the suite passed for
-    // months while sending a username that belongs to no account.
-    cy.hash().should('not.contain', '/login');
+    // loginCredentials() queues cy.env([...]) (Cypress 16 has no synchronous env
+    // read), so everything that needs the secrets runs inside its .then().
+    loginCredentials(user, password).then(({ username, password: passwordValue }) => {
+      if (!username || !passwordValue) {
+        throw new Error('Set CYPRESS_THINX_TEST_USER and CYPRESS_THINX_TEST_PASSWORD, or pass credentials to cy.login().');
+      }
+      cy.viewport(fixtures.viewport[0], fixtures.viewport[1]);
+      startLoggedOut();
+      cy.get('#username').type(username);
+      cy.get('#password').type(passwordValue, { log: false });
+      cy.get('button').contains('login', { matchCase: false }).click();
+      cy.wait(2000);
+      // Assert the session actually exists. Without this the command types,
+      // clicks and returns happily on rejected credentials, so every downstream
+      // spec runs unauthenticated and still reports green — the suite passed for
+      // months while sending a username that belongs to no account.
+      cy.hash().should('not.contain', '/login');
+    });
 });
 
-// Admin-credentials login. Reads CYPRESS_ADMIN_USER / CYPRESS_ADMIN_PASS
-// (auto-promoted to Cypress.env('ADMIN_USER' / 'ADMIN_PASS')) so the leaked
-// test/tset fixture account never has to be granted admin rights.
+// Admin-credentials login. Reads CYPRESS_ADMIN_USER / CYPRESS_ADMIN_PASS through
+// cy.env(['ADMIN_USER', 'ADMIN_PASS']) so the leaked test/tset fixture account
+// never has to be granted admin rights. The password never goes through
+// Cypress.expose (public values only).
 //
 // Note: this command does NOT skip on missing creds — `this.skip()` cannot run
 // from inside a cy.* chain (wrong `this` context). Spec files MUST gate in
-// their own beforeEach via Cypress.env(...) checks before calling this.
+// their own beforeEach via Cypress.expose('HAS_ADMIN_CREDS') before calling this.
 Cypress.Commands.add('loginAsAdmin', () => {
-    const user = Cypress.env('ADMIN_USER');
-    const password = Cypress.env('ADMIN_PASS');
-    if (!user || !password) {
-      throw new Error('Set CYPRESS_ADMIN_USER and CYPRESS_ADMIN_PASS before calling cy.loginAsAdmin().');
-    }
-    cy.viewport(fixtures.viewport[0], fixtures.viewport[1]);
-    startLoggedOut();
-    cy.get('#username').type(user);
-    cy.get('#password').type(password, { log: false });
-    cy.get('button').contains('login', { matchCase: false }).click();
-    cy.wait(2000);
-    cy.hash().should('not.contain', '/login'); // see cy.login()
+    cy.env(['ADMIN_USER', 'ADMIN_PASS'], { log: false }).then(({ ADMIN_USER: user, ADMIN_PASS: password }) => {
+      if (!user || !password) {
+        throw new Error('Set CYPRESS_ADMIN_USER and CYPRESS_ADMIN_PASS before calling cy.loginAsAdmin().');
+      }
+      cy.viewport(fixtures.viewport[0], fixtures.viewport[1]);
+      startLoggedOut();
+      cy.get('#username').type(user);
+      cy.get('#password').type(password, { log: false });
+      cy.get('button').contains('login', { matchCase: false }).click();
+      cy.wait(2000);
+      cy.hash().should('not.contain', '/login'); // see cy.login()
+    });
 });

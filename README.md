@@ -66,8 +66,10 @@ production.
 **Live lane** — `login.spec.js` and `admin.spec.js`. These use the real API and
 skip themselves when `CYPRESS_THINX_TEST_*` / `CYPRESS_ADMIN_*` are unset:
 `login.spec.js` skips via `vue/cypress/support/credentials.js`; `admin.spec.js`
-carries its own inline `CYPRESS_ADMIN_USER` / `CYPRESS_ADMIN_PASS` check in its
-`beforeEach`, as does `cy.loginAsAdmin()` in `vue/cypress/support/commands.ts`.
+gates its `beforeEach` on `Cypress.expose('HAS_ADMIN_CREDS')`, a public boolean
+that `vue/cypress.config.js` derives from `CYPRESS_ADMIN_USER` / `CYPRESS_ADMIN_PASS`;
+`cy.loginAsAdmin()` in `vue/cypress/support/commands.js` reads the real values with
+`cy.env([...])` (Cypress 16 removed the synchronous `Cypress.env()`).
 They are the only thing in the suite that would notice a backend contract
 change, so keep them configured in CI. The password in
 `vue/cypress/fixtures/thinx.json` is deliberately empty — the fixture account

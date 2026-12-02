@@ -7,9 +7,9 @@ describe('Admin Features feature', function() {
     // CYPRESS_ADMIN_USER / CYPRESS_ADMIN_PASS env vars in the CircleCI
     // `console` context. When those creds aren't set (local dev, forks),
     // skip the whole admin suite gracefully.
-    const adminUser = Cypress.env('ADMIN_USER');
-    const adminPass = Cypress.env('ADMIN_PASS');
-    if (!adminUser || !adminPass) {
+    // HAS_ADMIN_CREDS is a public boolean published by cypress.config.js; the
+    // credentials themselves are read by cy.loginAsAdmin() via cy.env().
+    if (!Cypress.expose('HAS_ADMIN_CREDS')) {
       cy.log('skipping admin suite — CYPRESS_ADMIN_USER / CYPRESS_ADMIN_PASS not set');
       this.skip();
     }
