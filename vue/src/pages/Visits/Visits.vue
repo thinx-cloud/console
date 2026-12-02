@@ -24,7 +24,7 @@
       <!-- Timeline chart section (DASH-03) -->
       <b-row class="mb-4">
         <b-col cols="12">
-          <b-card title="Device Check-ins">
+          <b-card title="Device Check-ins" data-cy="checkins-card">
             <div class="mb-3">
               <b-button
                 size="sm"

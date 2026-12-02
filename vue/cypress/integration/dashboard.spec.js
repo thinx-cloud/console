@@ -52,7 +52,7 @@ describe('Dashboard feature', function() {
     });
 
     it('Should render the check-ins timeline chart (DASH-03)', function() {
-      cy.contains('.card', 'Device Check-ins').find('canvas').should('exist');
+      cy.get('[data-cy=checkins-card]').find('canvas').should('exist');
     });
 
     it('Should update the timeline chart when the range selector changes (DASH-03)', function() {
@@ -71,7 +71,7 @@ describe('Dashboard feature', function() {
       cy.get('[data-cy=chart-range-31]').click();
       cy.get('[data-cy=chart-range-31]').should('have.class', 'btn-primary');
       cy.get('[data-cy=chart-range-7]').should('not.have.class', 'btn-primary');
-      cy.contains('.card', 'Device Check-ins').find('canvas').should('exist');
+      cy.get('[data-cy=checkins-card]').find('canvas').should('exist');
     });
 
     it('Should display the recent builds widget with download links (DASH-04)', function() {
