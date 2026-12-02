@@ -40,6 +40,7 @@
         no-caret
         right
         class="mr-2"
+        toggle-class="settings-dropdown-toggle"
         menu-class="dropdown-menu-settings"
       >
         <!-- D-16: bootstrap-vue 2.21.2 has no toggle attrs, so the toggle's accessible name is its link text. -->

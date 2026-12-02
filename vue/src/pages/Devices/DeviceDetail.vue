@@ -296,6 +296,10 @@
       <b-form-group label="JavaScript" label-for="device-transformer-body">
         <b-form-textarea id="device-transformer-body" v-model="transformerForm.body" rows="8" class="text-monospace" />
       </b-form-group>
+      <template #modal-footer="{ ok, cancel }">
+        <b-button variant="default" data-cy="device-transformer-cancel" @click="cancel()">Close without creating</b-button>
+        <b-button variant="primary" data-cy="device-transformer-ok" :disabled="transformerSaving" @click="ok()">Create &amp; Assign</b-button>
+      </template>
     </b-modal>
     <BuildLogDialog ref="buildLogDialog" />
     <b-modal id="transfer-modal" title="Transfer Device" @ok="transferDevice" ok-title="Transfer" ok-variant="warning">
@@ -303,8 +307,12 @@
       <b-form-group label="Target owner email" label-for="transfer-to">
         <b-form-input id="transfer-to" v-model="transferForm.to" placeholder="owner@example.com" required />
       </b-form-group>
-      <b-form-checkbox v-model="transferForm.mig_sources" class="mb-2">Migrate source repositories</b-form-checkbox>
-      <b-form-checkbox v-model="transferForm.mig_apikeys">Migrate API keys</b-form-checkbox>
+      <b-form-checkbox v-model="transferForm.mig_sources" class="mb-2" data-cy="transfer-mig-sources">Migrate source repositories</b-form-checkbox>
+      <b-form-checkbox v-model="transferForm.mig_apikeys" data-cy="transfer-mig-apikeys">Migrate API keys</b-form-checkbox>
+      <template #modal-footer="{ ok, cancel }">
+        <b-button variant="secondary" data-cy="device-transfer-cancel" @click="cancel()">Cancel</b-button>
+        <b-button variant="warning" data-cy="device-transfer-ok" @click="ok()">Transfer</b-button>
+      </template>
     </b-modal>
   </div>
   <div v-else-if="loading" class="text-center py-5">
@@ -324,6 +332,7 @@ import moment from 'moment';
 import { parseEnvironmentJSON } from '@/utils/envJson';
 import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog';
 import { confirmLeave } from '@/utils/confirmLeave';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { platformInfo } from '@/utils/platforms';
 import { devicePins, formatRssi } from '@/utils/deviceGeo';
 import DeviceMap from '@/components/DeviceMap/DeviceMap';
@@ -767,7 +776,7 @@ export default {
       return (result && (text(result.message) || text(result.response))) || 'Build failed.';
     },
     async revokeDevice() {
-      const confirmed = await this.$bvModal.msgBoxConfirm('Revoke this device? This cannot be undone.', {
+      const confirmed = await confirmDialog(this, 'Revoke this device? This cannot be undone.', {
         title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke',
       });
       if (!confirmed) return;

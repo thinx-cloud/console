@@ -8,7 +8,7 @@
 
     <div v-if="loading">Loading users…</div>
     <div v-else>
-      <table class="table table-striped">
+      <table class="table table-striped" data-cy="users-table">
         <thead>
           <tr>
             <th>Username</th>
@@ -20,7 +20,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="user in pagedUsers" :key="user.owner">
+          <tr v-for="user in pagedUsers" :key="user.owner" data-cy="user-row">
             <td>{{ user.username }}</td>
             <td>{{ user.email }}</td>
             <td>
@@ -30,8 +30,8 @@
             <td>{{ formatDate(user.last_login) }}</td>
             <td>{{ user.device_count }}</td>
             <td>
-              <b-button size="sm" variant="danger" class="mr-1" @click="confirmRevoke(user)">Revoke</b-button>
-              <b-button v-if="!user.admin" size="sm" variant="warning" @click="confirmImpersonate(user)">Impersonate</b-button>
+              <b-button size="sm" variant="danger" class="mr-1" data-cy="session-revoke" @click="confirmRevoke(user)">Revoke</b-button>
+              <b-button v-if="!user.admin" size="sm" variant="warning" data-cy="impersonate" @click="confirmImpersonate(user)">Impersonate</b-button>
             </td>
           </tr>
           <tr v-if="users.length === 0">
@@ -51,6 +51,7 @@
 
 <script>
 import { mapActions, mapGetters } from "vuex";
+import { confirmDialog } from "@/utils/confirmDialog";
 
 export default {
   name: "AdminUsers",
@@ -96,7 +97,7 @@ export default {
     async confirmRevoke(user) {
       this.error = '';
       this.message = '';
-      const ok = await this.$bvModal.msgBoxConfirm(
+      const ok = await confirmDialog(this,
         'Force-logout ' + user.username + '? This invalidates all their access and refresh tokens.',
         { title: 'Revoke Sessions', okVariant: 'danger', okTitle: 'Force logout', size: 'sm' }
       );
@@ -111,7 +112,7 @@ export default {
     async confirmImpersonate(user) {
       this.error = '';
       this.message = '';
-      const ok = await this.$bvModal.msgBoxConfirm(
+      const ok = await confirmDialog(this,
         'Impersonate ' + user.username + '? You will be logged in as them for 15 minutes; every action is audit-logged.',
         { title: 'Impersonate User', okVariant: 'warning', okTitle: 'Impersonate', size: 'sm' }
       );

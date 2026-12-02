@@ -13,7 +13,7 @@
     <b-tabs v-else content-class="mt-3">
 
       <!-- Profile Tab -->
-      <b-tab title="Profile" active>
+      <b-tab title="Profile" active data-cy="pane-profile" :title-link-attributes="{ 'data-cy': 'tab-profile' }">
         <b-form @submit.prevent="saveProfile" style="max-width:500px">
           <b-form-group label="First Name">
             <b-form-input v-model="form.first_name" data-cy="profile-first-name" />
@@ -37,12 +37,12 @@
       </b-tab>
 
       <!-- Notifications Tab -->
-      <b-tab title="Notifications">
+      <b-tab title="Notifications" data-cy="pane-notifications" :title-link-attributes="{ 'data-cy': 'tab-notifications' }">
         <b-form @submit.prevent="saveNotifications" style="max-width:400px">
           <b-form-group label="Notification preferences">
-            <b-form-checkbox v-model="notifForm.all" @change="notificationChanged('all', $event)" class="mb-2">All notifications</b-form-checkbox>
-            <b-form-checkbox v-model="notifForm.important" @change="notificationChanged('important', $event)" class="mb-2">Important notifications only</b-form-checkbox>
-            <b-form-checkbox v-model="notifForm.info" @change="notificationChanged('info', $event)">Informational notifications</b-form-checkbox>
+            <b-form-checkbox v-model="notifForm.all" @change="notificationChanged('all', $event)" class="mb-2" data-cy="notif-all">All notifications</b-form-checkbox>
+            <b-form-checkbox v-model="notifForm.important" @change="notificationChanged('important', $event)" class="mb-2" data-cy="notif-important">Important notifications only</b-form-checkbox>
+            <b-form-checkbox v-model="notifForm.info" @change="notificationChanged('info', $event)" data-cy="notif-info">Informational notifications</b-form-checkbox>
           </b-form-group>
           <b-button type="submit" variant="primary" data-cy="save-notifications" :disabled="saving">
             {{ saving ? 'Saving...' : 'Save Notifications' }}
@@ -51,7 +51,7 @@
       </b-tab>
 
       <!-- Avatar Tab -->
-      <b-tab title="Avatar">
+      <b-tab title="Avatar" data-cy="pane-avatar" :title-link-attributes="{ 'data-cy': 'tab-avatar' }">
         <div style="max-width:400px">
           <div class="mb-3">
             <img
@@ -81,7 +81,7 @@
       </b-tab>
 
       <!-- Account Tab -->
-      <b-tab title="Account">
+      <b-tab title="Account" data-cy="pane-account" :title-link-attributes="{ 'data-cy': 'tab-account' }">
         <div style="max-width:500px">
           <b-card title="Account Details" class="mb-3">
             <table class="table table-sm table-borderless mb-0">
@@ -169,7 +169,7 @@
       </b-tab>
 
       <!-- Admin Tab — visible only to admin users (v-if removes from DOM for non-admins) -->
-      <b-tab v-if="profile && profile.admin === true" title="Admin">
+      <b-tab v-if="profile && profile.admin === true" title="Admin" data-cy="pane-admin" :title-link-attributes="{ 'data-cy': 'tab-admin' }">
         <div style="max-width:500px">
           <b-card title="Admin Status" class="mb-3">
             <table class="table table-sm table-borderless mb-0">
@@ -207,6 +207,7 @@
 <script>
 import { mapGetters, mapActions } from 'vuex';
 import { avatarDataUri } from '@/utils/avatar';
+import { confirmDialog } from '@/utils/confirmDialog';
 
 export default {
   name: "Profile",
@@ -450,7 +451,7 @@ export default {
       this.$toasted.show('Copied to clipboard', { type: 'success', duration: 2000 });
     },
     async confirmDeleteAccount() {
-      const confirmed = await this.$bvModal.msgBoxConfirm(
+      const confirmed = await confirmDialog(this,
         'Are you absolutely sure? This will permanently delete your account and all associated data.',
         { title: 'Delete Account', okVariant: 'danger', okTitle: 'Yes, delete my account', size: 'sm' }
       );

@@ -84,7 +84,7 @@
       </b-tab>
 
       <!-- Build Log Tab -->
-      <b-tab title="Build Log">
+      <b-tab title="Build Log" :title-link-attributes="{ 'data-cy': 'tab-build-log' }">
         <b-form inline class="mb-2">
           <label class="mr-2 mb-0">From</label>
           <b-form-input type="date" data-cy="date-from" v-model="dateFrom" class="mr-3" style="max-width:180px" />

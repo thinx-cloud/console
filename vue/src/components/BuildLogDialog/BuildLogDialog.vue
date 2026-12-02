@@ -14,6 +14,9 @@
     <!-- Keep the <pre> and its children on one line: whitespace inside <pre> would become log text. -->
     <pre v-else-if="text" ref="log" class="build-log-text" data-cy="full-build-log"><template v-if="result.count"><template v-for="(seg, n) in result.segments"><mark v-if="seg.match" :key="n" class="build-log-match" :class="{ 'build-log-match--current': seg.index === current }" :aria-current="seg.index === current ? 'true' : null" data-cy="build-log-match">{{ seg.text }}</mark><span v-else :key="n">{{ seg.text }}</span></template></template><template v-else>{{ text }}</template></pre>
     <p v-else class="mb-0" data-cy="build-log-empty">No log output is available for this build yet.</p>
+    <template #modal-footer="{ ok }">
+      <b-button variant="default" data-cy="build-log-close" @click="ok()">Close</b-button>
+    </template>
   </b-modal>
 </template>
 
