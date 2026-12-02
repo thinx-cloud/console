@@ -5,16 +5,16 @@ milestone_name: Vue 3.5 Migration
 current_phase: 01
 current_phase_name: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)
 status: executing
-stopped_at: Completed 01-09-PLAN.md
-last_updated: "2026-12-02T13:18:58.008Z"
+stopped_at: Completed 01-10-PLAN.md
+last_updated: "2026-12-02T13:31:53.264Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 8d0d4b2fc492961758dd4fe0feca3dca4973a489
+state_head: ef3ff1f63f8db48b8858c9f4a762a4b1d34fc7c9
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 13
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: `.planning/PROJECT.md` (updated 2026-11-23 after starting milestone v2.0)
 ## Current Position
 
 Phase: 01 (Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)) — EXECUTING
-Plan: 10 of 13
+Plan: 11 of 13
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -64,6 +64,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P07 | 35min | 3 tasks | 12 files |
 | Phase 01 P08 | ~2h | 3 tasks | 26 files |
 | Phase 01 P09 | 25min | 3 tasks | 8 files |
+| Phase 01 P10 | 40min | 3 tasks | 14 files |
 
 ## Milestones
 
@@ -96,6 +97,8 @@ Full log in PROJECT.md Key Decisions. Recent decisions affecting v2.0:
 - [Phase 01]: 01-08: cy.confirmOk/confirmCancel wait for the enclosing button to be enabled (BV disables msgBox buttons while transitioning; a click on the data-cy span inside a disabled button is silently swallowed)
 - [Phase 01]: 01-08: unit-test mocks normalise VNode confirm titles to text; never assert directly on a VNode (a failed equality prints its circular tree and OOMs)
 - [Phase 01]: 01-09: History panes are data-cy wrapper divs inside each b-tab; tabs use title-link-attributes
+- [Phase 01]: 01-10: warn gate ships enforcing (FAIL_ON_VUE_WARN unset enforces); suite total pinned at 104 tests / 0 failing / 10 skipped
+- [Phase 01]: 01-10: construct gate default next/src enforces, explicit --root is report-only unless --enforce
 
 ### Pending Todos
 
@@ -128,7 +131,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T13:18:57.931Z
-Stopped at: Completed 01-09-PLAN.md
+Last session: 2026-12-02T13:31:53.182Z
+Stopped at: Completed 01-10-PLAN.md
 Resume file: None
 Next action: Continue Phase 1 with 01-03 (SPIKE-03/04). 01-01 and 01-02 are done; CLEAN-01 (01-05) is cleared for the approve-core list only (9 files + 4 deps, extra orphans deferred). Do not push thinx-staging without the operator (push is the production deploy). CLEAN-03 stays open until the freeze guard plan lands.
