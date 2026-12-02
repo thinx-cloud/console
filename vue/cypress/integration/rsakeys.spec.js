@@ -44,9 +44,9 @@ describe('Deploy Keys feature', function() {
       cy.intercept({ method: 'GET', pathname: '/api/v2/rsakey' }, { fixture: 'api/rsakeys-after-delete.json' }).as('getRsakeysAfterDelete');
 
       cy.contains('[data-cy=deploy-key-row]', 'Firmware repo key').find('[data-cy=key-delete]').click();
-      // $bvModal.msgBoxConfirm: title Confirm Delete, buttons Keep key and Delete (danger).
-      cy.get('.modal-body').should('contain', 'Delete the deploy key "Firmware repo key"?');
-      cy.get('.modal-footer .btn-danger').click();
+      // Shared confirm dialog (utils/confirmDialog.js): title Confirm Delete, buttons Keep key and Delete.
+      cy.get('#confirm-dialog').should('contain', 'Delete the deploy key "Firmware repo key"?');
+      cy.confirmOk();
 
       cy.wait('@deleteRsakeys').its('request.body').should('deep.equal', { filenames: ['fixture-key-one'] });
       cy.wait('@getRsakeysAfterDelete');
@@ -57,9 +57,9 @@ describe('Deploy Keys feature', function() {
 
     it('Should send nothing when the delete is declined (KEY-05)', function() {
       cy.contains('[data-cy=deploy-key-row]', 'Firmware repo key').find('[data-cy=key-delete]').click();
-      cy.get('.modal-body').should('contain', 'Delete the deploy key "Firmware repo key"?');
-      cy.get('.modal-footer').contains('button', 'Keep key').click();
-      cy.get('.modal-body').should('not.exist');
+      cy.get('#confirm-dialog').should('contain', 'Delete the deploy key "Firmware repo key"?');
+      cy.confirmCancel();
+      cy.get('#confirm-dialog').should('not.exist');
 
       cy.get('@deleteRsakeys.all').should('have.length', 0);
       cy.get('[data-cy=deploy-key-row]').should('have.length', 2);

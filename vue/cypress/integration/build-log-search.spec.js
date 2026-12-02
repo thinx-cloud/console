@@ -19,7 +19,7 @@ describe('Build log search feature', function() {
     // the build log, the Header reads the profile once and the build log twice.
     cy.visitAppRoute('/app/history', { session: true });
     cy.wait(['@getAuditLog', '@getBuildLog', '@getBuildLog', '@getBuildLog', '@getProfile']);
-    cy.get('.nav-tabs').contains('.nav-link', 'Build Log').click();
+    cy.get('[data-cy=tab-build-log]').click();
     openLog();
   });
 
@@ -75,7 +75,7 @@ describe('Build log search feature', function() {
   it('Should forget the search when the dialog is opened again (BUILD-03)', function() {
     cy.get('[data-cy=build-log-search]').type('error');
     cy.get('[data-cy=build-log-search-count]').should('contain', '1 / 3');
-    cy.get('.modal-footer').contains('button', 'Close').click();
+    cy.get('[data-cy=build-log-close]').click();
     // A non-static b-modal leaves the DOM when hidden.
     cy.get('[data-cy=full-build-log]').should('not.exist');
     cy.get('.modal').should('not.exist');

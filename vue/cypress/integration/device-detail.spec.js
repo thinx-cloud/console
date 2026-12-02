@@ -53,21 +53,21 @@ describe('Device Detail feature', function() {
       cy.get('[data-cy=card-transformers] [data-cy=transformer-checkboxes] input[type=checkbox]')
         .should('have.length', 1).and('be.checked').and('have.value', 'utid-1');
       cy.get('[data-cy=card-transformers] [data-cy=transformer-checkboxes]')
-        .contains('.custom-control-label', 'passthrough').should('be.visible');
+        .contains('label', 'passthrough').should('be.visible');
       cy.get('[data-cy=card-transformers] [data-cy=manage-transformers]')
         .should('have.class', 'btn-warning').and('not.have.class', 'btn-link').and('contain', 'Manage Transformers');
       // Separate chains: have.attr and have.css assertions change the subject.
       cy.get('[data-cy=card-transformers] [data-cy=manage-transformers]')
         .should('have.attr', 'href').and('include', '/app/transformers');
       // Operator 2026-10-12: an orange background, not a transparent link.
-      // $orange: #E49400 (src/styles/_variables.scss:47) → .btn-warning
+      // $orange: #E49400 (src/styles/_variables.scss:47) → the warning button variant
       cy.get('[data-cy=card-transformers] [data-cy=manage-transformers]')
         .should('have.css', 'background-color', 'rgb(228, 148, 0)');
     });
 
     it('Should save the transformer assignment from the checkboxes (G-37-5)', function() {
       cy.get('[data-cy=transformer-checkboxes] input[type=checkbox]').should('be.checked');
-      cy.get('[data-cy=transformer-checkboxes]').contains('.custom-control-label', 'passthrough').click();
+      cy.get('[data-cy=transformer-checkboxes] input[value=utid-1]').uncheck({ force: true });
       cy.get('[data-cy=transformer-checkboxes] input[type=checkbox]').should('not.be.checked');
       cy.get('[data-cy=transformers-dirty]').should('contain', 'Unsaved changes');
       cy.get('[data-cy=transformers-save]').should('be.enabled').click();
@@ -155,8 +155,8 @@ describe('Device Detail feature', function() {
     it('Should save Auto Update from the switch', function() {
       // bootstrap-vue puts data-cy on the checkbox input itself.
       cy.get('input[data-cy=auto-update-switch]').should('not.be.checked');
-      // The switch's own label, not the form group's (both are for=device-auto-update).
-      cy.get('input[data-cy=auto-update-switch]').next('.custom-control-label').click();
+      // The switch input is visually hidden by the switch styling, so it is checked with force.
+      cy.get('input[data-cy=auto-update-switch]').check({ force: true });
       cy.wait('@updateDevice').its('request.body')
         .should('deep.equal', { changes: { udid: 'udid-z', auto_update: true } });
       cy.get('[data-cy=device-detail-content] .alert-success').should('contain', 'Auto Update enabled.');

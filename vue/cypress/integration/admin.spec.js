@@ -19,8 +19,8 @@ describe('Admin Features feature', function() {
   });
 
   it('Should render the admin user-list page with pagination controls (ADMIN-01)', function() {
-    cy.get('.table.table-striped').should('be.visible');
-    cy.get('.table tbody tr').its('length').should('be.greaterThan', 0);
+    cy.get('[data-cy=users-table]').should('be.visible');
+    cy.get('[data-cy=users-table] tbody tr').its('length').should('be.greaterThan', 0);
     cy.contains('Page 1 /');
     cy.contains('button', 'Prev');
     cy.contains('button', 'Next');
@@ -37,9 +37,9 @@ describe('Admin Features feature', function() {
   });
 
   it('Should hide the Impersonate action on admin rows (ADMIN-03 negative)', function() {
-    cy.contains('.table tbody tr', 'Yes').within(() => {
-      cy.contains('button', 'Revoke').should('exist');
-      cy.contains('button', 'Impersonate').should('not.exist');
+    cy.contains('[data-cy=user-row]', 'Yes').within(() => {
+      cy.get('[data-cy=session-revoke]').should('exist');
+      cy.get('[data-cy=impersonate]').should('not.exist');
     });
   });
 

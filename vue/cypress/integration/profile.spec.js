@@ -24,7 +24,7 @@ describe('Profile feature', function() {
 
     it('Should load the profile page without JS errors (PROF-01)', function() {
       cy.get('.page-title').should('contain', 'My Profile');
-      cy.get('.nav-tabs .nav-link').should('contain', 'Profile');
+      cy.get('[data-cy=tab-profile]').should('contain', 'Profile');
       cy.get('@consoleError').should('not.have.been.called');
     });
 
@@ -54,7 +54,7 @@ describe('Profile feature', function() {
     });
 
     it('Should display avatar upload picker and preview (PROF-02)', function() {
-      cy.get('.nav-tabs').contains('.nav-link', 'Avatar').click();
+      cy.get('[data-cy=tab-avatar]').click();
       cy.get('[data-cy=avatar-file]').should('exist');
       cy.get('[data-cy=avatar-preview]').should('be.visible');
 
@@ -79,8 +79,8 @@ describe('Profile feature', function() {
     });
 
     it('Should save notification preferences without overwriting profile info (PROF-03)', function() {
-      cy.get('.nav-tabs').contains('.nav-link', 'Notifications').click();
-      cy.contains('.custom-control-label', 'All notifications').click();
+      cy.get('[data-cy=tab-notifications]').click();
+      cy.get('input[data-cy=notif-all]').check({ force: true });
       cy.get('[data-cy=save-notifications]').click();
 
       cy.wait('@postProfile').its('request.body.info').should((info) => {
@@ -94,25 +94,26 @@ describe('Profile feature', function() {
     });
 
     it('Should require confirmation before deleting account and redirect to /login (PROF-05)', function() {
-      cy.get('.nav-tabs').contains('.nav-link', 'Account').click();
+      cy.get('[data-cy=tab-account]').click();
 
       // Cancel must not navigate and must not fire the request. The hash
       // check alone wouldn't catch a fire-and-forget DELETE that never
       // navigates, so also assert directly on the aliased request count.
       cy.get('[data-cy=delete-account]').click();
-      cy.get('.modal-footer .btn-secondary').click();
+      cy.confirmCancel();
       cy.hash().should('eq', '#/app/profile');
       cy.get('@deleteAccount.all').should('have.length', 0);
 
       cy.get('[data-cy=delete-account]').click();
-      cy.get('.modal-footer .btn-danger').click();
+      cy.confirmOk();
       cy.wait('@deleteAccount');
       cy.hash().should('eq', '#/login');
     });
 
     it('Should be reachable via header My Profile dropdown link (PROF-06)', function() {
       cy.visitApp('/#/app/dashboard', { session: true });
-      cy.get('[data-cy=settings-dropdown] .dropdown-toggle').click();
+      // toggle-class on Header.vue's b-nav-item-dropdown: BV2 has no toggle-attrs (D7).
+      cy.get('[data-cy=settings-dropdown] .settings-dropdown-toggle').click();
       // Select by data-cy so a label change cannot break the spec (35 WR-07).
       cy.get('[data-cy=settings-dropdown] [data-cy=header-profile]').should('contain', 'My Profile').click();
       cy.hash().should('eq', '#/app/profile');
@@ -124,9 +125,9 @@ describe('Profile feature', function() {
     cy.stubThinxApi();
     cy.visitApp('/#/app/profile', { session: true });
     cy.wait('@getProfile');
-    // b-tab renders its title into .nav-tabs, never onto the pane, so this is a
-    // text assertion rather than a data-cy one.
-    cy.get('.nav-tabs .nav-link').should('not.contain', 'Admin');
+    // The Admin tab link is removed from the DOM for non-admins.
+    cy.get('[data-cy=tab-profile]').should('exist');
+    cy.get('[data-cy=tab-admin]').should('not.exist');
 
     cy.stubThinxApi({ profile: 'api/profile-admin.json' });
     cy.visitApp('/#/app/profile', { session: true });
@@ -137,7 +138,7 @@ describe('Profile feature', function() {
     // navigation to an actually-different URL would otherwise provide.
     cy.reload();
     cy.wait('@getProfile');
-    cy.get('.nav-tabs .nav-link').should('contain', 'Admin');
+    cy.get('[data-cy=tab-admin]').should('contain', 'Admin');
   });
 
 });
