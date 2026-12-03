@@ -114,6 +114,9 @@ v1.x scope candidates seeded during v1.999 — see `.planning/v1.x-backlog.md` f
 | Phase 11 G8 fix lives in parent monorepo, not submodule | G8 root cause is backend Bearer-null guard — wrong layer to fix in Vue | ✓ Good — parent's AUTH-API-01 closed end-to-end; class-fix benefits ALL routes, not just `/password/reset` |
 | DASH-04 deferred on G10 (worker broken since 2023) vs trying to fix worker for GA | Worker fix is out-of-repo + unknown scope; widget render itself Verified; only zip download walk blocked | ✓ Good — v1.0 GA shipped without artificial blockers; G10 carries into v1.x as `OPS-builder-broken` |
 | Migrate to Vue 3.5 on Vite via parallel rebuild + strangler cutover (v2.0) | Vue 2.6 is EOL; the Vue-2-only dependency wall (BootstrapVue has no Vue 3 build) blocks all modernization. Approach C keeps production shippable. | — Pending — see design doc 2026-11-20 |
+| Freeze Vue 2 to security-only via `Vue2-Freeze:` trailer + annotated `vue2-frozen` tag, enforced by a zero-dep guard (`check-vue2-freeze.cjs`, pre-push `--strict` + `test:unit` chain) (v2.0 Phase 01) | During the parallel rebuild, Vue 2 must stay shippable but not drift; a tag-anchored drift boundary + per-commit trailer makes any non-security change to `vue/` fail the gate | ✓ Good — Phase 01; `vue2-frozen` boundary = production commit `e934084`; drift empty. One operator-authorized re-tag recorded (SECURITY.md AR-DEV-01) |
+| ESM-only; reject `@vitejs/plugin-legacy` (v2.0 Phase 01, SPIKE-04) | plugin-legacy injects 4 inline scripts that would force a CSP `'unsafe-inline'` relaxation | ✓ Good — recorded in 01-SPIKES.md; no CSP elevation |
+| Verify production deploys by served-bundle symbol proof, not image digest (v2.0 Phase 01, SPIKE/CLEAN-01) | A changed digest can certify a stale image; symbol presence/absence in the served bundle proves the actual code shipped | ✓ Good — `check-bundle-symbols.cjs --url`; dead libs absent, amCharts device map present on `console.thinx.cloud` |
 
 ## Operational facts (worth knowing for v1.x)
 
@@ -142,4 +145,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-23 after starting milestone v2.0 (Vue 3.5 migration)*
+*Last updated: 2026-12-03 after Phase 01 (v2.0 Vue 3.5 migration) — spikes, parity oracle, dead-code cleanup, Vue 2 freeze*
