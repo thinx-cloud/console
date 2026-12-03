@@ -28,7 +28,7 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
 
 </details>
 
-- [ ] **Phase 1: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)** - Resolve the riskiest unknowns, delete dead code, harden Cypress/selectors on Vue 2
+- [x] **Phase 1: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)** - Resolve the riskiest unknowns, delete dead code, harden Cypress/selectors on Vue 2 ✓ 2026-12-03
 - [ ] **Phase 2: Toolchain & Dark Delivery Skeleton** - Vue 3 app builds at pinned versions and rides dark in the production image behind a canary cookie
 - [ ] **Phase 3: Shell, Auth & UI Primitive Layer** - Login/OAuth/reset, session core, app shell, BS5 theme, modal/toast/alert layer, Rollbar plugin
 - [ ] **Phase 4: Pinia Stores & Ported Logic Tests** - Remaining Vuex modules converted mechanically; logic specs ported to Vitest
