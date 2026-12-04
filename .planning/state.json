@@ -1,0 +1,53 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v2.0 — Vue 3.5 Migration",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Spikes, Parity Oracle & Dead-Code Cleanup",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Toolchain & Dark Delivery Skeleton",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Shell, Auth & UI Primitive Layer",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Pinia Stores & Ported Logic Tests",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Fleet Management Views",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "History, Account, Transformers & Dashboard Views",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Parity Sweep & Hardening",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Cutover & Retirement",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 2)",
+    "reason": "Phase 2 of 8 — needs a plan"
+  },
+  "updated_at": "2026-12-03T10:58:04.208Z"
+}
