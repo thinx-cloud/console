@@ -111,7 +111,22 @@ Plans:
   3. The dist contract test passes: `import.meta.env.PROD` is true despite the Dockerfile's `ENV NODE_ENV=development`, no `process.env` survives in the dist, `src/env.js` is the sole `import.meta.env` reader, and no webpack-isms (`require`, `require.context`, extensionless `.vue` imports) exist in `vue/next/src`, with a gate that stops them returning. The adapted static CSP check passes on both dists.
   4. One image carries both dists from named Dockerfile stages (Vue 2 at `/usr/share/nginx/html`, Vue 3 at the `html-next` sibling root), `NODE_ENV=production` appears only on the Vue 3 build command, `.dockerignore` uses `**/node_modules`, and flipping which dist is served needs no image rebuild.
   5. On the real URL, a request with no cookie still gets Vue 2 unchanged, and a request carrying the canary cookie gets the Vue 3 dist with the same build hash. `nginx -t` also passes against the legacy `thinx_console` image (no `html-next` present), and `check-console-headers.js` stays green.
-**Plans**: TBD
+**Plans:** 4 plans
+
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md — Tracer: `vue/next/` scaffold builds and renders the build hash end-to-end via `src/env.js` (TOOL-01/02/03/04; D-01/D-09; yarn.lock legitimacy checkpoint)
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 02-02-PLAN.md — Gate suite: source/dist contract, pins, resolved-config, amCharts predicate, adapted CSP (TOOL-04/06)
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 02-03-PLAN.md — Dual-dist multi-stage Dockerfile + cookie `map` 4-file lockstep + standalone dark-delivery proof (TOOL-05/07; D-05/D-06/D-07/D-08)
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 02-04-PLAN.md — CircleCI `test_vue_next` (console + parent) + operator-gated staging ship with Vue-2-unchanged proof (TOOL-01/05/07; D-02/D-03/D-04)
+
+**Scope note (D-08 vs this entry):** criterion 5's "on the real URL" and the gluster-edit note below are satisfied in Phase 2 **on the built image / standalone** per CONTEXT D-07/D-08; the LIVE gluster `map` write and the live-URL proof move to Phase 8. This CONTEXT decision is authoritative for planning; the ROADMAP wording is intentionally left unedited (an operator/handler change).
 
 **Notes:**
 - Gluster edit #1 (the `map` plus root variable) happens here, not later: production reads the gluster bind-mount, not the in-image conf. Follow the D-15 procedure (commit the live file as a rollback point, `nginx -t`, in-place write, `docker service update --force --no-resolve-image`, `console-live-headers.sh`). The 4-file lockstep applies to this map edit too, not only to CSP edits. Name who edits the file and test the map with a cookie-bearing request against the legacy image.
