@@ -11,6 +11,7 @@ src/cypress/videos
 src/cypress/.env.test
 yarn.lock
 !vue/yarn.lock
+!vue/next/yarn.lock
 .dccache
 settings.json
 # Nightshift plan artifacts (keep out of version control)

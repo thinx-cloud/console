@@ -1,0 +1,17 @@
+// The ONLY module allowed to read import.meta.env.
+//
+// Named properties are read one at a time, never the bare import.meta.env object:
+// a bare reference defeats constant folding and inlines every VUE_APP_* value
+// (including the Rollbar token) into the public bundle.
+//
+// Raw values only. Do not export a derived "is development" flag here: Phase 3
+// replaces the hostname selection with an explicit variable, not import.meta.env.DEV.
+
+// Folds to a compile-time constant, so exactly one marker string survives in the
+// dist and the dist contract can prove the build ran in production mode even
+// though the Dockerfile keeps ENV NODE_ENV=development.
+export const MODE_MARKER = import.meta.env.PROD ? 'thx-mode:prod' : 'thx-mode:dev';
+
+export const buildHash = String(import.meta.env.VUE_APP_BUILD_HASH || '');
+export const buildYear = String(import.meta.env.VUE_APP_BUILD_YEAR || '');
+export const environment = String(import.meta.env.VUE_APP_ENVIRONMENT || '');
