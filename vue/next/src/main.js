@@ -1,6 +1,8 @@
 import { createApp, markRaw } from 'vue';
 import { createBootstrap } from 'bootstrap-vue-next';
 import App from './App.vue';
+// The single full-CSS entry. Components import the light styles/app.scss partial, never this file.
+import './styles/theme.scss';
 import router from './router.js';
 import { pinia } from './pinia.js';
 import rollbarPlugin from './plugins/rollbar.js';

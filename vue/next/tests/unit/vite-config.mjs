@@ -56,4 +56,17 @@ assert.ok(/BootstrapVueNextResolver\(\)/.test(viteSource), 'vite.config.js must 
 assert.ok(/dts:\s*false/.test(viteSource), 'Components must set dts: false (no generated components.d.ts)');
 assert.ok(/dirs:\s*\[\s*\]/.test(viteSource), 'Components must set dirs: [] (no auto-scan of src/components)');
 
+// Phase 3 (UI-04): Bootstrap 5.3.8's SCSS triggers exactly five Sass deprecation categories and Vite
+// would print them on every build. The silence list is exactly those five (DEFER-04 owns migrating off
+// them): a narrower list is noisy, a wider one would hide real warnings. theme-compile.mjs asserts the
+// theme compiles with zero warnings beyond the same five.
+const SILENCE = ['import', 'global-builtin', 'color-functions', 'if-function', 'slash-div'];
+const scssOptions = cfg.css && cfg.css.preprocessorOptions && cfg.css.preprocessorOptions.scss;
+assert.ok(scssOptions, 'css.preprocessorOptions.scss must be configured');
+assert.deepStrictEqual(
+  [...(scssOptions.silenceDeprecations || [])].sort(),
+  [...SILENCE].sort(),
+  `scss.silenceDeprecations must be exactly the five Bootstrap 5.3 categories, got ${JSON.stringify(scssOptions.silenceDeprecations)}`,
+);
+
 console.log(`vite-config OK: envPrefix=${JSON.stringify(prefixes)} proxy=${Object.keys(cfg.server.proxy).join(',')}`);

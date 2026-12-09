@@ -32,6 +32,17 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Bootstrap 5.3.8's own SCSS (and the theme, still on @import / global map-get / lighten() / red() /
+  // slash division) triggers exactly these five Sass deprecation categories; Vite would print them on
+  // every build. Migrating off them is DEFER-04. Anything OUTSIDE this list stays loud, and
+  // tests/unit/theme-compile.mjs asserts the theme compiles with zero other warnings.
+  css: {
+    preprocessorOptions: {
+      scss: {
+        silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'if-function', 'slash-div'],
+      },
+    },
+  },
   build: {
     assetsInlineLimit: 0,
     sourcemap: false,

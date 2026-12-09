@@ -10,7 +10,7 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test:unit": "node tests/unit/build-env.cjs && node tests/contract/check-source-contract.cjs --selftest && node tests/unit/pins.cjs && node tests/unit/vite-config.mjs && node tests/unit/hostnames.mjs && node tests/unit/jwt.mjs && node tests/unit/boot-contract.mjs && node tests/unit/stores.mjs && node tests/unit/rollbar-config.mjs && node tests/unit/ignore-amcharts.cjs && node tests/unit/dockerfile.cjs && node tests/security/csp.cjs --selftest && node tests/security/csp.cjs && node tests/contract/drift-guard.cjs --selftest && node tests/contract/drift-guard.cjs",
+    "test:unit": "node tests/unit/build-env.cjs && node tests/contract/check-source-contract.cjs --selftest && node tests/unit/pins.cjs && node tests/unit/vite-config.mjs && node tests/unit/theme-compile.mjs && node tests/unit/hostnames.mjs && node tests/unit/jwt.mjs && node tests/unit/boot-contract.mjs && node tests/unit/stores.mjs && node tests/unit/rollbar-config.mjs && node tests/unit/ignore-amcharts.cjs && node tests/unit/dockerfile.cjs && node tests/security/csp.cjs --selftest && node tests/security/csp.cjs && node tests/contract/drift-guard.cjs --selftest && node tests/contract/drift-guard.cjs",
     "test:dockerfile": "node tests/unit/dockerfile.cjs",
     "test:dist": "node tests/contract/dist-contract.cjs",
     "test:src": "node tests/contract/check-source-contract.cjs",
