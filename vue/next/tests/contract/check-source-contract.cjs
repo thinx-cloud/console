@@ -19,6 +19,12 @@
  *   sass-tilde-import           ~-prefixed Sass/CSS import (@import '~x', url(~x))
  *   extensionless-vue-import    ./, ../ or @/ specifier with no file at the path but a
  *                               <path>.vue next to it (Vite resolve.extensions excludes .vue)
+ *   page-primitive-import       (D3-11) outside src/ui/: an import of useModal / useToast / BModal /
+ *                               BToast (and their controller / orchestrator siblings) from
+ *                               bootstrap-vue-next, or a <b-modal> / <b-toast> tag. Pages go through
+ *                               the src/ui wrappers (confirm, confirmLeave, notify, copied, showModal,
+ *                               hideModal, AppModal); the composables throw outside setup() and the
+ *                               tags lose the lazy / dismissed defaults the wrapper absorbs.
  *
  * Usage:
  *   node tests/contract/check-source-contract.cjs              scan ../../src
@@ -48,7 +54,16 @@ const RULES = [
   'webpack-global',
   'sass-tilde-import',
   'extensionless-vue-import',
+  'page-primitive-import',
 ];
+
+// D3-11: the per-call bootstrap-vue-next primitives that only src/ui may touch.
+const BANNED_PRIMITIVES = new Set([
+  'useModal', 'useToast', 'useModalController', 'useToastController',
+  'BModal', 'BToast', 'BModalOrchestrator', 'BToastOrchestrator', 'BOrchestrator',
+]);
+const BVN_IMPORT_RE = /import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(bootstrap-vue-next(?:\/[^'"]*)?)\2|import\s+[\w$]+\s+from\s*(['"])(bootstrap-vue-next\/[^'"]*)\4/g;
+const PRIMITIVE_TAG_RE = /<(?:b-modal|BModal|b-toast|BToast)(?=[\s/>])/;
 
 // Applied line by line to comment-stripped text.
 const LINE_RULES = [
@@ -106,11 +121,30 @@ function resolveSpecifier(specifier, fileDir, root) {
 function scanText(text, rel, abs, root) {
   const hits = [];
   const add = (id, index) => hits.push({ id, file: rel, line: index + 1 });
-  const isEnvJs = rel.split(path.sep).join('/') === 'env.js';
+  const relPosix = rel.split(path.sep).join('/');
+  const isEnvJs = relPosix === 'env.js';
+  const isUi = relPosix.startsWith('ui/');
   const rawLines = text.split('\n');
   const lines = stripComments(text).split('\n');
 
+  if (!isUi) {
+    const code = stripComments(text);
+    let imp;
+    BVN_IMPORT_RE.lastIndex = 0;
+    while ((imp = BVN_IMPORT_RE.exec(code)) !== null) {
+      const names = imp[1] !== undefined
+        ? imp[1].split(',').map((n) => n.trim().split(/\s+as\s+/)[0].trim()).filter(Boolean)
+        : [path.basename(imp[5])];
+      // a subpath import (bootstrap-vue-next/components/BModal) names the primitive in the path
+      const subpath = (imp[3] || imp[5] || '').split('/').pop();
+      if (names.concat(subpath).some((n) => BANNED_PRIMITIVES.has(n))) {
+        add('page-primitive-import', code.slice(0, imp.index).split('\n').length - 1);
+      }
+    }
+  }
+
   lines.forEach((line, index) => {
+    if (!isUi && PRIMITIVE_TAG_RE.test(line)) add('page-primitive-import', index);
     if (!isEnvJs && IMPORT_META_ENV_RE.test(line)) add('env-reader-outside-env-js', index);
     LINE_RULES.forEach(({ id, re }) => {
       if (re.test(line)) add(id, index);
@@ -238,6 +272,12 @@ const CASES = [
     good: "import Page from './Page.vue';\nexport default Page;\n",
     extra: { 'Page.vue': '<template><div /></template>\n' },
   },
+  {
+    rule: 'page-primitive-import',
+    file: 'pages/Devices.vue',
+    bad: "<script>\nimport { useModal } from 'bootstrap-vue-next';\nexport default {};\n</script>\n",
+    good: "<script>\nimport { showModal } from '../ui/modal.js';\nexport default { methods: { showModal } };\n</script>\n",
+  },
 ];
 
 const CLEAN_FILES = {
@@ -299,6 +339,29 @@ function selftest() {
       r = exec(['--root', dir], tmp);
       check(`${c.rule} goes green when the violation is removed`, r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
     });
+
+    // D3-11 page-primitive-import: every spelling of the bypass is red, the wrappers and ui/ are green.
+    const primitive = (name, files, expectedHits) => {
+      const dir = path.join(tmp, `primitive-${name}`);
+      writeTree(dir, files);
+      const out = exec(['--root', dir], tmp);
+      const count = out.lines.find((l) => l.startsWith('page-primitive-import=')) || '';
+      check(`page-primitive-import ${name}`, count === `page-primitive-import=${expectedHits}` && out.code === (expectedHits ? 1 : 0),
+        `code=${out.code} ${out.lines.join('|')}`);
+    };
+    primitive('multi-line import', { 'pages/A.vue': "<script>\nimport {\n  BButton,\n  useToast as ut,\n} from 'bootstrap-vue-next';\n</script>\n" }, 1);
+    primitive('subpath component import', { 'pages/A.js': "import BModal from 'bootstrap-vue-next/components/BModal';\n" }, 1);
+    primitive('named subpath import', { 'pages/A.js': "import { BToast } from 'bootstrap-vue-next/components';\n" }, 1);
+    primitive('declarative tag', { 'pages/A.vue': '<template><b-modal id="x">y</b-modal></template>\n' }, 1);
+    primitive('PascalCase tag', { 'pages/A.vue': '<template><BToast>y</BToast></template>\n' }, 1);
+    primitive('shell component outside pages', { 'App.vue': "<script>\nimport { useModal } from 'bootstrap-vue-next';\n</script>\n" }, 1);
+    primitive('allowed library components', { 'pages/A.vue': "<script>\nimport { BButton, BDropdown, BFormInput } from 'bootstrap-vue-next';\n</script>\n<template><b-button>ok</b-button><app-modal id=\"m\" /></template>\n" }, 0);
+    primitive('wrappers from src/ui', { 'pages/A.js': "import { confirm, confirmLeave } from '../ui/confirm.js';\nimport { notify, copied } from '../ui/notify.js';\nimport { showModal, hideModal } from '../ui/modal.js';\n" }, 0);
+    primitive('src/ui itself is exempt', {
+      'ui/install.js': "import { useModal, useToast } from 'bootstrap-vue-next';\n",
+      'ui/AppModal.vue': '<template><BModal /></template>\n',
+    }, 0);
+    primitive('commented-out import', { 'pages/A.js': "// import { useModal } from 'bootstrap-vue-next';\n" }, 0);
 
     // import.meta.env named property in a non-env file is red; the same text in env.js is green.
     const envOnly = path.join(tmp, 'env-only');
