@@ -43,8 +43,8 @@ decisions:
 metrics:
   tasks: 3
   commits: 2
-plan_head_before: 56818fc712462badd92357e60441748e63fce592
-plan_head_after: b7e3b1a431f3fd6bfc6519e2ab27b068ae087adc
+plan_head_before: 33a45a6b2a424708bb0bca4342f620b6d2eddbe5
+plan_head_after: 0442cd1f12f2ca654d20a884effced328abf9e63
 commits: 2
 actuals:
   tasks: 3
@@ -67,8 +67,8 @@ Hand-written `vue/next/` Vue 3 + Vite 8 scaffold that installs from exact D-01 p
 
 | Task | What | Commit |
 |---|---|---|
-| 1 | Scaffold vue/next Vite 8 tracer; production build renders hash/env/year through `src/env.js`; dist contract test | `a4a6005` |
-| 2 | Unit-test `build-env.cjs` with a parity oracle against the frozen `vue/vue.config.js` (18/18 cases) | `b7e3b1a` |
+| 1 | Scaffold vue/next Vite 8 tracer; production build renders hash/env/year through `src/env.js`; dist contract test | `51da236` |
+| 2 | Unit-test `build-env.cjs` with a parity oracle against the frozen `vue/vue.config.js` (18/18 cases) | `0442cd1` |
 | 3 | Consolidated `yarn.lock` pin + legitimacy checkpoint (T-02-SC); gate only | no code commit |
 
 ## Requirements satisfied
@@ -121,5 +121,5 @@ None. The threat register was covered: T-02-01 (`envPrefix: ['VUE_APP_']`, named
 ## Self-Check: PASSED
 
 - Files tracked in git under `vue/next/` (14): `build-env.cjs`, `index.html`, `package.json`, `public/favicon.ico`, `src/{App.vue,env.js,main.js,router.js,stores/build.js}`, `tests/contract/dist-contract.cjs`, `tests/unit/build-env.cjs`, `vite-plugins/ignore-amcharts-export-deps.js`, `vite.config.js`, `yarn.lock`.
-- Commits `a4a6005` and `b7e3b1a` are present (`git log --oneline 56818fc..HEAD`); `git rev-list --count` from `plan_head_before` = 2.
+- Commits `51da236` and `0442cd1` are present (`git log --oneline 33a45a6..HEAD`); `git rev-list --count` from `plan_head_before` = 2.
 - Re-run at close-out: `node tests/unit/build-env.cjs` 18/18 pass; `dist-contract` OK on the existing production dist and exits 1 under `NODE_ENV=development`; `src/env.js` grep gate clean; no webpack-isms.

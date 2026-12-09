@@ -35,8 +35,8 @@ key-decisions:
 requirements-completed: [TOOL-04, TOOL-06]
 status: complete
 commits: 3
-plan_head_before: c9a3a05bccf2b5ae83d65d3c0e09a1d1d67af502
-plan_head_after: 9cd7072f0ce6f3b3d22087a9dc61605f494767e2
+plan_head_before: f08e583bcc6dce133cc720a2a34e1388eabeaf2a
+plan_head_after: 5fc0c15f8f451a1d2578b036cc298e37e3649189
 actuals:
   tokens: 24000
   tasks: 3
@@ -61,9 +61,9 @@ completed: 2026-12-09
 
 | Task | Commit | What |
 | ---- | ------ | ---- |
-| 1 | `84c57b7` | feat(02-02): source-contract gate with seeded self-test; test:src, test:contract |
-| 2 | `f7735f5` | test(02-02): pins.cjs and vite-config.mjs; extend test:unit |
-| 3 | `9cd7072` | test(02-02): ignore-amcharts.cjs and adapted csp.cjs; test:csp, test:csp:dist |
+| 1 | `26e3444` | feat(02-02): source-contract gate with seeded self-test; test:src, test:contract |
+| 2 | `6438ae7` | test(02-02): pins.cjs and vite-config.mjs; extend test:unit |
+| 3 | `5fc0c15` | test(02-02): ignore-amcharts.cjs and adapted csp.cjs; test:csp, test:csp:dist |
 
 ## Requirements
 
@@ -91,11 +91,11 @@ Plan-level verification: `yarn test:unit` and `yarn test:contract` pass after `N
 - **Issue:** The plan lists eight rules, but the must_have names "bare `import.meta.env`", and a single-reader rule that skips `src/env.js` would let a bare `import.meta.env` (which inlines every `VUE_APP_*` value, including the Rollbar token) pass inside the one file it exempts.
 - **Fix:** Added the rule; it fires everywhere including `env.js`, and `env.js` as written (named properties only) passes.
 - **Files modified:** `vue/next/tests/contract/check-source-contract.cjs`
-- **Commit:** `84c57b7`
+- **Commit:** `26e3444`
 
 **2. [Rule 2] `--selftest` for `csp.cjs`**
 - The plan asked only for adapted assertions; a gate that has never been seen to fail is the thing this plan exists to avoid, so a 9-case seeded selftest was added and chained into `test:unit`.
-- **Commit:** `9cd7072`
+- **Commit:** `5fc0c15`
 
 None otherwise: the plan was executed as written.
 
@@ -117,4 +117,4 @@ None. No new network endpoints, auth paths or trust-boundary schema changes; T-0
 ## Self-Check: PASSED
 
 - Created files exist: check-source-contract.cjs, pins.cjs, vite-config.mjs, ignore-amcharts.cjs, csp.cjs (all FOUND).
-- Commits `84c57b7`, `f7735f5`, `9cd7072` are ancestors of HEAD (FOUND).
+- Commits `26e3444`, `6438ae7`, `5fc0c15` are ancestors of HEAD (FOUND).
