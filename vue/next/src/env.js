@@ -15,3 +15,11 @@ export const MODE_MARKER = import.meta.env.PROD ? 'thx-mode:prod' : 'thx-mode:de
 export const buildHash = String(import.meta.env.VUE_APP_BUILD_HASH || '');
 export const buildYear = String(import.meta.env.VUE_APP_BUILD_YEAR || '');
 export const environment = String(import.meta.env.VUE_APP_ENVIRONMENT || '');
+
+// Hostname and token reads (Phase 3, AUTH-01/AUTH-03). Named properties only, one per line.
+// The Rollbar token is inlined as a literal by design; the dist contract forbids the env
+// object surviving in the dist, not literals.
+export const apiHostname = String(import.meta.env.VUE_APP_API_HOSTNAME || '');
+export const consoleHostname = String(import.meta.env.VUE_APP_CONSOLE_HOSTNAME || '');
+export const landingHostname = String(import.meta.env.VUE_APP_LANDING_HOSTNAME || '');
+export const rollbarAccessToken = String(import.meta.env.VUE_APP_ROLLBAR_ACCESS_TOKEN || '');
