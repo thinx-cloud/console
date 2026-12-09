@@ -29,7 +29,7 @@ All 11 v1.999 phases are complete and archived. Per-phase detail lives in [`mile
 </details>
 
 - [x] **Phase 1: Spikes, Parity Oracle & Dead-Code Cleanup (on Vue 2)** - Resolve the riskiest unknowns, delete dead code, harden Cypress/selectors on Vue 2 ✓ 2026-12-03
-- [ ] **Phase 2: Toolchain & Dark Delivery Skeleton** - Vue 3 app builds at pinned versions and rides dark in the production image behind a canary cookie
+- [x] **Phase 2: Toolchain & Dark Delivery Skeleton** - Vue 3 app builds at pinned versions and rides dark in the production image behind a canary cookie (completed 2026-12-09)
 - [ ] **Phase 3: Shell, Auth & UI Primitive Layer** - Login/OAuth/reset, session core, app shell, BS5 theme, modal/toast/alert layer, Rollbar plugin
 - [ ] **Phase 4: Pinia Stores & Ported Logic Tests** - Remaining Vuex modules converted mechanically; logic specs ported to Vitest
 - [ ] **Phase 5: Fleet Management Views** - CRUD pages, Devices list, Device Detail, Build-Log dialog at parity
@@ -111,7 +111,7 @@ Plans:
   3. The dist contract test passes: `import.meta.env.PROD` is true despite the Dockerfile's `ENV NODE_ENV=development`, no `process.env` survives in the dist, `src/env.js` is the sole `import.meta.env` reader, and no webpack-isms (`require`, `require.context`, extensionless `.vue` imports) exist in `vue/next/src`, with a gate that stops them returning. The adapted static CSP check passes on both dists.
   4. One image carries both dists from named Dockerfile stages (Vue 2 at `/usr/share/nginx/html`, Vue 3 at the `html-next` sibling root), `NODE_ENV=production` appears only on the Vue 3 build command, `.dockerignore` uses `**/node_modules`, and flipping which dist is served needs no image rebuild.
   5. On the real URL, a request with no cookie still gets Vue 2 unchanged, and a request carrying the canary cookie gets the Vue 3 dist with the same build hash. `nginx -t` also passes against the legacy `thinx_console` image (no `html-next` present), and `check-console-headers.js` stays green.
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -124,7 +124,7 @@ Plans:
 - [x] 02-03-PLAN.md — Dual-dist multi-stage Dockerfile + cookie `map` 4-file lockstep + standalone dark-delivery proof (TOOL-05/07; D-05/D-06/D-07/D-08)
 
 **Wave 4** *(blocked on Wave 3)*
-- [ ] 02-04-PLAN.md — CircleCI `test_vue_next` (console + parent) + operator-gated staging ship with Vue-2-unchanged proof (TOOL-01/05/07; D-02/D-03/D-04)
+- [x] 02-04-PLAN.md — CircleCI `test_vue_next` (console + parent) + operator-gated staging ship with Vue-2-unchanged proof (TOOL-01/05/07; D-02/D-03/D-04)
 
 **Scope note (D-08 vs this entry):** criterion 5's "on the real URL" and the gluster-edit note below are satisfied in Phase 2 **on the built image / standalone** per CONTEXT D-07/D-08; the LIVE gluster `map` write and the live-URL proof move to Phase 8. This CONTEXT decision is authoritative for planning; the ROADMAP wording is intentionally left unedited (an operator/handler change).
 
@@ -250,7 +250,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 13/13 | Complete    | 2026-12-03 |
-| 2. Toolchain & Dark Delivery Skeleton | v2.0 | 3/4 | In Progress | - |
+| 2. Toolchain & Dark Delivery Skeleton | v2.0 | 4/4 | Complete    | 2026-12-09 |
 | 3. Shell, Auth & UI Primitive Layer | v2.0 | 0/TBD | Not started | - |
 | 4. Pinia Stores & Ported Logic Tests | v2.0 | 0/TBD | Not started | - |
 | 5. Fleet Management Views | v2.0 | 0/TBD | Not started | - |

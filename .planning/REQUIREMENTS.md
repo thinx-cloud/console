@@ -25,13 +25,13 @@
 
 ### Toolchain & delivery skeleton (TOOL)
 
-- [ ] **TOOL-01**: A `vue/next/` Vue 3 app scaffold exists with its own `package.json` and tracked `yarn.lock`, pinning the researched stack at exact versions.
-- [ ] **TOOL-02**: `vite.config.js` sets `envPrefix` including `VUE_APP_`, hash-router-compatible output, `server.proxy`, `assetsInlineLimit: 0`, and no `@vitejs/plugin-legacy`.
-- [ ] **TOOL-03**: A `build-env.cjs` (unit-tested) reproduces the `vue.config.js` derived logic: build-hash precedence (`VUE_APP_BUILD_HASH`→`CIRCLE_SHA1`→git short, 7 chars, `dev` fallback), `ENVIRONMENT`→`VUE_APP_ENVIRONMENT` (only `production` maps to production), and build year.
-- [ ] **TOOL-04**: A single `src/env.js` is the only reader of `import.meta.env`; all `process.env.*` reads are migrated and no `process.env` survives in the built dist (asserted by a dist contract test, which also asserts `import.meta.env.PROD` is true).
-- [ ] **TOOL-05**: The multi-stage Dockerfile produces a dual-dist image (Vue 2 at `/usr/share/nginx/html`, Vue 3 at `/html-next`) with `NODE_ENV=production` set on the build command only (not globally), named stages, and `.dockerignore` using `**/node_modules`.
-- [ ] **TOOL-06**: Webpack-isms are removed in the Vue 3 app: `require.context`→`import.meta.glob`, `require()` assets→`new URL(..., import.meta.url)`, explicit `.vue` extensions, root `index.html`, `/:pathMatch(.*)*` catch-all.
-- [ ] **TOOL-07**: Vue 3 ships dark behind an nginx cookie `map` (default = Vue 2); a canary cookie serves the Vue 3 dist on the real URL, and the image carries both dists with no rebuild needed to flip.
+- [x] **TOOL-01**: A `vue/next/` Vue 3 app scaffold exists with its own `package.json` and tracked `yarn.lock`, pinning the researched stack at exact versions.
+- [x] **TOOL-02**: `vite.config.js` sets `envPrefix` including `VUE_APP_`, hash-router-compatible output, `server.proxy`, `assetsInlineLimit: 0`, and no `@vitejs/plugin-legacy`.
+- [x] **TOOL-03**: A `build-env.cjs` (unit-tested) reproduces the `vue.config.js` derived logic: build-hash precedence (`VUE_APP_BUILD_HASH`→`CIRCLE_SHA1`→git short, 7 chars, `dev` fallback), `ENVIRONMENT`→`VUE_APP_ENVIRONMENT` (only `production` maps to production), and build year.
+- [x] **TOOL-04**: A single `src/env.js` is the only reader of `import.meta.env`; all `process.env.*` reads are migrated and no `process.env` survives in the built dist (asserted by a dist contract test, which also asserts `import.meta.env.PROD` is true).
+- [x] **TOOL-05**: The multi-stage Dockerfile produces a dual-dist image (Vue 2 at `/usr/share/nginx/html`, Vue 3 at `/html-next`) with `NODE_ENV=production` set on the build command only (not globally), named stages, and `.dockerignore` using `**/node_modules`.
+- [x] **TOOL-06**: Webpack-isms are removed in the Vue 3 app: `require.context`→`import.meta.glob`, `require()` assets→`new URL(..., import.meta.url)`, explicit `.vue` extensions, root `index.html`, `/:pathMatch(.*)*` catch-all.
+- [x] **TOOL-07**: Vue 3 ships dark behind an nginx cookie `map` (default = Vue 2); a canary cookie serves the Vue 3 dist on the real URL, and the image carries both dists with no rebuild needed to flip.
 
 ### Shell, routing & auth (AUTH)
 
@@ -145,13 +145,13 @@
 | SPIKE-04 | Phase 1 | Complete |
 | SPIKE-05 | Phase 1 | Complete |
 | TEST-01 | Phase 1 | Complete |
-| TOOL-01 | Phase 2 | Pending |
-| TOOL-02 | Phase 2 | Pending |
-| TOOL-03 | Phase 2 | Pending |
-| TOOL-04 | Phase 2 | Pending |
-| TOOL-05 | Phase 2 | Pending |
-| TOOL-06 | Phase 2 | Pending |
-| TOOL-07 | Phase 2 | Pending |
+| TOOL-01 | Phase 2 | Done |
+| TOOL-02 | Phase 2 | Done |
+| TOOL-03 | Phase 2 | Done |
+| TOOL-04 | Phase 2 | Done |
+| TOOL-05 | Phase 2 | Done |
+| TOOL-06 | Phase 2 | Done |
+| TOOL-07 | Phase 2 | Done |
 | AUTH-01 | Phase 3 | Pending |
 | AUTH-02 | Phase 3 | Pending |
 | AUTH-03 | Phase 3 | Pending |
