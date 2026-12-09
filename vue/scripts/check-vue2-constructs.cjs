@@ -39,7 +39,11 @@ const PATTERNS = [
   { id: 'v-bind-sync', re: /\.sync\s*=/ },
   { id: 'slot-attrs', re: /(^|\s)slot\s*=\s*["']|slot-scope/ },
   { id: 'vue-set-delete', re: /\bVue\.(set|delete)\(|this\.\$(set|delete)\(/ },
-  { id: 'dismissed-event', re: /@dismissed|v-on:dismissed/ },
+  // Vue 2 b-alert / b-modal emitted `dismissed`; bootstrap-vue-next has no such event, so a page that
+  // still listens to it on the library tag is a leftover. The Vue 3 wrappers (<app-alert>,
+  // <app-modal>) DO emit `dismissed`, so the pattern is scoped to the library tags (kebab or Pascal
+  // case) and scanned across the whole opening tag, which may span lines (03-06, D3-11).
+  { id: 'dismissed-event', re: /@dismissed|v-on:dismissed/, tags: /<(?:b-alert|b-modal|BAlert|BModal)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^>"'])*/g },
   { id: 'events-api', re: /this\.\$(on|off|once)\(/ },
   { id: 'native-modifier', re: /(?:@|v-on:)[\w:-]+(?:\.\w+)*\.native\b/ },
 ];
@@ -66,11 +70,34 @@ function walk(dir) {
 
 function scanText(text, name) {
   const hits = [];
-  stripComments(text).split('\n').forEach((line, index) => {
-    PATTERNS.forEach(({ id, re }) => {
-      if (re.test(line)) hits.push({ id, file: name, line: index + 1 });
+  const stripped = stripComments(text);
+  stripped.split('\n').forEach((line, index) => {
+    PATTERNS.forEach(({ id, re, tags }) => {
+      if (!tags && re.test(line)) hits.push({ id, file: name, line: index + 1 });
     });
   });
+  // Tag-scoped patterns: look for the attribute inside the matching opening tags only, and report
+  // the line of the attribute (one hit per line, like the line patterns).
+  PATTERNS.forEach(({ id, re, tags }) => {
+    if (!tags) return;
+    const seen = new Set();
+    const attr = new RegExp(re.source, 'g');
+    let tag;
+    tags.lastIndex = 0;
+    while ((tag = tags.exec(stripped)) !== null) {
+      let hit;
+      attr.lastIndex = 0;
+      while ((hit = attr.exec(tag[0])) !== null) {
+        const before = stripped.slice(0, tag.index + hit.index);
+        const line = before.split('\n').length;
+        if (!seen.has(line)) {
+          seen.add(line);
+          hits.push({ id, file: name, line });
+        }
+      }
+    }
+  });
+  hits.sort((a, b) => a.line - b.line);
   return hits;
 }
 
@@ -140,13 +167,16 @@ const SEED_EXPECTED = {
   'v-bind-sync': 1,
   'slot-attrs': 2,
   'vue-set-delete': 2,
-  'dismissed-event': 1,
+  'dismissed-event': 2,
   'events-api': 3,
   'native-modifier': 1,
 };
 
 const CLEAN_FIXTURE = [
-  '<template><div><p>{{ left || right }}</p><button @click="go">go</button></div></template>',
+  '<template><div><p>{{ left || right }}</p><button @click="go">go</button>',
+  '<app-alert show dismissible @dismissed="go"><b>x</b></app-alert>',
+  '<AppModal id="m" v-on:dismissed="go" />',
+  '<b-alert show>plain library alert, no dismissed listener</b-alert></div></template>',
   '<script>',
   'export default {',
   '  // comment mentioning beforeDestroy and Vue.set( must not count',
@@ -192,6 +222,26 @@ function selftest() {
     fs.writeFileSync(path.join(clean, 'Clean.vue'), CLEAN_FIXTURE);
     r = exec(['--root', clean, '--enforce'], tmp);
     check('clean fixture exits 0 when enforcing', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
+
+    // D3-11: @dismissed is allowed on the Vue 3 wrappers and still banned on the library tags
+    const tags = path.join(tmp, 'tags');
+    fs.mkdirSync(tags);
+    const tagCase = (name, template) => {
+      fs.writeFileSync(path.join(tags, 'T.vue'), `<template>\n${template}\n</template>\n`);
+      return exec(['--root', tags, '--enforce'], tmp);
+    };
+    r = tagCase('app-alert', '<app-alert dismissible @dismissed="go" />');
+    check('@dismissed on <app-alert> is allowed', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
+    r = tagCase('app-modal', '<app-modal\n  id="m"\n  @dismissed="go"\n/>');
+    check('@dismissed on a multi-line <app-modal> is allowed', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
+    r = tagCase('b-alert', '<b-alert show @dismissed="go" />');
+    check('@dismissed on <b-alert> is still banned', r.code === 1 && r.lines.includes('dismissed-event=1'), r.lines.join('|'));
+    r = tagCase('BAlert', '<BAlert show v-on:dismissed="go" />');
+    check('v-on:dismissed on <BAlert> is still banned', r.code === 1 && r.lines.includes('dismissed-event=1'), r.lines.join('|'));
+    r = tagCase('b-modal', '<b-modal id="m"\n  title="x"\n  @dismissed="go">body</b-modal>');
+    check('@dismissed on a multi-line <b-modal> is banned at the attribute line', r.code === 1 && r.lines.some((l) => l.trim() === 'dismissed-event T.vue:4'), r.lines.join('|'));
+    r = tagCase('b-alert-prefix', '<b-alert-extra @dismissed="go" />');
+    check('the tag match is not a prefix match', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
 
     // default root: absent next/src is a notice and exit 0, present next/src enforces
     r = exec([], tmp);

@@ -8,8 +8,16 @@
   <div>
     <p>{{ message | capitalize }}</p>
     <p>{{ left || right }}</p>
-    <child-box :title.sync="title" @click.native="noop" @dismissed="noop" slot="header" />
+    <child-box :title.sync="title" @click.native="noop" slot="header" />
     <child-box slot-scope="props" />
+    <!-- dismissed-event: one on the library tag, one on a tag spanning lines (the bug is the library tag) -->
+    <b-alert show dismissible @dismissed="noop">seeded</b-alert>
+    <b-modal
+      id="seed-modal"
+      @dismissed="noop"
+    >seeded</b-modal>
+    <!-- the Vue 3 wrapper emits dismissed: this must NOT count -->
+    <app-alert show dismissible @dismissed="noop">wrapper</app-alert>
     <!-- this commented-out line must NOT count: this.$listeners, Vue.set(a, b, c) -->
   </div>
 </template>
