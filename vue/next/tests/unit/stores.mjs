@@ -3,7 +3,7 @@
 // Rendering parity stays in Cypress.
 import assert from 'node:assert/strict';
 import { createPinia, setActivePinia } from 'pinia';
-import { markRaw } from 'vue';
+import { createApp, markRaw } from 'vue';
 import { useProfileStore } from '../../src/stores/profile.js';
 import { useLayoutStore } from '../../src/stores/layout.js';
 
@@ -12,6 +12,8 @@ function freshPinia(api) {
   pinia.use(({ store }) => {
     store.$api = markRaw(api || {});
   });
+  // Plugins are queued until the pinia is installed in an app (as main.js does with app.use).
+  createApp({}).use(pinia);
   setActivePinia(pinia);
   return pinia;
 }
