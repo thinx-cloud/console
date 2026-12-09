@@ -3,10 +3,12 @@ import { pinia } from './pinia.js';
 import { useAuthStore } from './stores/auth.js';
 import { useProfileStore } from './stores/profile.js';
 import PagePlaceholder from './pages/_placeholder/PagePlaceholder.vue';
+import Layout from './components/Layout/Layout.vue';
 
 // Hash history: nginx only ever sees GET / plus assets and the API paths.
-// Every route points at PagePlaceholder until its real page lands. The parent /app (and
-// /app/history) render a bare <router-view> until the Layout shell replaces them (later plan).
+// Every route points at PagePlaceholder until its real page lands. The parent /app now renders
+// the Layout shell (Header kept mounted across /app/*, Sidebar, footer, route transition); the
+// nested /app/history still renders a bare <router-view>.
 
 // AUTH-03 G5 — global auth guard so a torn-down session (clearSession ran but
 // the one-shot hash redirect was missed) can't navigate freely under /app/*.
@@ -31,7 +33,7 @@ const routes = [
   {
     path: '/app',
     name: 'Layout',
-    component: RouterView,
+    component: Layout,
     children: [
       { path: 'dashboard', name: 'Dashboard', component: PagePlaceholder },
       { path: 'devices', name: 'Devices', component: PagePlaceholder },

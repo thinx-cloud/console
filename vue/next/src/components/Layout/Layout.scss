@@ -1,0 +1,46 @@
+@import '../../styles/app.scss';
+
+.root {
+  height: 100%;
+  @include media-breakpoint-up('md') {
+    margin-left: $sidebar-width;
+
+    @media print {
+      margin-left: 0;
+    }
+  }
+}
+
+.content {
+  position: relative;
+  flex-grow: 1;
+  // 1rem for footer height
+  padding: $content-padding $content-padding ($content-padding + 1rem);
+
+  @media (max-width: bs4-breakpoint-max(sm)) {
+    padding: 20px 15px 40px;
+  }
+
+  // hammers disallows text selection, allowing it for large screens
+  @media (min-width: breakpoint-min(sm)) {
+    user-select: auto !important;
+  }
+}
+
+.contentFooter {
+  position: absolute;
+  bottom: 15px;
+  color: $text-color;
+  padding: 0 $content-padding;
+
+  // AA on the page gradient (UI-D09): #c1ccd3 reaches 6.75:1 on its lightest stop.
+  a {
+    color: $gray-400;
+    text-decoration: underline;
+
+    &:hover,
+    &:focus {
+      color: $white;
+    }
+  }
+}
