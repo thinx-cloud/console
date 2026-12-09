@@ -10,6 +10,9 @@
 
 export const PLATFORMS = {
   arduino: { label: 'Arduino', build: true },
+  // esp-idf (issue #589): Espressif's native IDF SDK; THiNX has no esp-idf builder
+  // (deployment.js supportedPlatform returns false), so it is vendor-firmware only.
+  'esp-idf': { label: 'ESP-IDF', build: false },
   platformio: { label: 'Platform.io', build: true },
   nodemcu: { label: 'NodeMCU', build: true },
   pine64: { label: 'Pine64', build: true },
