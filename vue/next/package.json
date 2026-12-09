@@ -10,10 +10,12 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test:unit": "node tests/unit/build-env.cjs && node tests/contract/check-source-contract.cjs --selftest && node tests/unit/pins.cjs && node tests/unit/vite-config.mjs",
+    "test:unit": "node tests/unit/build-env.cjs && node tests/contract/check-source-contract.cjs --selftest && node tests/unit/pins.cjs && node tests/unit/vite-config.mjs && node tests/unit/ignore-amcharts.cjs && node tests/security/csp.cjs --selftest && node tests/security/csp.cjs",
     "test:dist": "node tests/contract/dist-contract.cjs",
     "test:src": "node tests/contract/check-source-contract.cjs",
-    "test:contract": "node tests/contract/check-source-contract.cjs && node tests/contract/dist-contract.cjs && node tests/security/csp.cjs --dist"
+    "test:contract": "node tests/contract/check-source-contract.cjs && node tests/contract/dist-contract.cjs && node tests/security/csp.cjs --dist",
+    "test:csp": "node tests/security/csp.cjs",
+    "test:csp:dist": "node tests/security/csp.cjs --dist"
   },
   "dependencies": {
     "@vue/devtools-api": "8.2.1",
