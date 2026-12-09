@@ -1,6 +1,7 @@
 # docker build -t thinx/console .
 
-FROM thinxcloud/console-build-env:vue
+# ---- shared contract: ARG/ENV names stay byte-identical across both builds ----
+FROM thinxcloud/console-build-env:vue AS env
 
 ARG COMPOSE_PROJECT_NAME
 ARG LANDING_HOSTNAME
@@ -43,8 +44,13 @@ ENV VUE_APP_BUILD_HASH=${VUE_APP_BUILD_HASH}
 ENV NGINX_PORT=80
 ENV CACHEBUST=1
 
-ENV NODE_OPTIONS=--openssl-legacy-provider
+# NODE_ENV stays development on purpose (yarn would drop devDependencies, incl. vite, under
+# production): the Vue 3 build sets NODE_ENV=production on its own command line only.
 ENV NODE_ENV=development
+
+# ---- Vue 2 (frozen): today's build stage, unchanged except FROM and the moved NODE_OPTIONS ----
+FROM env AS build-vue2
+ENV NODE_OPTIONS=--openssl-legacy-provider
 
 USER root
 
@@ -72,6 +78,21 @@ RUN bash -c 'curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/insta
     yarn build && \
     yarn test:csp:dist'
 
+# ---- Vue 3: base-image Node, no nvm, no legacy provider (engines guard in next/package.json) ----
+FROM env AS build-vue3
+
+USER root
+
+WORKDIR /home/node/build-next/next
+COPY next/package.json next/yarn.lock ./
+RUN yarn install --frozen-lockfile --ignore-scripts
+
+# default.conf after the install layer so a conf edit does not bust the dependency cache;
+# test:contract reads ../default.conf, hence the build-next/{default.conf,next/} layout.
+COPY default.conf /home/node/build-next/default.conf
+COPY next/ ./
+RUN NODE_ENV=production yarn build && yarn test:contract
+
 #
 # Deployment Image
 #
@@ -84,7 +105,8 @@ ENV NGINX_HOST=${WEB_HOSTNAME}
 RUN apk add procps
 
 WORKDIR /usr/share/nginx/html
-COPY --from=0 /home/node/build/dist .
+COPY --from=build-vue2 /home/node/build/dist .
+COPY --from=build-vue3 /home/node/build-next/next/dist /usr/share/nginx/html-next
 
 COPY default.conf /etc/nginx/conf.d/default.conf
 RUN nginx_host="${NGINX_HOST:-localhost}" \
@@ -108,6 +130,11 @@ RUN apk add --no-cache --virtual .setcap libcap-setcap \
     && apk del .setcap \
     && sed -i -e '/^user /d' -e 's|^pid .*|pid        /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
     && chown -R nginx:nginx /var/cache/nginx
+
+# Both dists present and the conf (placeholders substituted, user/pid edited) parses; as root, before USER nginx.
+# `nginx -t` creates the pid file (root-owned) and the unprivileged master could not reopen it, so drop it.
+RUN nginx -t && test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html-next/index.html \
+    && rm -f /tmp/nginx.pid
 
 USER nginx
 
