@@ -73,3 +73,23 @@ For research / plan-phase to resolve (not user decisions):
 - Remaining 11 Pinia store conversions — Phase 4 (STATE-01 completion).
 - Page ports (fleet, history, account, dashboard, transformers) — Phases 5–7.
 </deferred>
+
+<research_resolved_decisions>
+## Research-Resolved Decisions (2026-12-09, operator-confirmed after 03-RESEARCH.md)
+
+These resolve the researcher's Q1–Q7 and adopt its corrections. They BIND the planner alongside D3-01..D3-08.
+
+- **D3-09 (Q1 — SC1/deep-link):** Satisfy success criterion 1 via an **external `@cypress/grep` title filter on a Vue-3 wrapper Cypress config**; the 6 cross-phase `deep-link` tests needing Phase 5-6 pages are tagged `[ASSUMED]` and complete in Phases 5-6. The frozen `.cjs`/Cypress specs are NOT edited. Preserve the observable boot contract (two `/session/token` POSTs on logged-out cold load; mount then `await router.isReady()` in `App.created`; one profile read per Layout mount).
+- **D3-10 (Q2 — Header scope):** PULL the `buildlog` store, `BuildLogDialog`, and `IconButton` forward into Phase 3. `BuildLogDialog` is the first real `AppModal` consumer (proves the primitive end-to-end).
+- **D3-11 (Q3 — freeze gate):** Narrow the Phase-1 construct gate so `@dismissed` is allowed on the new Vue 3 wrappers. This edits the FROZEN Vue 2 tree, so that commit MUST carry a `Vue2-Freeze: parity-fix` trailer.
+- **D3-12 (Q5 — theme parity):** PIN the BS4.6.2 values for the drifted theme variables (the researcher's variable-pin list) for exact Vue 2 parity. Do not accept BS5.3 defaults where they drift (underlined links, table text/bg, checkbox borders, `$info` cyan-vs-teal, z-index shifts).
+- **D3-13 (Q4):** DROP `glyphicons-halflings` (unused, SUS no-repository) — a deliberate UI-SPEC deviation.
+- **D3-14 (Q6):** The Vue-3 Cypress oracle runs in a **dedicated CI stage**, NOT `test_vue_next` (which installs `--ignore-scripts`, so no Cypress binary). Planner designs the job.
+- **D3-15 (Q7):** The AUTH-04 OAuth + password-reset canary walk on the real URL is a MANUAL operator step at verify time.
+
+**Research corrections the planner MUST honor (from 03-RESEARCH.md — supersede the UI-SPEC where they conflict):**
+- `useConfirm()`/C1: the UI-SPEC's VNode `okTitle`/`cancelTitle` hook does NOT work. Use **custom footer slot buttons** (functional components calling `scope.ok`/`scope.cancel`), `focus: '.confirm-cancel-btn'` selectors, a module-level single-flight flag, and `app.runWithContext(() => useModal())` cached once after `createBootstrap()`.
+- AUTH-01 drift-guard: there is **no** `process.env` in the copied files (`core/api.js`, `config.js`, pure `utils/*`) — use **strict byte-equality** with an empty normalizer list and a tripwire if any guarded copy ever contains `process.env`/`import.meta.env`. Do NOT copy `utils/confirmDialog.js`/`confirmLeave.js` (Vue-2-bound) or `core/screenHelper.js` (orphan). Run the guard in `test:unit` (the Docker stage has no `vue/src`).
+- Theme compile: compile `bootstrap-vue-next/src/styles/styles.scss` in cascade order (Bootstrap → BVN → theme), add the BS4-compat shims (`theme-color()`, `hover-focus`/`bg-variant`/`text-emphasis-variant` mixins, `$form-check-input-gutter`, quoted `"gray"` key), restore BS4 breakpoint boundaries with `bs4-`-compat helpers (8 token edits), silence BS5.3's 5 deprecation categories and assert zero others, and gate on **compiled-CSS assertions**, not the exit code. Leave the dead `.input-group-addon` rules dead.
+- Pin **`sass@1.108.2`** (newest 1.109.0 is inside the 14-day rule). Replace `vue-jwt-decode` with a ~10-line `atob` helper. `<b-nav-item-dropdown right>` is a no-op → use `placement="bottom-end"`.
+</research_resolved_decisions>
