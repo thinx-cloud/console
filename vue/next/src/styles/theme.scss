@@ -1,0 +1,35 @@
+/**
+ * Customized version of bootstrap using variables from _variables.scss.
+ * The full CSS entry: imported ONCE, from main.js. Components import the light app.scss partial
+ * instead (importing this file from a component would re-emit ~500 kB of CSS per component).
+ *
+ * Cascade order is load-bearing: Bootstrap -> bootstrap-vue-next -> theme. bootstrap-vue-next is
+ * imported as SCSS (not its prebuilt dist/*.css, which a plain @import hoists ABOVE Bootstrap).
+ * Our variables and the BS4 value pins must precede Bootstrap's variables so they win the !defaults.
+ */
+@import url('https://fonts.googleapis.com/css?family=Open+Sans:300,400,400i,600,700');
+
+@import '../../node_modules/bootstrap/scss/functions';
+@import 'variables';
+@import 'bs5-pins';
+@import '../../node_modules/bootstrap/scss/bootstrap';
+@import 'bs5-compat';
+@import 'bootstrap-vue-next/src/styles/styles.scss';
+@import '../../node_modules/font-awesome/css/font-awesome.css';
+@import '../../node_modules/line-awesome/dist/line-awesome/css/line-awesome.css';
+@import '../fonts/flaticon/flaticon';
+@import '../fonts/icomoon/icomoon';
+@import '../../node_modules/animate.css/animate';
+@import '../../node_modules/awesome-bootstrap-checkbox/awesome-bootstrap-checkbox';
+@import 'mixins';
+@import 'base';
+@import 'auth';
+@import 'overrides';
+@import 'general';
+@import 'utils';
+@import 'icons';
+@import 'platforms';
+@import 'deploy-keys';
+@import 'settings-pages';
+@import 'build-log';
+@import 'device-detail';

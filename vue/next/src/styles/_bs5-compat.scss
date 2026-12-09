@@ -1,0 +1,71 @@
+// Bootstrap 4 -> 5 compatibility shims. Imported right after Bootstrap's functions/mixins so the
+// theme partials (and awesome-bootstrap-checkbox) resolve what BS5 removed. Removed Sass functions
+// are NOT fatal: Sass passes an unknown function through as literal CSS text, so every shim below
+// is guarded by a compiled-CSS assertion in tests/unit/theme-compile.mjs.
+
+// theme-color() was removed in BS5. One definition repairs the 19 theme call sites and the
+// third-party call in awesome-bootstrap-checkbox.scss.
+@function theme-color($key: "primary") {
+  @return map-get($theme-colors, $key);
+}
+
+$emphasized-link-hover-darken-percentage: 15% !default;
+
+// Bootstrap 4.6.2 mixins, removed in BS5. Bodies are the 4.6.2 originals
+// (vue/node_modules/bootstrap/scss/mixins/_hover.scss, _background-variant.scss,
+// _text-emphasis.scss); only the `deprecate()` call is dropped because BS5 has no such mixin.
+@mixin hover-focus() {
+  &:hover,
+  &:focus {
+    @content;
+  }
+}
+
+@mixin bg-variant($parent, $color, $ignore-warning: false) {
+  #{$parent} {
+    background-color: $color !important;
+  }
+  a#{$parent},
+  button#{$parent} {
+    @include hover-focus() {
+      background-color: darken($color, 10%) !important;
+    }
+  }
+}
+
+@mixin text-emphasis-variant($parent, $color, $ignore-warning: false) {
+  #{$parent} {
+    color: $color !important;
+  }
+  @if $emphasized-link-hover-darken-percentage != 0 {
+    a#{$parent} {
+      @include hover-focus() {
+        color: darken($color, $emphasized-link-hover-darken-percentage) !important;
+      }
+    }
+  }
+}
+
+// BS4 breakpoint semantics. breakpoint-max(sm) is 575.98px in BS5.3.8 but 767.98px in BS 4.6.2
+// (and therefore in Vue 2): BS5 subtracts .02 from the breakpoint itself, BS4 from the NEXT one.
+// Both compile fine with the changed meaning, so the theme/component sites that must keep the Vue 2
+// pixel boundaries call these helpers instead (the exact-token allowlist: media-breakpoint-down( ->
+// bs4-media-breakpoint-down(, breakpoint-max( -> bs4-breakpoint-max(). media-breakpoint-up and
+// breakpoint-min are unchanged between the two versions).
+$bs4-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 992px, xl: 1200px) !default;
+
+@function bs4-breakpoint-max($name, $breakpoints: $bs4-breakpoints) {
+  $next: breakpoint-next($name, $breakpoints);
+  @return if($next, breakpoint-min($next, $breakpoints) - .02, null);
+}
+
+@mixin bs4-media-breakpoint-down($name, $breakpoints: $bs4-breakpoints) {
+  $max: bs4-breakpoint-max($name, $breakpoints);
+  @if $max {
+    @media (max-width: $max) {
+      @content;
+    }
+  } @else {
+    @content;
+  }
+}

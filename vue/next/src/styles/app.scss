@@ -1,0 +1,15 @@
+/**
+ * Customized version of bootstrap using variables from _variables.scss.
+ * The light variables + mixins partial every component imports (it emits no CSS). The full CSS
+ * entry is theme.scss, imported once from main.js. Same order rule as theme.scss: our variables
+ * and the BS4 pins precede Bootstrap's variables.
+ */
+@import '../../node_modules/bootstrap/scss/functions';
+@import 'variables';
+@import 'bs5-pins';
+@import '../../node_modules/bootstrap/scss/variables';
+@import '../../node_modules/bootstrap/scss/variables-dark';
+@import '../../node_modules/bootstrap/scss/maps';
+@import '../../node_modules/bootstrap/scss/mixins';
+@import 'bs5-compat';
+@import 'mixins';

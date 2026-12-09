@@ -1,0 +1,163 @@
+.auth-page {
+  padding-top: 10vh;
+  // min-height, not height: the logo makes the Login page taller than short
+  // viewports, and the footer then flows after the panel (UI-D10).
+  min-height: 100vh;
+}
+
+// THiNX logo centred above the auth panel (D-13, UI-D02). The width/height
+// attributes on the img reserve its box; it scales down on very narrow screens.
+.auth-logo {
+  display: block;
+  margin: 0 auto 24px;
+  max-width: 100%;
+  height: auto;
+}
+
+// Dark overlay on the auth panel (Login and PasswordReset only). 0.7 is the
+// first alpha at which the subtitle, links and body text all reach 4.5:1 on the
+// lightest gradient stop without recolouring the links (D-14, UI-D03).
+.auth-page .widget-auth {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.widget-auth {
+  max-width: 385px;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: $font-weight-normal;
+    text-align: center;
+  }
+
+  .widget-auth-info {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 0;
+    text-align: center;
+  }
+
+  .auth-btn {
+    margin-top: $spacer;
+
+    .auth-btn-circle {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      line-height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.2);
+    }
+  }
+
+  .auth-widget-footer {
+    display: flex;
+    flex-direction: column;
+    margin: 0 (-$widget-padding-horizontal) (-$widget-padding-vertical);
+    padding: 0 $widget-padding-horizontal;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    overflow: hidden;
+  }
+
+  // Side by side directly under Login; stacked full width below 460px, the
+  // narrowest viewport at which both labels fit on one line (D-17, UI-D06/06a).
+  .social-buttons {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    margin: 16px 0 0;
+
+    // Brand-aligned OAuth buttons, shaped to match the green "Login" CTA above:
+    // they keep the default Bootstrap button rounding (size="sm") instead of the
+    // old edge-to-edge square bars, use legacy-style FontAwesome brand glyphs,
+    // and carry brand colours instead of the clashing green/blue variants.
+    .social-button {
+      display: flex;
+      flex: 1 1 0;
+      min-width: 0;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      padding-left: 8px;
+      padding-right: 8px;
+      transition: background-color .2s ease-in-out, border-color .2s ease-in-out, color .2s ease-in-out;
+
+      .fa {
+        margin-right: 8px;
+        font-size: 16px;
+        line-height: 1;
+      }
+    }
+
+    .social-button--github {
+      // Pure black so it stands out crisply against the dark card; a subtle
+      // grey border defines the edge, and hover lightens (can't darken black).
+      background-color: #000;
+      border-color: #30363d;
+      color: $white;
+
+      &:hover,
+      &:focus {
+        background-color: #161b22;
+        border-color: #444c56;
+        color: $white;
+      }
+    }
+
+    .social-button--google {
+      background-color: $white;
+      border-color: #dadce0;
+      color: #3c4043;
+
+      &:hover,
+      &:focus {
+        background-color: #f8f9fa;
+        border-color: #c6cacd;
+        color: #3c4043;
+      }
+    }
+
+    // Last in the block so it wins over the row rules above (same specificity).
+    @media (max-width: 459.98px) {
+      flex-direction: column;
+
+      .social-button {
+        flex: 0 0 auto;
+      }
+    }
+  }
+}
+
+.auth-footer {
+  margin-bottom: 25px;
+  font-size: 13px;
+  color: $text-color;
+  text-align: center;
+
+  // AA on the page gradient (UI-D09): #c1ccd3 reaches 6.75:1 on its lightest stop.
+  a {
+    color: $gray-400;
+    text-decoration: underline;
+
+    &:hover,
+    &:focus {
+      color: $white;
+    }
+  }
+
+  // Fixed only where it cannot cover "Create an Account" (UI-D10); below 800px
+  // viewport height it flows after the panel.
+  @media (min-height: 800px) {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+}
+
+

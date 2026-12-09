@@ -1,0 +1,95 @@
+// Bootstrap 5.3.8 value pins (D3-12). Imported AFTER our _variables.scss and BEFORE Bootstrap's
+// variables, so every value here wins over a BS5 `!default` and restores what Vue 2 (Bootstrap 4.6.2)
+// rendered. The rows come from scripts/bs-var-diff.cjs (BS4-vs-BS5 resolved-value diff); the
+// genuinely permitted P2 deltas (focus ring, shadows, popover/toast, hover shades) are left at BS5
+// defaults on purpose and are NOT hand-tuned here.
+
+// --- Colour maps -------------------------------------------------------------------------------
+// BS5.3 derives its *-text-emphasis / *-bg-subtle / .text-bg-* maps from the standalone
+// $primary..$dark variables, not from $theme-colors, and defaults $info to cyan (#0dcaf0) where the
+// theme's info is $teal.
+$primary:   $blue;
+$secondary: rgba(#3461C1, .9);
+$success:   $green;
+$info:      $teal;
+$warning:   $orange;
+$danger:    $red;
+$light:     $gray-100;
+// $dark is already set in _variables.scss.
+
+// The 17-key theme map, copied from _variables.scss with ONE change: "gray" is a quoted string key.
+// An unquoted `gray` is a Sass colour value and makes bootstrap/_root.scss warn about colour
+// interpolation. `default` stays: BS5.3's button/alert/badge loops iterate map-keys($theme-colors),
+// so `variant="default"` renders (.btn-default { --bs-btn-bg: #474D84 }).
+$theme-colors: (
+  primary: $blue,
+  secondary: rgba(#3461C1, .9),
+  success: $green,
+  info: $teal,
+  warning: $orange,
+  danger: $red,
+  dark: $dark,
+  inverse: #30314E,
+  "gray": $gray-300,
+  light: $gray-100,
+  default: $default,
+  primary-light: #dee4ee,
+  success-light: #ecfaec,
+  info-light: #f2fafa,
+  warning-light: #fdf7e6,
+  danger-light: #fff2ef,
+  progress-bg: $progress-bg,
+);
+
+// --- Switches ----------------------------------------------------------------------------------
+$enable-shadows:   true;
+$enable-rfs:       false; // BS5 default true; Vue 2 had no responsive font scaling
+$enable-dark-mode: false; // BS5 default true; the theme is one fixed dark palette
+// 14px root: _general.scss sets html { font-size: $font-size-initial } (14px), kept as is.
+
+// --- BS4 value pins ----------------------------------------------------------------------------
+// Links: BS4 not underlined, underlined on hover.
+$link-decoration:       none;
+$link-hover-decoration: underline;
+
+// Large/small control line-height (Error page size="lg" search input).
+$line-height-lg: 1.5;
+$line-height-sm: 1.5;
+
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+// Tables: BS5 takes the emphasis colour (black) and an opaque body-bg for cells.
+$body-emphasis-color:     $text-color;
+$table-color:             $text-color;
+$table-hover-color:       $text-color;
+$table-bg:                transparent; // BS4: null. transparent renders identically and stays a valid custom property
+$table-cell-padding-y:    .75rem;
+$table-cell-padding-x:    .75rem;
+
+// Form control colours (BS5 routes them through var(--bs-*)).
+$input-border-color:      #c1ccd3;
+$input-placeholder-color: #798892;
+$input-color:             #636c72;
+$input-disabled-bg:       #e9ecef;
+
+// Checkboxes: abc-checkbox needs a visible unchecked box on the dark input fill (UI-SPEC a11y item),
+// and awesome-bootstrap-checkbox reads $form-check-input-gutter (BS5 renamed it).
+$form-check-input-gutter: 1.25rem;
+$form-check-input-bg:     $dark;
+$form-check-input-border: var(--bs-border-width) solid $gray-400;
+
+// Component densities.
+$dropdown-item-padding-x:    1.5rem;
+$list-group-item-padding-y:  .75rem;
+$list-group-item-padding-x:  1.25rem;
+$alert-padding-y:            .75rem;
+$alert-padding-x:            1.25rem;
+$card-spacer-y:              .75rem;
+$card-spacer-x:              1.25rem;
+$pagination-padding-y:       .5rem;
+
+// z-index: the ImpersonationBanner is z-index 1050; BS4's modal backdrop (1040) sat below it.
+$zindex-modal-backdrop: 1040;
+$zindex-modal:          1050;
+$zindex-popover:        1060;
+$zindex-tooltip:        1070;
