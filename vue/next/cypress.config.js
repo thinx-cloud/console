@@ -18,6 +18,9 @@ export default defineConfig({
   chromeWebSecurity: false,
   // Config only: setting blockHosts at test time throws since Cypress 15.
   blockHosts: ['fonts.googleapis.com', 'fonts.gstatic.com', '*.gvt1.com'],
+  // The shared support (cy.stubThinxApi) and the shared specs name fixtures as 'api/profile.json'
+  // and import '../fixtures/thinx.json'; they live next to the frozen specs, not under vue/next.
+  fixturesFolder: '../cypress/fixtures',
   e2e: {
     baseUrl: 'http://127.0.0.1:3000',
     slowTestThreshold: 10000,
