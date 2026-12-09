@@ -2,6 +2,8 @@ import { fileURLToPath, URL } from 'node:url';
 import { createRequire } from 'node:module';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import Components from 'unplugin-vue-components/vite';
+import { BootstrapVueNextResolver } from 'bootstrap-vue-next/resolvers';
 import ignoreAmchartsExportDeps from './vite-plugins/ignore-amcharts-export-deps.js';
 
 const require = createRequire(import.meta.url);
@@ -18,7 +20,15 @@ export default defineConfig({
   // (including the Rollbar token) into the public bundle.
   envPrefix: ['VUE_APP_'],
   // ESM only: no @vitejs/plugin-legacy (its inline scripts violate the prod CSP).
-  plugins: [vue(), ignoreAmchartsExportDeps],
+  // Components resolves kebab <b-*> tags (and <BApp>) from bootstrap-vue-next app-wide, so
+  // templates ported from Vue 2 need no per-file imports (SPIKE-01 GO). dts:false writes no
+  // components.d.ts and dirs:[] stops it scanning src/components (local components are imported
+  // explicitly in this JS project).
+  plugins: [
+    vue(),
+    Components({ resolvers: [BootstrapVueNextResolver()], dts: false, dirs: [] }),
+    ignoreAmchartsExportDeps,
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

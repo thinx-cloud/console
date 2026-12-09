@@ -5,10 +5,13 @@
 //   envPrefix has VUE_APP_ and never '' (an empty prefix inlines every env var, including
 //   the Rollbar token), assetsInlineLimit 0 (no data: URIs under the CSP), base '/',
 //   the /api and /device dev proxies, no legacy plugin (ESM only), and vite:vue present.
+//   Phase 3: the unplugin-vue-components plugin is registered with BootstrapVueNextResolver
+//   so kebab <b-*> tags resolve, and it writes no components.d.ts and scans no directory.
 //
 // Exit 0 on a full pass, non-zero (thrown assertion) otherwise.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveConfig } from 'vite';
@@ -32,5 +35,25 @@ assert.ok(cfg.server.proxy['/device'], 'server.proxy must define /device');
 const legacy = cfg.plugins.filter((p) => /legacy/i.test(p.name || '')).map((p) => p.name);
 assert.deepStrictEqual(legacy, [], `no legacy plugin allowed, found ${legacy.join(', ')}`);
 assert.ok(cfg.plugins.some((p) => p.name === 'vite:vue'), 'vite:vue plugin must be present');
+
+// unplugin-vue-components registers as a plugin named 'unplugin-vue-components'. The resolver
+// is closed over, so assert its behaviour: the component resolver (the first entry of the
+// [component, directive] pair) must map BButton and BApp to bootstrap-vue-next and must leave
+// a local component name alone.
+const componentsPlugins = cfg.plugins.filter((p) => p.name === 'unplugin-vue-components');
+assert.strictEqual(componentsPlugins.length, 1, 'exactly one unplugin-vue-components plugin must be present');
+const { BootstrapVueNextResolver } = await import('bootstrap-vue-next/resolvers');
+const componentResolver = BootstrapVueNextResolver().find((r) => r.type === 'component');
+assert.ok(componentResolver, 'BootstrapVueNextResolver must provide a component resolver');
+['BButton', 'BApp'].forEach((name) => {
+  const hit = componentResolver.resolve(name);
+  assert.ok(hit && hit.name === name && /^bootstrap-vue-next\//.test(hit.from),
+    `${name} must resolve from bootstrap-vue-next, got ${JSON.stringify(hit)}`);
+});
+assert.strictEqual(componentResolver.resolve('AppHeader'), undefined, 'a local component name must not resolve');
+const viteSource = fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8');
+assert.ok(/BootstrapVueNextResolver\(\)/.test(viteSource), 'vite.config.js must register BootstrapVueNextResolver()');
+assert.ok(/dts:\s*false/.test(viteSource), 'Components must set dts: false (no generated components.d.ts)');
+assert.ok(/dirs:\s*\[\s*\]/.test(viteSource), 'Components must set dirs: [] (no auto-scan of src/components)');
 
 console.log(`vite-config OK: envPrefix=${JSON.stringify(prefixes)} proxy=${Object.keys(cfg.server.proxy).join(',')}`);
