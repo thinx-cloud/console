@@ -115,12 +115,14 @@ legend {
   }
 }
 
+// BS5 .text-bg-* sets `color` with !important (and computes a contrast colour), so the re-pointed
+// Vue 2 .badge-light/.badge-secondary text colours need !important to take effect at all.
 .text-bg-light {
-  color: $gray-300;
+  color: $gray-300 !important;
 }
 
 .text-bg-secondary {
-  color: $header-color;
+  color: $header-color !important;
 }
 
 .table-no-border {

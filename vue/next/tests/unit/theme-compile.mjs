@@ -15,7 +15,7 @@
 //   6  links are not underlined; tables carry the theme text colour, not emphasis-black
 //   7  the checkbox border is a real colour, not var(--bs-border-color) (a11y pin)
 //   8  no un-compiled breakpoint-max( / breakpoint-min( / breakpoint-infix( call survived
-//   +  BS4 z-index pins, and the cascade order Bootstrap -> bootstrap-vue-next -> theme
+//   +  BS4 z-index pins, the re-pointed badge colours, and the cascade order Bootstrap -> bootstrap-vue-next -> theme
 //
 // Exit 0 on a full pass, 1 otherwise.
 
@@ -118,6 +118,12 @@ check('+z', 'BS4 z-index pins: modal 1050, backdrop 1040, popover 1060, tooltip 
   const want = ['--bs-modal-zindex: 1050', '--bs-backdrop-zindex: 1040', '--bs-popover-zindex: 1060', '--bs-tooltip-zindex: 1070'];
   const missing = want.filter((w) => !css.includes(w));
   return missing.length === 0 || `missing: ${missing.join(', ')}`;
+});
+
+check('+b', 're-pointed badge colours win over BS5 .text-bg-* (!important)', () => {
+  const light = blocks('.text-bg-light').some((b) => /color:\s*#595D78 !important;/.test(b));
+  const secondary = blocks('.text-bg-secondary').some((b) => /color:\s*rgba\(244, 244, 245, 0\.9\) !important;/.test(b));
+  return (light && secondary) || `text-bg-light=${light} text-bg-secondary=${secondary}`;
 });
 
 check('+o', 'cascade order: Bootstrap .btn-default < bootstrap-vue-next .b-avatar < theme .input-transparent', () => {
