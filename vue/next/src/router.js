@@ -4,6 +4,8 @@ import { useAuthStore } from './stores/auth.js';
 import { useProfileStore } from './stores/profile.js';
 import PagePlaceholder from './pages/_placeholder/PagePlaceholder.vue';
 import Layout from './components/Layout/Layout.vue';
+import Login from './pages/Login/Login.vue';
+import ErrorPage from './pages/Error/Error.vue';
 
 // Hash history: nginx only ever sees GET / plus assets and the API paths.
 // Every route points at PagePlaceholder until its real page lands. The parent /app now renders
@@ -26,9 +28,9 @@ export const PUBLIC_PATHS = ['/login', '/password-reset', '/error', '/oauth-retu
 const ADMIN_PATHS = ['/app/admin'];
 
 const routes = [
-  { path: '/login', name: 'Login', component: PagePlaceholder },
+  { path: '/login', name: 'Login', component: Login },
   { path: '/password-reset', name: 'PasswordReset', component: PagePlaceholder },
-  { path: '/error', name: 'Error', component: PagePlaceholder },
+  { path: '/error', name: 'Error', component: ErrorPage },
   { path: '/oauth-return', name: 'OAuthReturn', component: PagePlaceholder },
   {
     path: '/app',
@@ -60,8 +62,9 @@ const routes = [
     ],
   },
   // Vue 2's `*` is `/:pathMatch(.*)*` in vue-router 4. `/` lands here too, as it did under `*`,
-  // until App.created pushes an authenticated user on to the dashboard.
-  { path: '/:pathMatch(.*)*', name: 'RootError', component: PagePlaceholder },
+  // until App.created pushes an authenticated user on to the dashboard. The catch-all renders the
+  // real 404 Error page (closes TOOL-06's deferred catch-all check).
+  { path: '/:pathMatch(.*)*', name: 'RootError', component: ErrorPage },
 ];
 
 const router = createRouter({
