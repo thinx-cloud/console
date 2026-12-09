@@ -123,6 +123,32 @@ jobs:
           path: ./vue/cypress/videos
           destination: cypress-videos
 
+  # Phase 2 (TOOL-01/TOOL-05, D-02/D-04): fast feedback for the Vue 3 workspace
+  # (vue/next) without a full image build. No branch filter in the workflow, so it
+  # runs on every branch including thinx-staging. --ignore-scripts keeps third-party
+  # lifecycle scripts out of the install; no step needs a credential.
+  test_vue_next:
+
+    working_directory: /root/project/src
+
+    docker:
+      - image: thinxcloud/console-build-env:vue
+
+    steps:
+
+      - checkout
+
+      - run:
+          name: Install, unit test, build and contract test (Vue 3)
+          command: |
+            cd vue/next
+            yarn install --frozen-lockfile --ignore-scripts
+            yarn test:unit
+            NODE_ENV=production yarn build
+            yarn test:contract
+            cd ..
+            node scripts/check-vue2-constructs.cjs
+
   vue:
     executor: docker/docker
     steps:
@@ -185,6 +211,11 @@ workflows:
       # Cypress suites stub the API; the parent repo's test-vue-console runs them the same way.
       - test_vue:
           name: Test Vue console
+
+      # No filters (D-04): runs on every branch including thinx-staging. No context,
+      # same rationale as test_vue (--ignore-scripts, no credential needed).
+      - test_vue_next:
+          name: Test Vue 3 console
 
       # - ggshield/scan:
       #     name: Scan using Gitguardian shield
