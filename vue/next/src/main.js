@@ -3,6 +3,7 @@ import { createBootstrap } from 'bootstrap-vue-next';
 import App from './App.vue';
 import router from './router.js';
 import { pinia } from './pinia.js';
+import rollbarPlugin from './plugins/rollbar.js';
 import Api from './core/api.js';
 import {
   apiHostname,
@@ -11,6 +12,7 @@ import {
   buildHash,
   buildYear,
   environment,
+  rollbarAccessToken,
   MODE_MARKER,
 } from './env.js';
 import { computeHostnames, installHostnames } from './hostnames.js';
@@ -21,9 +23,10 @@ import { computeHostnames, installHostnames } from './hostnames.js';
 //   2  pinia.use($api plugin)           before the app installs Pinia, so every store has $api
 //   3  app.use(pinia)                   stores are creatable; guards call useXStore(pinia)
 //   4  app.use(createBootstrap())       the orchestrator registry at app level
-//   5  app.use(router)                  LAST: the first navigation (and its async guard, which
+//   5  app.use(rollbarPlugin)           errorHandler + $rollbar/provide('rollbar'), or $rollbar = null
+//   6  app.use(router)                  LAST: the first navigation (and its async guard, which
 //                                       may POST /session/token) starts here
-//   6  app.mount('#app')                mount first; App.created awaits router.isReady() itself.
+//   7  app.mount('#app')                mount first; App.created awaits router.isReady() itself.
 //                                       Do NOT gate the mount on isReady(): that changes the
 //                                       request order the deep-link spec counts (two session
 //                                       token posts on a logged-out cold load).
@@ -53,5 +56,6 @@ app.config.globalProperties.$build = Object.freeze({
 
 app.use(pinia);
 app.use(createBootstrap());
+app.use(rollbarPlugin, { accessToken: rollbarAccessToken, environment, codeVersion: buildHash });
 app.use(router);
 app.mount('#app');

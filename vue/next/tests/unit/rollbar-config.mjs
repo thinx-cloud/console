@@ -107,4 +107,44 @@ const plugin = createRollbarPlugin(FakeRollbar);
   assert.equal(errors[1][1].component, null);
 }
 
+// The real redaction: Rollbar's own scrub() (the package's browser build uses this exact function)
+// over the browser defaults plus our eight fields, which is how the library merges them (append,
+// since overwriteScrubFields is unset). Secrets are runtime-built; nothing here is a credential.
+{
+  const nm = (rel) => new URL('../../node_modules/rollbar/src/' + rel, import.meta.url).href;
+  const { default: scrub } = await import(nm('scrub.js'));
+  const { scrubFields: libDefaults } = await import(nm('browser/defaults.js'));
+  const fields = libDefaults.concat(cfg.scrubFields);
+  const secret = 'S' + 'e'.repeat(12) + Date.now();
+  const payload = {
+    body: {
+      message: 'render failed',
+      extra: {
+        jwt: secret,
+        api_key: secret,
+        apikey: secret,
+        owner_api_key: secret,
+        authorization: 'Bearer ' + secret,
+        refresh_token: secret,
+        session_key: secret,
+        token: secret,
+        deep: { nested: { token: secret, harmless: 'keep-me' } },
+      },
+    },
+    request: { url: 'https://console.example.test/cb?token=' + secret + '&page=2', query_string: 'jwt=' + secret + '&keep=1' },
+    username: 'plain-name',
+  };
+  const out = scrub(JSON.parse(JSON.stringify(payload)), fields);
+  const dumped = JSON.stringify(out);
+  assert.ok(!dumped.includes(secret), 'no secret value survives scrubbing');
+  for (const f of SCRUB_FIELDS) assert.match(String(out.body.extra[f]), /^\*+$/, f + ' is redacted');
+  assert.match(out.body.extra.deep.nested.token, /^\*+$/, 'nested token redacted');
+  assert.equal(out.body.extra.deep.nested.harmless, 'keep-me', 'near-miss survives');
+  assert.equal(out.username, 'plain-name');
+  assert.ok(out.request.url.includes('page=2') && out.request.query_string.includes('keep=1'), 'other query params survive');
+  // Negative control: without our fields the same payload leaks (proves the assertions bite).
+  const leaked = JSON.stringify(scrub(JSON.parse(JSON.stringify(payload)), ['password']));
+  assert.ok(leaked.includes(secret), 'control: scrubbing with no relevant fields leaks');
+}
+
 console.log('OK: rollbar config + plugin contract');
