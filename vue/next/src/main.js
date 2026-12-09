@@ -6,6 +6,7 @@ import './styles/theme.scss';
 import router from './router.js';
 import { pinia } from './pinia.js';
 import rollbarPlugin from './plugins/rollbar.js';
+import { installUi } from './ui/install.js';
 import Api from './core/api.js';
 import {
   apiHostname,
@@ -26,9 +27,11 @@ import { computeHostnames, installHostnames } from './hostnames.js';
 //   3  app.use(pinia)                   stores are creatable; guards call useXStore(pinia)
 //   4  app.use(createBootstrap())       the orchestrator registry at app level
 //   5  app.use(rollbarPlugin)           errorHandler + $rollbar/provide('rollbar'), or $rollbar = null
-//   6  app.use(router)                  LAST: the first navigation (and its async guard, which
+//   6  the ui primitives                confirm()/notify()/showModal controllers, cached once
+//                                       through app.runWithContext (needs step 4)
+//   7  app.use(router)                  LAST: the first navigation (and its async guard, which
 //                                       may POST /session/token) starts here
-//   7  app.mount('#app')                mount first; App.created awaits router.isReady() itself.
+//   8  app.mount('#app')                mount first; App.created awaits router.isReady() itself.
 //                                       Do NOT gate the mount on isReady(): that changes the
 //                                       request order the deep-link spec counts (two session
 //                                       token posts on a logged-out cold load).
@@ -59,5 +62,6 @@ app.config.globalProperties.$build = Object.freeze({
 app.use(pinia);
 app.use(createBootstrap());
 app.use(rollbarPlugin, { accessToken: rollbarAccessToken, environment, codeVersion: buildHash });
+installUi(app);
 app.use(router);
 app.mount('#app');

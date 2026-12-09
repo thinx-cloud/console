@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>THiNX UI contract harness</title>
+  </head>
+  <body>
+    <!--
+      Dev-server-only fixture for the Vue 3 Cypress oracle (03-05). Served by `vite` at
+      /contract/index.html; it is NOT a build input (vite builds only the root index.html), so
+      dist/ never contains it. It mounts the real src/ui/* primitives and the real Rollbar plugin.
+    -->
+    <div id="app"></div>
+    <script type="module" src="/contract/main.js"></script>
+  </body>
+</html>
