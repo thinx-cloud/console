@@ -192,6 +192,45 @@ jobs:
           registry: registry.thinx.cloud:5000
           tag: 'vue'
 
+  # Phase 3 (D3-09, D3-14): the Vue 3 Cypress oracle. A DEDICATED stage, not the unit-test job:
+  # that job installs with --ignore-scripts and never fetches the Cypress binary. Here the
+  # install still skips third-party lifecycle scripts and only the Cypress binary is fetched,
+  # explicitly. No credential is needed (the specs stub the API; run-oracle.sh starts Vite on
+  # 127.0.0.1:3000 with an empty API hostname). Until the first Vue 3 spec lands the stage
+  # reports that and passes, so it cannot go red before there is anything to run.
+  oracle_vue_next:
+
+    working_directory: /root/project/src
+
+    docker:
+      - image: thinxcloud/console-build-env:vue
+
+    steps:
+
+      - checkout
+
+      - run:
+          name: Install (no lifecycle scripts) and fetch the Cypress binary (Vue 3)
+          command: |
+            cd vue/next
+            yarn install --frozen-lockfile --ignore-scripts
+            ./node_modules/.bin/cypress install
+
+      - run:
+          name: Run the Vue 3 Cypress oracle
+          command: |
+            cd vue/next
+            if ls cypress/integration/*.spec.js >/dev/null 2>&1; then
+              bash scripts/run-oracle.sh --spec 'cypress/integration/**/*.spec.js' --config video=false
+            else
+              echo "oracle_vue_next: no Vue 3 oracle specs yet, nothing to run"
+            fi
+
+      - store_artifacts:
+          name: Collect screenshots
+          path: ./vue/next/cypress/screenshots
+          destination: oracle-screenshots
+
 workflows:
 
   main:
@@ -216,6 +255,10 @@ workflows:
       # same rationale as test_vue (--ignore-scripts, no credential needed).
       - test_vue_next:
           name: Test Vue 3 console
+
+      # Dedicated oracle stage (D3-14): needs the Cypress binary the unit-test job never fetches.
+      - oracle_vue_next:
+          name: Vue 3 Cypress oracle
 
       # - ggshield/scan:
       #     name: Scan using Gitguardian shield
