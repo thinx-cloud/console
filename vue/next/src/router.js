@@ -6,6 +6,8 @@ import PagePlaceholder from './pages/_placeholder/PagePlaceholder.vue';
 import Layout from './components/Layout/Layout.vue';
 import Login from './pages/Login/Login.vue';
 import ErrorPage from './pages/Error/Error.vue';
+import OAuthReturn from './pages/OAuthReturn/OAuthReturn.vue';
+import PasswordReset from './pages/PasswordReset/PasswordReset.vue';
 
 // Hash history: nginx only ever sees GET / plus assets and the API paths.
 // Every route points at PagePlaceholder until its real page lands. The parent /app now renders
@@ -29,9 +31,9 @@ const ADMIN_PATHS = ['/app/admin'];
 
 const routes = [
   { path: '/login', name: 'Login', component: Login },
-  { path: '/password-reset', name: 'PasswordReset', component: PagePlaceholder },
+  { path: '/password-reset', name: 'PasswordReset', component: PasswordReset },
   { path: '/error', name: 'Error', component: ErrorPage },
-  { path: '/oauth-return', name: 'OAuthReturn', component: PagePlaceholder },
+  { path: '/oauth-return', name: 'OAuthReturn', component: OAuthReturn },
   {
     path: '/app',
     name: 'Layout',
