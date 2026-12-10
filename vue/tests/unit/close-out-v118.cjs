@@ -1457,7 +1457,7 @@ check('L8 a missing or unrecognised platform sorts with unknown at the end; a mi
   const fleet = [
     { udid: 'p1', alias: 'b-dev', platform: 'arduino' },
     { udid: 'p2', platform: 'arduino' },
-    { udid: 'p3', alias: 'z', platform: 'esp-idf:foo' },
+    { udid: 'p3', alias: 'z', platform: 'weird:foo' },
     { udid: 'p4', alias: 'a' },
     { udid: 'p5', alias: 'm', platform: 'mongoose' },
     { udid: 'p6', alias: 42, platform: '' },
@@ -1466,7 +1466,7 @@ check('L8 a missing or unrecognised platform sorts with unknown at the end; a mi
   vm.sortBy = 'platform';
   assert.deepEqual(vm.filteredItems.map((d) => d.udid), ['p2', 'p1', 'p5', 'p6', 'p4', 'p3'], 'unknown group last, alias as text');
   const c = platformsMod().comparePlatformKeys;
-  [undefined, null, '', 'esp-idf:foo', 42].forEach((raw) => {
+  [undefined, null, '', 'weird:foo', 42].forEach((raw) => {
     assert.ok(c(raw, 'arduino') > 0, JSON.stringify(raw) + ' sorts after arduino');
     assert.equal(c(raw, 'unknown'), 0, JSON.stringify(raw) + ' is unknown');
   });

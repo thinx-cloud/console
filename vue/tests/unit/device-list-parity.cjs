@@ -224,6 +224,7 @@ const platforms = lazy(() => loadModule('utils/platforms.js'));
 
 const EXPECTED = {
   arduino: 'Arduino',
+  'esp-idf': 'ESP-IDF',
   platformio: 'Platform.io',
   nodemcu: 'NodeMCU',
   pine64: 'Pine64',
@@ -239,7 +240,9 @@ check('basePlatform maps known values onto their key and the rest onto unknown',
   const cases = [
     ['arduino:esp8266', 'arduino'], ['PlatformIO', 'platformio'], [' nodemcu ', 'nodemcu'],
     ['', 'unknown'], [null, 'unknown'], [undefined, 'unknown'], ['unknown', 'unknown'],
-    ['unknown_platform', 'unknown'], ['foo', 'unknown'], ['esp-idf:foo', 'unknown'],
+    ['unknown_platform', 'unknown'], ['foo', 'unknown'], ['weird:foo', 'unknown'],
+    // esp-idf is a known platform since #589; the board suffix is dropped (collapses to the key).
+    ['esp-idf:foo', 'esp-idf'], ['esp-idf:esp32s3', 'esp-idf'],
     // The backend's MicroPython plugin reports "python" (44 WR-01).
     ['python', 'micropython'], ['Python', 'micropython'], ['python:esp32', 'micropython'],
     // The API also accepts "mongooseos" for MongooseOS (deployment.js supportedPlatform).
@@ -248,12 +251,13 @@ check('basePlatform maps known values onto their key and the rest onto unknown',
   cases.forEach(([raw, key]) => assert.equal(basePlatform(raw), key, JSON.stringify(raw)));
 });
 
-check('PLATFORMS holds exactly the nine palette keys and labels; only sigfox has build false', () => {
+check('PLATFORMS holds exactly the ten palette keys and labels; sigfox and esp-idf have build false', () => {
   const { PLATFORMS } = platforms();
   assert.deepEqual(Object.keys(PLATFORMS).sort(), Object.keys(EXPECTED).sort());
   Object.keys(EXPECTED).forEach((k) => {
     assert.equal(PLATFORMS[k].label, EXPECTED[k], k);
-    assert.equal(PLATFORMS[k].build, k !== 'sigfox', k + ' build');
+    // esp-idf (#589) is vendor-firmware only like sigfox (no THiNX builder; deployment.js parity).
+    assert.equal(PLATFORMS[k].build, k !== 'sigfox' && k !== 'esp-idf', k + ' build');
   });
 });
 
@@ -308,7 +312,7 @@ check('PlatformBullet renders the Micropython bullet for the backend value pytho
 });
 
 check('PlatformBullet renders unknown for unknown_platform, empty and null, never the input', () => {
-  ['unknown_platform', '', null, 'esp-idf:foo'].forEach((raw) => {
+  ['unknown_platform', '', null, 'weird:foo'].forEach((raw) => {
     const v = renderBullet(raw);
     assert.deepEqual(classList(v).sort(), ['platform-bullet', 'platform-unknown'], String(raw));
     assert.equal(textOf(v), 'unknown', String(raw));
