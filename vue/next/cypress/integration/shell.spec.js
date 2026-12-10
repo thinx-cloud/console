@@ -10,6 +10,7 @@
 // Selectors are data-cy hooks and ids only.
 
 const HASH_RE = /^[0-9a-f]{7}$/i;
+const API = '/api/v2';
 
 describe('Shell frame (Vue 3)', function() {
 
@@ -67,11 +68,17 @@ describe('Shell frame (Vue 3)', function() {
       cy.get('[data-cy=nav-admin-users]').should('contain.text', 'Admin Users').and('have.attr', 'href', '#/app/admin/users');
     });
 
-    it('Should hide the ADMIN section for the {} profile sentinel (nothing has fetched it)', function() {
+    it('Should hide the ADMIN section when the profile fetch fails — the {} sentinel fails closed', function() {
       cy.stubThinxApi();
+      // The real Header (03-09) fetches the profile once on Layout mount, so the old "nothing has
+      // fetched it" setup no longer yields the {} sentinel. Make that one fetch FAIL instead: the
+      // Header swallows it (keeps the empty name), the profile store stays the {} sentinel, and the
+      // ADMIN nav must still be hidden — fail closed on the sentinel, not only on a loaded non-admin.
+      // The fetch-once count itself is covered authoritatively by header.spec.js.
+      cy.intercept({ method: 'GET', pathname: `${API}/profile` }, { statusCode: 500, body: {} }).as('getProfileFail');
       cy.visitApp('/#/app/dashboard', { session: true });
       cy.get('[data-cy=sidebar-logo]').should('be.visible');
-      cy.get('@getProfile.all').should('have.length', 0);
+      cy.wait('@getProfileFail');
       cy.get('[data-cy=nav-section-admin]').should('not.exist');
       cy.get('[data-cy=nav-admin-users]').should('not.exist');
     });
