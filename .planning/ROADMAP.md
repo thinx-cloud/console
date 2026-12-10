@@ -145,15 +145,15 @@ Plans:
   3. The shell (Layout, Header, Sidebar, Footer, ImpersonationBanner) renders in the ported Bootstrap 5.3 theme: `variant="default"` renders, checkboxes look right, and the impersonation countdown ticks and stops when the banner unmounts (no leaked timer).
   4. `useConfirm()` resolves true only on an explicit OK and treats Esc, backdrop and a thrown error as cancel, keeps the "Keep editing" focus contract, and works from a `beforeRouteLeave` guard outside `setup()`. `notify()` toasts appear at 10 s by default and 2 s for copy confirmations, and the alert, tabs and checkbox wrappers pass contract tests. No `[Vue warn]` is emitted.
   5. An error thrown in a Vue 3 component reaches Rollbar through the hand-written plugin with `token`/`jwt`/`api_key` fields redacted, and the token guard, `scrubFields`, `scrubTelemetryInputs`, capture flags, `environment`/`code_version` and `source_map_enabled:false` are unchanged from Vue 2.
-**Plans**: 6/9 plans executed
+**Plans**: 8/9 plans executed
 - [x] 03-01-PLAN.md
 - [x] 03-02-PLAN.md
 - [x] 03-03-PLAN.md
 - [x] 03-04-PLAN.md
 - [x] 03-05-PLAN.md
 - [x] 03-06-PLAN.md
-- [ ] 03-07-PLAN.md
-- [ ] 03-08-PLAN.md
+- [x] 03-07-PLAN.md
+- [x] 03-08-PLAN.md
 - [ ] 03-09-PLAN.md
 **UI hint**: yes
 
@@ -260,7 +260,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|-----------|----------------|--------|-----------|
 | 1. Spikes, Parity Oracle & Dead-Code Cleanup | v2.0 | 13/13 | Complete    | 2026-12-03 |
 | 2. Toolchain & Dark Delivery Skeleton | v2.0 | 4/4 | Complete    | 2026-12-09 |
-| 3. Shell, Auth & UI Primitive Layer | v2.0 | 6/9 | In Progress | - |
+| 3. Shell, Auth & UI Primitive Layer | v2.0 | 8/9 | In Progress | - |
 | 4. Pinia Stores & Ported Logic Tests | v2.0 | 0/TBD | Not started | - |
 | 5. Fleet Management Views | v2.0 | 0/TBD | Not started | - |
 | 6. History, Account, Transformers & Dashboard Views | v2.0 | 0/TBD | Not started | - |

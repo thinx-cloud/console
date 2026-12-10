@@ -29,12 +29,12 @@ See: `.planning/PROJECT.md` (updated 2026-12-03 after Phase 01)
 
 ## Current Position
 
-Phase: 02 (Toolchain & Dark Delivery Skeleton) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 02
-Last activity: 2026-12-08 — Phase 02 execution started
+Phase: 03 (Shell, Auth & UI Primitive Layer) — CODE COMPLETE, awaiting operator canary
+Plan: 9 of 9 (all code done; 03-09 Task 3 = blocking-human canary checkpoint, PENDING)
+Status: Phase 03 code complete; all automated gates green; operator sign-off required to close
+Last activity: 2026-12-10 — Phase 03 waves 7-8 executed; quick task 261209-wvz (esp-idf #589) shipped
 
-Progress: [███░░░░░░░] 25%
+Progress: [██████████] Phase 03 code 9/9; pending operator canary, then Phases 4-8
 
 ## Performance Metrics
 
@@ -137,9 +137,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:26:31.203Z
-Stopped at: Phase 3 UI-SPEC approved
-Resume file: .planning/phases/03-shell-auth-ui-primitive-layer/03-UI-SPEC.md
+Last session: 2026-12-10
+Stopped at: Phase 3 CODE COMPLETE (9/9 plans; waves 7-8 = 03-08 shell frame, 03-07 auth pages, 03-09 Tasks 1-2 Header/Notifications/ImpersonationBanner). Blocked on 03-09 Task 3 — the operator visual-parity (459/460·767/768·991/992 px vs Vue 2) + live OAuth/password-reset canary walk via the `thx_console=next` cookie on console.thinx.cloud (resume signal "approved"). Also shipped quick task 261209-wvz (esp-idf platform, issue #589; commits 990882a/24d80c8, not deployed).
+Resume file: .planning/phases/03-shell-auth-ui-primitive-layer/03-09-PLAN.md (Task 3 checkpoint)
 
 Phase 01 state:
 - All 13 plans complete. Production deploy live and proven (console e934084, image …5a8c3504; served-bundle symbol proof passed).
