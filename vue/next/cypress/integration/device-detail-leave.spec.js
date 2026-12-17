@@ -199,17 +199,26 @@ describe('Device Detail (Vue 3)', function() {
 
     it('Should show the in-modal copy for a blank and a duplicate transformer name', function() {
       visit();
-      // The in-modal duplicate check reads the async transformers store (getTransformers()).
-      // visit() only waits for @getDevices, so without this the modal's duplicate assertion
-      // races the transformers fetch — fine locally, but it loses on slow cold-start CI and the
-      // 'already exists' alert never renders (the blank-name check is store-independent and still
-      // passes, which is exactly the observed flake). Wait for the list to land first.
-      cy.get('[data-cy=transformer-checkboxes] input[value=utid-1]').should('exist');
       cy.contains('[data-cy=card-transformers] button', 'Create & Assign').click();
       cy.get('#device-transformer-modal').should('be.visible');
+      // Blank name first.
       cy.get('[data-cy=device-transformer-ok]').click();
       cy.get('#device-transformer-modal .alert-danger').should('contain', 'Enter a transformer name.');
-      cy.get('#device-transformer-name').type('passthrough');
+      // Duplicate name. createTransformer reads transformerForm.alias synchronously on @ok; the CI
+      // oracle (job 938) screenshotted the Name input EMPTY with the blank-name alert still up at
+      // submit — the typed value had not landed in the input (and so not in the model) when the
+      // click fired, so the duplicate branch was skipped and 'Enter a transformer name.' persisted.
+      // Assert the value actually stuck before clicking OK (re-typing if a re-render dropped it) so
+      // the handler can never see an empty alias. (Store timing is not the cause: the Create & Assign
+      // button only renders once this.device is set, which loadDevice gates on fetchTransformers.)
+      const typeAlias = (attempt = 0) => {
+        cy.get('#device-transformer-name').should('be.visible').clear().type('passthrough');
+        cy.get('#device-transformer-name').invoke('val').then((v) => {
+          if (v !== 'passthrough' && attempt < 3) typeAlias(attempt + 1);
+        });
+      };
+      typeAlias();
+      cy.get('#device-transformer-name').should('have.value', 'passthrough');
       cy.get('[data-cy=device-transformer-ok]').click();
       cy.get('#device-transformer-modal .alert-danger').should('contain', 'A transformer with this name already exists.');
       cy.get('[data-cy=device-transformer-cancel]').click();
