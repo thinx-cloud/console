@@ -60,11 +60,31 @@ function tagResolves(cwd) {
   }
 }
 
-// Parse `git log -z --format=%H%x1f%B <range> -- vue ':!vue/next'` into
-// [{ sha, subject, body }]. -z terminates each commit record with NUL; the
+// Resolve the current branch's upstream tracking ref (e.g. origin/main), or null
+// when there is none (detached HEAD, no tracking branch, a CI checkout). It lets
+// the guard gate only what THIS push would add, never already-published history.
+function upstreamRef(cwd) {
+  try {
+    return git(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}']).trim() || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Parse `git log -z --format=%H%x1f%B <range> [--not <excludeRef>] -- vue ':!vue/next'`
+// into [{ sha, subject, body }]. -z terminates each commit record with NUL; the
 // 0x1f unit separator splits the sha from the (possibly multi-line) body.
-function inScopeCommits(cwd, range) {
-  const out = git(cwd, ['log', '-z', '--format=%H%x1f%B', range, '--', 'vue', ':!vue/next']);
+//
+// excludeRef (the upstream, when there is one) drops commits already reachable from
+// it: a Vue 2 commit that is already upstream was gated when it was first pushed, and
+// must not re-block every later push of a branch that merely contains it — e.g. a
+// Dependabot bump landed on origin/main via a GitHub merge (which never runs this
+// local hook) would otherwise fail every subsequent `git push origin main` forever.
+function inScopeCommits(cwd, range, excludeRef) {
+  const args = ['log', '-z', '--format=%H%x1f%B', range];
+  if (excludeRef) args.push('--not', excludeRef);
+  args.push('--', 'vue', ':!vue/next');
+  const out = git(cwd, args);
   const commits = [];
   for (const record of out.split('\u0000')) {
     if (!record) continue;
@@ -111,9 +131,10 @@ function run(argv, emit, cwdOverride) {
     return 0;
   }
 
+  const upstream = upstreamRef(cwd);
   let commits;
   try {
-    commits = inScopeCommits(cwd, `${TAG}..HEAD`);
+    commits = inScopeCommits(cwd, `${TAG}..HEAD`, upstream);
   } catch (error) {
     emit(`error: git log failed: ${String(error.message || error).split('\n')[0]}`);
     return 2;
@@ -125,7 +146,8 @@ function run(argv, emit, cwdOverride) {
     emit(`FAIL: ${violations.length} in-scope commit(s) since ${TAG} lack a Vue2-Freeze: security|rollback|parity-fix <reason> trailer`);
     return 1;
   }
-  emit(`OK: ${commits.length} in-scope commit(s) since ${TAG}, all trailered`);
+  const scope = upstream ? ` (new since ${upstream}; already-pushed commits excluded)` : '';
+  emit(`OK: ${commits.length} in-scope commit(s) since ${TAG}${scope}, all trailered`);
   return 0;
 }
 
@@ -192,6 +214,39 @@ function selftest() {
     writeCommit('vue/next/src/main.ts', 'export const x = 1;\n', 'feat(next): vue3 work, no trailer');
     r = exec([], tmp);
     check('out-of-scope vue/next commit does not fail', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
+
+    // UPSTREAM EXCLUSION: a commit already on @{upstream} is history that was gated
+    // when it was first pushed; it must not re-block later pushes. Only commits new
+    // to this push (not reachable from the upstream) are checked. A separate repo with
+    // a tracking branch isolates this from the cases above.
+    const up = fs.mkdtempSync(path.join(tmp, 'upstream-'));
+    const GU = (...args) => git(up, args);
+    GU('init', '-q');
+    GU('config', 'user.email', 'selftest@example.com');
+    GU('config', 'user.name', 'selftest');
+    GU('config', 'commit.gpgsign', 'false');
+    const writeCommitUp = (relPath, content, message) => {
+      const full = path.join(up, relPath);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content);
+      GU('add', '-A');
+      GU('commit', '-q', '-m', message);
+    };
+    writeCommitUp('vue/src/app.js', 'var a=1;\n', 'feat(base): seed vue tree');
+    GU('tag', '-a', TAG, '-m', 'freeze baseline');
+    // A published, untrailered in-scope commit, parked on a tracked branch.
+    writeCommitUp('vue/src/app.js', 'var a=2;\n', 'build(deps): published bump, no trailer');
+    GU('branch', 'published');
+    GU('branch', '--set-upstream-to=published');
+    // A new, untrailered in-scope commit on top: this is what the push would add.
+    writeCommitUp('vue/src/app.js', 'var a=3;\n', 'fix(app): new untrailered change');
+    r = exec([], up);
+    check('upstream: new untrailered commit is flagged', r.code === 1 && r.lines.some((l) => /new untrailered change/.test(l)), `code=${r.code} ${r.lines.join('|')}`);
+    check('upstream: already-published commit is not re-flagged', !r.lines.some((l) => /published bump, no trailer/.test(l)), r.lines.join('|'));
+    // GREEN once the new commit carries a trailer.
+    GU('commit', '-q', '--amend', '-m', 'fix(app): new change with trailer\n\nVue2-Freeze: security patch a sink');
+    r = exec([], up);
+    check('upstream: trailered new commit exits 0', r.code === 0, `code=${r.code} ${r.lines.join('|')}`);
 
     // TAG HANDLING: a repo with no tag warns + exits 0 non-strict, fails under --strict.
     const bare = fs.mkdtempSync(path.join(tmp, 'notag-'));
