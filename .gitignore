@@ -21,3 +21,6 @@ vue/next/cypress/screenshots
 vue/next/cypress/videos
 # Nightshift plan artifacts (keep out of version control)
 .nightshift-plan
+# GSD per-session state (generated from ROADMAP/STATE each session; gitignored like the parent repo)
+/.planning/state.json
+/.planning/milestone.lock
