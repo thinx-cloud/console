@@ -8,32 +8,17 @@
       >
         <p class="widget-auth-info">Use your username to sign in.</p>
         <form class="mt" @submit.prevent="login">
-          <b-alert class="alert-sm" variant="danger" :show="!!errorMessage" data-cy="login-error">
+          <AppAlert class="alert-sm" variant="danger" :show="!!errorMessage" data-cy="login-error">
             {{ errorMessage }}
-          </b-alert>
+          </AppAlert>
 
-          <!--
-          <b-form-group label="Email" label-for="email">
-            <b-input-group>
-              <b-input-group-text slot="prepend"><i class="la la-user text-white"></i></b-input-group-text>
-              <input id="email"
-                     ref="email"
-                     class="form-control input-transparent pl-3"
-                     type="email"
-                     required
-                     placeholder="Email"/>
-            </b-input-group>
-          </b-form-group>
--->
           <b-form-group label="Username" label-for="username">
             <b-input-group>
-              <b-input-group-text slot="prepend"
-                ><i class="la la-user text-white"></i
-              ></b-input-group-text>
+              <b-input-group-text><i class="la la-user text-white"></i></b-input-group-text>
               <input
                 id="username"
                 ref="username"
-                class="form-control input-transparent pl-3"
+                class="form-control input-transparent ps-3"
                 type="text"
                 autocomplete="username"
                 required
@@ -43,13 +28,11 @@
           </b-form-group>
           <b-form-group label="Password" label-for="password">
             <b-input-group>
-              <b-input-group-text slot="prepend"
-                ><i class="la la-lock text-white"></i
-              ></b-input-group-text>
+              <b-input-group-text><i class="la la-lock text-white"></i></b-input-group-text>
               <input
                 id="password"
                 ref="password"
-                class="form-control input-transparent pl-3"
+                class="form-control input-transparent ps-3"
                 type="password"
                 autocomplete="current-password"
                 required
@@ -67,7 +50,7 @@
                 size="sm"
                 variant="light"
                 class="social-button social-button--google"
-                :href="this.$hostnames.API + '/oauth/google' + oauthReturnQuery"
+                :href="$hostnames.API + '/oauth/google' + oauthReturnQuery"
               >
                 <i class="fa fa-google"></i> Login with Google
               </b-button>
@@ -75,13 +58,13 @@
                 size="sm"
                 variant="dark"
                 class="social-button social-button--github"
-                :href="this.$hostnames.API + '/oauth/github' + oauthReturnQuery"
+                :href="$hostnames.API + '/oauth/github' + oauthReturnQuery"
               >
                 <i class="fa fa-github"></i> Login with GitHub
               </b-button>
             </div>
             <p class="widget-auth-info mt-4">Don't have an account? Sign up now!</p>
-            <router-link class="d-block text-center mb-4" to="login"
+            <router-link class="d-block text-center mb-4" to="/login"
               >Create an Account</router-link
             >
           </div>
@@ -93,16 +76,17 @@
 </template>
 
 <script>
-import Widget from "@/components/Widget/Widget";
-import AppFooter from "@/components/AppFooter/AppFooter";
-import { mapGetters, mapActions } from "vuex";
-import hostnameMixin from "@/mixins/hostnames";
-import { fetchWithCsrf, isCsrfRejection, reportCsrfRejection, CSRF_REJECTED_MESSAGE } from "@/utils/cookies";
+import Widget from "@/components/Widget/Widget.vue";
+import AppFooter from "@/components/AppFooter/AppFooter.vue";
+import AppAlert from "@/ui/AppAlert.vue";
+import { mapActions, mapState } from "pinia";
+import { useAuthStore } from "@/stores/auth.js";
+import { useProfileStore } from "@/stores/profile.js";
+import { fetchWithCsrf, isCsrfRejection, reportCsrfRejection, CSRF_REJECTED_MESSAGE } from "@/utils/cookies.js";
 
 export default {
   name: "LoginPage",
-  components: { Widget, AppFooter },
-  mixins: [hostnameMixin],
+  components: { Widget, AppFooter, AppAlert },
   data() {
     return {
       errorMessage: null,
@@ -119,35 +103,27 @@ export default {
     },
   },
   methods: {
-    ...mapActions({
-      persistSession: "auth/persistSession",
-      hydrateSession: "auth/hydrateSession",
-      fetchProfile: "profile/fetchProfile",
-      isTokenValid: "auth/isTokenValid",
-    }),
-    ...mapGetters({
-      isAuthenticated: "auth/isAuthenticated",
-      getProfile: "profile/getProfile",
-    }),
+    ...mapActions(useAuthStore, ["persistSession", "hydrateSession", "isTokenValid", "setUser"]),
+    ...mapActions(useProfileStore, ["fetchProfile", "saveProfile"]),
+    // Pinia's mapState wrapper, placed in methods (v1.999 convention), reads the store through
+    // this.$pinia and returns the getter VALUE, so this.isAuthenticated()/this.getProfile() match
+    // the Vue 2 Vuex mapGetters call shape.
+    ...mapState(useAuthStore, ["isAuthenticated"]),
+    ...mapState(useProfileStore, ["getProfile"]),
     async pushIfNeeded(location) {
+      // vue-router 4 resolves a duplicate push with a NavigationFailure instead of throwing
+      // NavigationDuplicated, so the early return is all that is left of the Vue 2 try/catch.
       if (this.$route.fullPath === location) {
         return;
       }
-
-      try {
-        await this.$router.push(location);
-      } catch (error) {
-        if (!error || error.name !== "NavigationDuplicated") {
-          throw error;
-        }
-      }
+      await this.$router.push(location);
     },
     async login(e) {
       e.preventDefault();
       this.errorMessage = null;
       const usernameValue = this.$refs.username.value;
       const passwordValue = this.$refs.password.value;
-      
+
       if (usernameValue.length === 0 || passwordValue.length === 0) {
         this.errorMessage = "Enter both username and password.";
         return;
@@ -214,13 +190,13 @@ export default {
       if (this.isAuthenticated()) {
         // Drop whatever account the store still holds first: a failed read below then
         // leaves {}, never a previous account's admin flag (48.1-REVIEW WR-01).
-        this.$store.commit("profile/saveProfile", {});
+        this.saveProfile({});
         try {
           await this.fetchProfile();
         } catch (profileError) {
           // A failed profile read must not block sign-in; the Header retries (audit W2).
         }
-        this.$store.commit("auth/setUser", this.getProfile());
+        this.setUser(this.getProfile());
         await this.pushIfNeeded("/app/dashboard");
       } else {
         this.errorMessage = "Token expired";

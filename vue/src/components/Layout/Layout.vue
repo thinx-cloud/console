@@ -4,48 +4,48 @@
   <Sidebar />
   <ImpersonationBanner />
   <div ref="content" class="content animated fadeInUp">
-    <transition name="router-animation">
-      <router-view />
-    </transition>
+    <router-view v-slot="{ Component }">
+      <transition name="router-animation">
+        <component :is="Component" />
+      </transition>
+    </router-view>
   </div>
   <AppFooter variant="layout" />
 </div>
 </template>
 
 <script>
-import { mapState, mapActions } from 'vuex';
+import { mapState, mapActions } from 'pinia';
+import { useLayoutStore } from '@/stores/layout.js';
 
-import Sidebar from '@/components/Sidebar/Sidebar';
-import Header from '@/components/Header/Header';
-import ImpersonationBanner from '@/components/ImpersonationBanner/ImpersonationBanner';
-import AppFooter from '@/components/AppFooter/AppFooter';
-// Removed: Helper (Flatlogic template "Configuration" panel — Purchase / Go FULL / Documentation / social-sharing).
-// Not part of THiNX product surface; was leftover from the light-blue-vue template.
-
-import './Layout.scss';
+import Sidebar from '@/components/Sidebar/Sidebar.vue';
+import Header from '@/components/Header/Header.vue';
+import ImpersonationBanner from '@/components/ImpersonationBanner/ImpersonationBanner.vue';
+import AppFooter from '@/components/AppFooter/AppFooter.vue';
+// Removed: Helper (Flatlogic template "Configuration" panel). Not part of THiNX product surface.
 
 export default {
   name: 'Layout',
   components: { Sidebar, Header, ImpersonationBanner, AppFooter },
   methods: {
-    ...mapActions(
-      'layout', ['switchSidebar', 'changeSidebarActive'],
-    ),
-  },
-  computed: {
-    ...mapState('layout', {
-      sidebarClose: state => state.sidebarClose,
-    }),
-  },
-  created() {
-    // 
-  },
-  mounted() {
-    this.$refs.content.addEventListener('animationend', () => {
+    ...mapActions(useLayoutStore, ['switchSidebar', 'changeSidebarActive']),
+    // Named handler so beforeUnmount can remove the exact listener (Vue 3 hygiene: no leak).
+    onAnimationEnd() {
       this.$refs.content.classList.remove('animated');
       this.$refs.content.classList.remove('fadeInUp');
-    });
-  }
+    },
+  },
+  computed: {
+    ...mapState(useLayoutStore, {
+      sidebarClose: (state) => state.sidebarClose,
+    }),
+  },
+  mounted() {
+    this.$refs.content.addEventListener('animationend', this.onAnimationEnd);
+  },
+  beforeUnmount() {
+    this.$refs.content.removeEventListener('animationend', this.onAnimationEnd);
+  },
 };
 </script>
 

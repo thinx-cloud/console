@@ -9,8 +9,8 @@
         <b-col md="4" sm="6" class="mb-3" v-for="card in metricCards" :key="card.label">
           <b-card :class="'text-white bg-' + card.variant" data-cy="metric-card">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <div class="font-weight-bold">{{ card.label }}</div>
-              <i :class="'fa fa-2x ' + card.icon" style="opacity:0.4" />
+              <div class="fw-bold">{{ card.label }}</div>
+              <i :class="'fa fa-2x ' + card.icon" style="opacity:0.4" aria-hidden="true" />
             </div>
             <div class="small">
               <div>Today: <strong>{{ card.today }}</strong></div>
@@ -28,21 +28,21 @@
             <div class="mb-3">
               <b-button
                 size="sm"
-                class="mr-1"
+                class="me-1"
                 data-cy="chart-range-7"
                 :variant="chartRange === 7 ? 'primary' : 'outline-secondary'"
                 @click="chartRange = 7"
               >7 days</b-button>
               <b-button
                 size="sm"
-                class="mr-1"
+                class="me-1"
                 data-cy="chart-range-31"
                 :variant="chartRange === 31 ? 'primary' : 'outline-secondary'"
                 @click="chartRange = 31"
               >31 days</b-button>
               <b-button
                 size="sm"
-                class="mr-1"
+                class="me-1"
                 data-cy="chart-range-365"
                 :variant="chartRange === 365 ? 'primary' : 'outline-secondary'"
                 @click="chartRange = 365"
@@ -103,7 +103,7 @@
                         @click="downloadArtifact(item)"
                       >Download</b-button>
                     </span>
-                    <span v-else data-cy="build-no-log"><span aria-hidden="true">—</span><span class="sr-only">No build log</span></span>
+                    <span v-else data-cy="build-no-log"><span aria-hidden="true">—</span><span class="visually-hidden">No build log</span></span>
                   </td>
                 </tr>
               </tbody>
@@ -113,23 +113,33 @@
         </b-col>
       </b-row>
     </div>
-    <BuildLogDialog ref="buildLogDialog" />
+    <!-- No BuildLogDialog here: the app hosts exactly one (Notifications.vue). "View" asks for it
+         through openBuildLog() from @/ui/buildLogDialog.js, as History does. -->
   </div>
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex';
-import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog';
-import BuildLogDialog from '@/components/BuildLogDialog/BuildLogDialog';
+import { mapState, mapActions } from 'pinia';
+import { useStatsStore } from '@/stores/stats.js';
+import { useAuditlogStore } from '@/stores/auditlog.js';
+import { useBuildlogStore } from '@/stores/buildlog.js';
+import { useDevicesStore } from '@/stores/devices.js';
+import { useProfileStore } from '@/stores/profile.js';
+import { useAuthStore } from '@/stores/auth.js';
+import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog.js';
+import { openBuildLog as requestBuildLog } from '@/ui/buildLogDialog.js';
+import { devicePins } from '@/utils/deviceGeo.js';
+import DeviceMap from '@/components/DeviceMap/DeviceMap.vue';
 import CheckinsTimeline from './components/CheckinsTimeline/CheckinsTimeline.vue';
-import DeviceMap from '@/components/DeviceMap/DeviceMap';
-import { devicePins } from '@/utils/deviceGeo';
-import hostnameMixin from '@/mixins/hostnames';
 
+// Dashboard (DASH-01..05), ported from vue/src/pages/Visits/Visits.vue (D-01, D-06): Options API,
+// store getters and actions mapped inside methods:. The timeline is the chart.js 4 rewrite.
+//
+// The shared BuildLogDialog is NOT mounted here: Notifications.vue hosts the one dialog in the app
+// (the frozen parity check asserts a single dialog per page).
 export default {
-  name: "Dashboard",
-  mixins: [hostnameMixin],
-  components: { CheckinsTimeline, BuildLogDialog, DeviceMap },
+  name: 'Dashboard',
+  components: { CheckinsTimeline, DeviceMap },
   data() {
     return {
       loading: true,
@@ -201,8 +211,10 @@ export default {
     mapPins() {
       return devicePins(this.getDevices());
     },
+    // getTimeline() is null when the stats carry no timeline: guard before reading CHECKINS.
     timelineCheckins() {
-      return (this.getTimeline() && this.getTimeline().CHECKINS) || [];
+      const timeline = this.getTimeline();
+      return (timeline && timeline.CHECKINS) || [];
     },
   },
   created() {
@@ -213,8 +225,14 @@ export default {
       if (!val) return '—';
       return new Date(val).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     },
-    ...mapGetters({ getStats: 'stats/getStats', getToday: 'stats/getToday', getTimeline: 'stats/getTimeline', getDevices: 'devices/getItems', getAudit: 'auditlog/getItems', getBuildLog: 'buildlog/getItems', getProfile: 'profile/getProfile' }),
-    ...mapActions({ fetchDashboard: 'stats/fetchDashboard', fetchToday: 'stats/fetchToday', fetchDevices: 'devices/fetchItems' }),
+    ...mapState(useStatsStore, { getStats: 'getStats', getToday: 'getToday', getTimeline: 'getTimeline' }),
+    ...mapState(useDevicesStore, { getDevices: 'getItems' }),
+    ...mapState(useAuditlogStore, { getAudit: 'getItems' }),
+    ...mapState(useBuildlogStore, { getBuildLog: 'getItems' }),
+    ...mapState(useProfileStore, { getProfile: 'getProfile' }),
+    ...mapState(useAuthStore, { getAccessToken: 'getAccessToken' }),
+    ...mapActions(useStatsStore, ['fetchDashboard', 'fetchToday']),
+    ...mapActions(useDevicesStore, { fetchDevices: 'fetchItems' }),
     extractMetric(data, key) {
       if (!data) return 0;
       // InfluxDB v2 series format: [{series:[{name,columns,values}]}]
@@ -249,9 +267,9 @@ export default {
     openDevice(udid) {
       if (udid) this.$router.push({ name: 'DeviceDetail', params: { udid } });
     },
-    // The dialog refuses a row without a build_id, a second guard behind the template (UI-B13).
+    // Opens the one shared dialog on this build (a build without a build_id changes nothing).
     openBuildLog(build) {
-      this.$refs.buildLogDialog.open(build);
+      requestBuildLog(build);
     },
     async loadData() {
       this.loading = true;
@@ -267,6 +285,11 @@ export default {
       this.buildItems = this.getBuildLog() || [];
       this.loading = false;
     },
+    // DASH-04, ported as-is for parity: the button and this handler exist so the frozen oracle
+    // finds [data-cy=build-download]. The path stays non-functional exactly as in Vue 2
+    // (OPS-builder-broken); this is NOT new download capability and the builder is not fixed here.
+    // Only the Vuex-isms are rewired: the access token comes from the Pinia auth store and the API
+    // host from the installed $hostnames. Nothing here logs the token.
     async downloadArtifact(item) {
       if (!item.build_id) return;
       const profile = this.getProfile() || {};
@@ -274,7 +297,7 @@ export default {
       const headers = {
         'Content-Type': 'application/json',
       };
-      const accessToken = this.$store.$api.accessToken;
+      const accessToken = this.getAccessToken();
       if (accessToken) {
         headers.Authorization = 'Bearer ' + accessToken;
       }

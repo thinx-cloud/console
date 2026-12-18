@@ -7,7 +7,8 @@
 
 <script>
 // A world map with one circle pin per entry of `pins` (see devicePins() in utils/deviceGeo.js).
-// amCharts 4 and its bundled world geodata are loaded as a separate chunk from this origin:
+// amCharts 4 and its bundled world geodata are loaded by dynamic import (Vite splits them into
+// separate chunks) from this origin:
 // no tiles, scripts or fonts come from anywhere else, so the console CSP needs no new host.
 // Tooltips are plain SVG text set from each pin's pre-escaped `tooltip`, never HTML.
 import { pinBounds } from '@/utils/deviceGeo';
@@ -25,6 +26,7 @@ export default {
     clickable: { type: Boolean, default: false },
     maxZoomLevel: { type: Number, default: 64 },
   },
+  emits: ['select'],
   data() {
     return { loadError: false };
   },
@@ -43,9 +45,9 @@ export default {
     this.destroyed = false;
     this.chart = null;
     Promise.all([
-      import(/* webpackChunkName: "device-map" */ '@amcharts/amcharts4/core'),
-      import(/* webpackChunkName: "device-map" */ '@amcharts/amcharts4/maps'),
-      import(/* webpackChunkName: "device-map" */ '@amcharts/amcharts4-geodata/worldLow'),
+      import('@amcharts/amcharts4/core'),
+      import('@amcharts/amcharts4/maps'),
+      import('@amcharts/amcharts4-geodata/worldLow'),
     ]).then(([am4core, am4maps, geodata]) => {
       if (this.destroyed) return;
       this.createChart(am4core, am4maps, geodata.default || geodata);
@@ -55,7 +57,7 @@ export default {
       console.warn('Device map unavailable:', err && err.message);
     });
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.destroyed = true;
     if (this.chart) {
       this.chart.dispose();

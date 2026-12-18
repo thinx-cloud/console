@@ -22,7 +22,7 @@
             <i :class="statusGlyph(build)" />
           </span>
         </span>
-        <time class="text-link help float-right">{{ formatDate(build.date) }}</time>
+        <time class="text-link help float-end">{{ formatDate(build.date) }}</time>
         <span class="notification-title text-ellipsis">{{ build.name || shortUdid(build.udid) }}</span>
         <span class="notification-meta deemphasize text-ellipsis">
           <span :class="statusTextClass(build)">{{ build.status || '—' }}</span>
@@ -33,27 +33,35 @@
     <BuildLogDialog ref="buildLogDialog" />
     <footer class="text-sm footer px-4 py-2">
       <router-link to="/app/history/builds" class="fs-mini">See all builds</router-link>
-      <b-button
+      <IconButton
+        class="float-end"
+        :icon="isLoad ? 'la la-refresh la-spin' : 'la la-refresh'"
+        label="Refresh"
         variant="link"
+        :disabled="isLoad"
         @click="loadNotifications"
-        :class="{disabled: isLoad, 'btn-xs float-right py-0': true}"
-      >
-        <span v-if="isLoad"><i class="la la-refresh la-spin" /> Loading...</span>
-        <i v-else class="la la-refresh" />
-      </b-button>
+      />
     </footer>
   </section>
 </template>
 
 <script>
-import BuildLogDialog from '@/components/BuildLogDialog/BuildLogDialog';
-import Vue from 'vue';
-import { mapActions, mapGetters } from 'vuex';
-import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog';
+import { mapState, mapActions } from 'pinia';
+import BuildLogDialog from '@/components/BuildLogDialog/BuildLogDialog.vue';
+import IconButton from '@/components/IconButton/IconButton.vue';
+import { useBuildlogStore } from '@/stores/buildlog.js';
+import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog.js';
+import { buildLogRequest } from '@/ui/buildLogDialog.js';
 
+// Mechanical Vue 2 -> Vue 3 port of vue/src/components/Notifications/Notifications.vue (D3-10):
+// the store getters and actions come from Pinia mapState/mapActions kept in methods (Pattern 2, so
+// this.getBuildLog() still returns the items value), and direct assignment replaces the former
+// reactive-set call. The
+// dropdown body shows "Loading..." then up to 10 recent builds (slice(0, 10)) or the muted
+// "No recent builds." line, and a row-click opens BuildLogDialog (the first real AppModal consumer).
 export default {
   name: 'Notification',
-  components: { BuildLogDialog },
+  components: { BuildLogDialog, IconButton },
   data() {
     return {
       isLoad: false,
@@ -62,6 +70,7 @@ export default {
     };
   },
   computed: {
+    openRequest() { return buildLogRequest; },
     recentBuilds() {
       return (this.buildItems || [])
         .slice()
@@ -69,27 +78,35 @@ export default {
         .slice(0, 10);
     },
   },
+  watch: {
+    // This is the one BuildLogDialog in the app. Pages (Devices, Device Detail) ask for it through
+    // openBuildLog() in @/ui/buildLogDialog.js; each request opens the dialog on that build.
+    'openRequest.seq'() {
+      const build = this.openRequest.build;
+      if (build) this.openBuildLog(build);
+    },
+  },
   created() {
     this.loadNotifications();
   },
   methods: {
     hasBuildLog,
+    ...mapState(useBuildlogStore, { getBuildLog: 'getItems' }),
+    ...mapActions(useBuildlogStore, ['fetchBuildLog']),
     openBuildLog(build) { this.$refs.buildLogDialog.open(build); },
     // Only a row with a build log gets a click listener; a row without one sends no request.
     rowListeners(build) {
       return hasBuildLog(build) ? { click: () => this.openBuildLog(build) } : {};
     },
-    ...mapGetters({ getBuildLog: 'buildlog/getItems' }),
-    ...mapActions({ fetchBuildLog: 'buildlog/fetchBuildLog' }),
     async loadNotifications() {
-      Vue.set(this, 'isLoad', true);
+      this.isLoad = true;
       this.loading = true;
       try {
         await this.fetchBuildLog();
         this.buildItems = this.getBuildLog() || [];
       } finally {
         this.loading = false;
-        Vue.set(this, 'isLoad', false);
+        this.isLoad = false;
       }
     },
     formatDate(value) {
@@ -118,6 +135,3 @@ export default {
   },
 };
 </script>
-
-<style src="./Notifications.scss" lang="scss" />
-<style src="./NotificationsDemo/ListGroup.scss" lang="scss" />

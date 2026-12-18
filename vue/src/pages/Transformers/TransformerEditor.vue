@@ -8,85 +8,86 @@
       Transformer - <span class="fw-semi-bold">{{ form.alias }}</span>
     </h1>
 
-    <b-alert v-if="error" variant="danger" show dismissible data-cy="transformer-editor-error" @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="hasChanges" variant="warning" show data-cy="transformer-editor-unsaved">You have unsaved changes.</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible data-cy="transformer-editor-error" @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="hasChanges" variant="warning" show data-cy="transformer-editor-unsaved">You have unsaved changes.</AppAlert>
 
     <b-form-group label="Name" label-for="transformer-alias" class="mb-3" style="max-width:400px">
       <b-form-input id="transformer-alias" v-model="form.alias" data-cy="transformer-editor-alias" @input="hasChanges = true" />
     </b-form-group>
 
-    <codemirror
+    <CodeEditor
       v-model="form.body"
-      :options="editorOptions"
-      @input="hasChanges = true"
-      data-cy="transformer-editor-body"
       class="mb-3"
+      data-cy="transformer-editor-body"
+      @user-change="hasChanges = true"
     />
 
-    <b-button variant="success" data-cy="transformer-editor-save" @click="save" :disabled="saving || !loaded || !form.alias.trim()">
+    <b-button variant="success" data-cy="transformer-editor-save" :disabled="saving || !loaded || !form.alias.trim()" @click="save">
       {{ saving ? 'Saving…' : 'Save Transformer' }}
     </b-button>
-    <b-button variant="default" class="ml-2" data-cy="transformer-editor-back" @click="cancel">Back to Transformers</b-button>
+    <b-button variant="default" class="ms-2" data-cy="transformer-editor-back" @click="cancel">Back to Transformers</b-button>
   </div>
 </template>
 
 <script>
-import { codemirror } from 'vue-codemirror';
-import 'codemirror/lib/codemirror.css';
-import 'codemirror/mode/javascript/javascript.js';
-import 'codemirror/theme/material.css';
-import { mapGetters, mapActions } from 'vuex';
-import { confirmLeave } from '@/utils/confirmLeave';
+import { mapState, mapActions } from 'pinia';
+import AppAlert from '@/ui/AppAlert.vue';
+import CodeEditor from '@/components/CodeEditor/CodeEditor.vue';
+import { confirmLeave } from '@/ui/confirm.js';
+import { useTransformersStore } from '@/stores/transformers.js';
 
+// XFORM-01/02, ported at strict parity from vue/src/pages/Transformers/TransformerEditor.vue (D-01,
+// D-02). The body is stored base64-encoded: it is decoded here on load and encoded by the store's
+// updateItem on save, and it is only ever edited as text, never evaluated (T-06-11).
 export default {
-  name: "TransformerEditor",
-  components: { codemirror },
+  name: 'TransformerEditor',
+  components: { AppAlert, CodeEditor },
   data() {
     return {
       form: { alias: '', body: '' },
-      // True only after the transformer was fetched and copied into the form.
-      // Save stays disabled otherwise, so a failed load cannot blank it.
+      // True only after the transformer was fetched and copied into the form. Save stays disabled
+      // otherwise, so a failed load cannot blank the record.
       loaded: false,
+      // Set by a user edit only (CodeEditor user-change, the alias input), never by the load.
       hasChanges: false,
       leavePrompting: false,
       saving: false,
       error: null,
-      editorOptions: {
-        tabSize: 2,
-        mode: 'text/javascript',
-        theme: 'material',
-        lineNumbers: true,
-        lineWrapping: false,
-      },
     };
+  },
+  computed: {
+    // The getter is a lookup function: this.getByUtid(utid). (mapState under methods: would hand
+    // back the function itself, not the transformer.)
+    ...mapState(useTransformersStore, ['getByUtid']),
   },
   created() {
     this.loadTransformer();
   },
-  // The shared unsaved-changes confirm (D-10, UI-T17); one dialog per leave attempt.
-  async beforeRouteLeave(to, from, next) {
-    if (!this.hasChanges) { next(); return; }
-    if (this.leavePrompting) { next(false); return; }
+  // The shared unsaved-changes confirm, one dialog per leave attempt (D-10). vue-router 4: the
+  // resolved value is the answer, false cancels the navigation.
+  async beforeRouteLeave() {
+    if (!this.hasChanges) return true;
+    if (this.leavePrompting) return false;
     this.leavePrompting = true;
-    const leaving = await confirmLeave(this);
-    this.leavePrompting = false;
-    if (leaving) next(); else next(false);
+    try {
+      return await confirmLeave();
+    } finally {
+      this.leavePrompting = false;
+    }
   },
   methods: {
-    ...mapGetters({ getByUtid: 'transformers/getByUtid' }),
-    ...mapActions({ fetchItems: 'transformers/fetchItems', updateItem: 'transformers/updateItem' }),
+    ...mapActions(useTransformersStore, { fetchItems: 'fetchItems', updateItem: 'updateItem' }),
     async loadTransformer() {
       this.loaded = false;
       try { await this.fetchItems(); }
       catch (e) { this.error = 'Could not load transformers.'; return; }
-      const utid = this.$route.params.utid;
-      const transformer = this.getByUtid()(utid);
+      const transformer = this.getByUtid(this.$route.params.utid);
       if (!transformer) {
         this.error = 'Transformer not found.';
         return;
       }
       this.form.alias = transformer.alias || '';
-      // body is stored base64-encoded
+      // body is stored base64-encoded (UTF-8 bytes); an undecodable body is shown as stored
       try {
         this.form.body = transformer.body ? decodeURIComponent(escape(atob(transformer.body))) : '';
       } catch {
@@ -107,17 +108,18 @@ export default {
       }
       this.saving = true;
       try {
-      const result = await this.updateItem({
-        utid: this.$route.params.utid,
-        alias: this.form.alias,
-        body: this.form.body,
-      });
-      if (result.success) {
-        this.hasChanges = false;
-        this.$router.push('/app/transformers');
-      } else {
-        this.error = result.message || 'Failed to save transformer.';
-      }
+        const result = await this.updateItem({
+          utid: this.$route.params.utid,
+          alias: this.form.alias,
+          body: this.form.body,
+        });
+        if (result.success) {
+          // Cleared before navigating, or the leave guard would ask about the changes just saved.
+          this.hasChanges = false;
+          this.$router.push('/app/transformers');
+        } else {
+          this.error = result.message || 'Failed to save transformer.';
+        }
       } catch (e) { this.error = 'Could not save transformer.'; }
       finally { this.saving = false; }
     },
@@ -127,11 +129,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.CodeMirror {
-  height: 400px;
-  border: 1px solid #ddd;
-  font-size: 13px;
-}
-</style>

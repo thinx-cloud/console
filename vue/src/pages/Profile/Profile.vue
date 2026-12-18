@@ -5,54 +5,64 @@
     </b-breadcrumb>
     <h1 class="page-title">My Profile</h1>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="message" variant="success" show dismissible @dismissed="message = null">{{ message }}</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="message" variant="success" show dismissible @dismissed="message = null">{{ message }}</AppAlert>
 
-    <div v-if="loading">Loading...</div>
-    <b-alert v-else-if="loadFailed" variant="danger" show data-cy="profile-load-error">Could not load your profile. Refresh to retry.</b-alert>
-    <b-tabs v-else content-class="mt-3">
+    <div v-if="loading" class="py-4 text-center">Loading...</div>
+    <AppAlert v-else-if="loadFailed" variant="danger" show data-cy="profile-load-error">Could not load your profile. Refresh to retry.</AppAlert>
+    <!-- The tabs are bound BY ID (v-model:id, the 06-01 mechanism). Every AppTab has a stable explicit id
+         and every object-valued prop (title-link-attributes) is a stable reference from data(): an
+         inline literal is a new object on each render and makes BTabs recurse. -->
+    <AppTabs v-else v-model:id="activeTabId" content-class="mt-3">
 
       <!-- Profile Tab -->
-      <b-tab title="Profile" active data-cy="pane-profile" :title-link-attributes="{ 'data-cy': 'tab-profile' }">
-        <b-form @submit.prevent="saveProfile" style="max-width:500px">
-          <b-form-group label="First Name">
-            <b-form-input v-model="form.first_name" data-cy="profile-first-name" />
-          </b-form-group>
-          <b-form-group label="Last Name">
-            <b-form-input v-model="form.last_name" data-cy="profile-last-name" />
-          </b-form-group>
-          <b-form-group label="Mobile Phone">
-            <b-form-input v-model="form.mobile_phone" type="tel" data-cy="profile-mobile-phone" />
-          </b-form-group>
-          <b-form-group
-            label="Timezone"
-            description="IANA tz database name (e.g. Europe/Prague, America/Los_Angeles). The server computes the offset (with DST) when needed."
-          >
-            <b-form-input v-model="form.timezone_abbr" placeholder="e.g. Europe/Prague" data-cy="profile-timezone-abbr" />
-          </b-form-group>
-          <b-button type="submit" variant="primary" data-cy="save-profile" :disabled="saving">
-            {{ saving ? 'Saving...' : 'Save Profile' }}
-          </b-button>
-        </b-form>
-      </b-tab>
+      <AppTab id="profile" title="Profile" active :title-link-attributes="profileTabLink">
+        <div data-cy="pane-profile">
+          <b-form style="max-width:500px" @submit.prevent="saveProfile">
+            <b-form-group label="First Name">
+              <b-form-input v-model="form.first_name" data-cy="profile-first-name" />
+            </b-form-group>
+            <b-form-group label="Last Name">
+              <b-form-input v-model="form.last_name" data-cy="profile-last-name" />
+            </b-form-group>
+            <b-form-group label="Mobile Phone">
+              <b-form-input v-model="form.mobile_phone" type="tel" data-cy="profile-mobile-phone" />
+            </b-form-group>
+            <b-form-group
+              label="Timezone"
+              description="IANA tz database name (e.g. Europe/Prague, America/Los_Angeles). The server computes the offset (with DST) when needed."
+            >
+              <b-form-input v-model="form.timezone_abbr" placeholder="e.g. Europe/Prague" data-cy="profile-timezone-abbr" />
+            </b-form-group>
+            <b-button type="submit" variant="primary" data-cy="save-profile" :disabled="saving">
+              {{ saving ? 'Saving...' : 'Save Profile' }}
+            </b-button>
+          </b-form>
+        </div>
+      </AppTab>
 
-      <!-- Notifications Tab -->
-      <b-tab title="Notifications" data-cy="pane-notifications" :title-link-attributes="{ 'data-cy': 'tab-notifications' }">
-        <b-form @submit.prevent="saveNotifications" style="max-width:400px">
-          <b-form-group label="Notification preferences">
-            <b-form-checkbox v-model="notifForm.all" @change="notificationChanged('all', $event)" class="mb-2" data-cy="notif-all">All notifications</b-form-checkbox>
-            <b-form-checkbox v-model="notifForm.important" @change="notificationChanged('important', $event)" class="mb-2" data-cy="notif-important">Important notifications only</b-form-checkbox>
-            <b-form-checkbox v-model="notifForm.info" @change="notificationChanged('info', $event)" data-cy="notif-info">Informational notifications</b-form-checkbox>
-          </b-form-group>
-          <b-button type="submit" variant="primary" data-cy="save-notifications" :disabled="saving">
-            {{ saving ? 'Saving...' : 'Save Notifications' }}
-          </b-button>
-        </b-form>
-      </b-tab>
+      <!-- Notifications Tab. AppCheckbox delivers the new VALUE to @change (a bare BFormCheckbox would
+           deliver the DOM Event), which is what the frozen mutual-exclusion logic expects. -->
+      <AppTab id="notifications" title="Notifications" :title-link-attributes="notificationsTabLink">
+        <div data-cy="pane-notifications">
+          <b-form style="max-width:400px" @submit.prevent="saveNotifications">
+            <b-form-group label="Notification preferences">
+              <AppCheckbox v-model="notifForm.all" class="mb-2" data-cy="notif-all" @change="notificationChanged('all', $event)">All notifications</AppCheckbox>
+              <AppCheckbox v-model="notifForm.important" class="mb-2" data-cy="notif-important" @change="notificationChanged('important', $event)">Important notifications only</AppCheckbox>
+              <AppCheckbox v-model="notifForm.info" data-cy="notif-info" @change="notificationChanged('info', $event)">Informational notifications</AppCheckbox>
+            </b-form-group>
+            <b-button type="submit" variant="primary" data-cy="save-notifications" :disabled="saving">
+              {{ saving ? 'Saving...' : 'Save Notifications' }}
+            </b-button>
+          </b-form>
+        </div>
+      </AppTab>
 
-      <!-- Avatar Tab -->
-      <b-tab title="Avatar" data-cy="pane-avatar" :title-link-attributes="{ 'data-cy': 'tab-avatar' }">
-        <div style="max-width:400px">
+      <!-- Avatar Tab. The b-form-file is handled inline (no wrapper): the chosen File is read from the
+           @update:model-value argument, never from event.target.files, because bootstrap-vue-next does
+           not hand the page a native change Event it can rely on. -->
+      <AppTab id="avatar" title="Avatar" :title-link-attributes="avatarTabLink">
+        <div data-cy="pane-avatar" style="max-width:400px">
           <div class="mb-3">
             <img
               :src="avatarSrc"
@@ -64,25 +74,27 @@
           </div>
           <b-form-group label="Upload new avatar (JPEG or PNG, max 2 MB)">
             <b-form-file
+              :model-value="avatarFile"
               accept="image/jpeg,image/png"
               data-cy="avatar-file"
-              @change="onAvatarFileChange"
               :disabled="avatarUploading"
+              @update:model-value="onAvatarFileChange"
             />
           </b-form-group>
           <b-button
             variant="primary"
+            data-cy="save-avatar"
             :disabled="!avatarB64 || avatarUploading"
             @click="saveAvatar"
           >
             {{ avatarUploading ? 'Uploading...' : 'Save Avatar' }}
           </b-button>
         </div>
-      </b-tab>
+      </AppTab>
 
       <!-- Account Tab -->
-      <b-tab title="Account" data-cy="pane-account" :title-link-attributes="{ 'data-cy': 'tab-account' }">
-        <div style="max-width:500px">
+      <AppTab id="account" title="Account" :title-link-attributes="accountTabLink">
+        <div data-cy="pane-account" style="max-width:500px">
           <b-card title="Account Details" class="mb-3">
             <table class="table table-sm table-borderless mb-0">
               <tr><td class="text-muted" style="width:120px">Username</td><td>{{ profile && profile.username }}</td></tr>
@@ -106,10 +118,9 @@
             </table>
           </b-card>
 
-          <!-- GitHub access token linking (#392 / GH-03). The stored token is never
-               returned by the backend and is not part of the /profile payload, so
-               there is no "current value" to display — only the masked input, the
-               link action, and transient feedback after a submit. -->
+          <!-- GitHub access token linking (#392 / GH-03). The stored token is never returned by the
+               backend and is not part of the /profile payload, so there is no "current value" to
+               display: only the masked input, the link action, and transient feedback after a submit. -->
           <b-card title="GitHub Access Token" class="mb-3">
             <p class="mb-2">
               Link a GitHub
@@ -144,21 +155,23 @@
                   type="password"
                   autocomplete="off"
                   placeholder="ghp_…"
+                  data-cy="github-token"
                   :disabled="githubLinking"
                 />
               </b-form-group>
-              <b-button type="submit" variant="primary" :disabled="githubLinking || !githubForm.token">
+              <b-button type="submit" variant="primary" data-cy="github-link" :disabled="githubLinking || !githubForm.token">
                 {{ githubLinking ? 'Validating…' : 'Validate & link' }}
               </b-button>
             </b-form>
-            <b-alert
+            <AppAlert
               v-if="githubResult"
               :variant="githubResult.variant"
               show
               dismissible
               class="mt-3 mb-0"
+              data-cy="github-result"
               @dismissed="githubResult = null"
-            >{{ githubResult.text }}</b-alert>
+            >{{ githubResult.text }}</AppAlert>
           </b-card>
 
           <b-card title="Delete Account" border-variant="danger">
@@ -166,11 +179,13 @@
             <b-button variant="danger" data-cy="delete-account" @click="confirmDeleteAccount">Delete My Account</b-button>
           </b-card>
         </div>
-      </b-tab>
+      </AppTab>
 
-      <!-- Admin Tab — visible only to admin users (v-if removes from DOM for non-admins) -->
-      <b-tab v-if="profile && profile.admin === true" title="Admin" data-cy="pane-admin" :title-link-attributes="{ 'data-cy': 'tab-admin' }">
-        <div style="max-width:500px">
+      <!-- Admin Tab: visible only to admin users (v-if removes it from the DOM for non-admins, PROF-04). -->
+      <AppTab v-if="profile && profile.admin === true" id="admin" title="Admin" :title-link-attributes="adminTabLink">
+        <div data-cy="pane-admin" style="max-width:500px">
+          <!-- Admin Status (frozen Profile.vue:172-201): shown only inside this admin-only tab. The owner id
+               is the same value the Account tab renders; it is text-interpolated and never logged. -->
           <b-card title="Admin Status" class="mb-3">
             <table class="table table-sm table-borderless mb-0">
               <tr><td class="text-muted" style="width:140px">Username</td><td>{{ profile && profile.username }}</td></tr>
@@ -198,21 +213,39 @@
             <router-link to="/app/admin/users" class="btn btn-primary btn-sm">Open Admin Console</router-link>
           </b-card>
         </div>
-      </b-tab>
+      </AppTab>
 
-    </b-tabs>
+    </AppTabs>
   </div>
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex';
-import { avatarDataUri } from '@/utils/avatar';
-import { confirmDialog } from '@/utils/confirmDialog';
+import { mapState, mapActions } from 'pinia';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppTabs from '@/ui/AppTabs.vue';
+import AppTab from '@/ui/AppTab.vue';
+import AppCheckbox from '@/ui/AppCheckbox.vue';
+import { useProfileStore } from '@/stores/profile.js';
+import { useAuthStore } from '@/stores/auth.js';
+import { confirm } from '@/ui/confirm.js';
+import { copied } from '@/ui/notify.js';
+import { avatarDataUri } from '@/utils/avatar.js';
+// Static import (Vite resolves it to a URL); require() does not exist under Vite.
+import defaultAvatar from '@/assets/thinx/default_avatar_sm.png';
 
+// Options API; the store getter and actions are mapped inside methods:, as in History.
 export default {
-  name: "Profile",
+  name: 'Profile',
+  components: { AppAlert, AppTabs, AppTab, AppCheckbox },
   data() {
     return {
+      // Tab-button attributes live in data, never as inline template literals (see the template note).
+      profileTabLink: { 'data-cy': 'tab-profile' },
+      notificationsTabLink: { 'data-cy': 'tab-notifications' },
+      avatarTabLink: { 'data-cy': 'tab-avatar' },
+      accountTabLink: { 'data-cy': 'tab-account' },
+      adminTabLink: { 'data-cy': 'tab-admin' },
+      activeTabId: 'profile',
       loading: true,
       loadFailed: false,
       saving: false,
@@ -223,11 +256,9 @@ export default {
         first_name: '',
         last_name: '',
         mobile_phone: '',
-        // Matches the legacy storage shape (lib/thinx/owner.js + device.js consume
-        // info.timezone_abbr; submitProfile in legacy thinx-api.js writes it).
-        // The bare `info.timezone` key that earlier Vue versions wrote is silently
-        // ignored by the device side — that was the persistence bug reported
-        // 2026-05-24.
+        // Matches the legacy storage shape (lib/thinx/owner.js + device.js consume info.timezone_abbr).
+        // The bare `info.timezone` key that earlier Vue versions wrote is silently ignored by the
+        // device side, so a save nulls it (see saveProfile).
         timezone_abbr: '',
       },
       notifForm: {
@@ -235,11 +266,13 @@ export default {
         important: false,
         info: false,
       },
+      // The chosen File (what b-form-file's model carries) and its base64 payload.
+      avatarFile: null,
       avatarB64: null,
       avatarUploading: false,
-      // GitHub access token linking (#392). Token is held only transiently while the
-      // user types; cleared from component state immediately after a submit so it is
-      // never retained. githubResult is the post-submit feedback banner.
+      // GitHub access token linking (#392). The token is held only while the user types and is cleared
+      // from component state immediately after a submit, so it is never retained. githubResult is the
+      // post-submit feedback banner.
       githubForm: {
         token: '',
       },
@@ -249,19 +282,19 @@ export default {
   },
   computed: {
     avatarSrc() {
-      return avatarDataUri(this.profile && this.profile.avatar) ||
-        require('@/assets/thinx/default_avatar_sm.png');
+      return avatarDataUri(this.profile && this.profile.avatar) || defaultAvatar;
     },
   },
   created() {
     this.loadProfile();
   },
   methods: {
-    ...mapGetters({ getProfile: 'profile/getProfile' }),
-    ...mapActions({ fetchProfile: 'profile/fetchProfile', updateProfile: 'profile/updateProfile', deleteAccount: 'profile/deleteAccount', uploadAvatar: 'profile/uploadAvatar', linkGitHubToken: 'profile/linkGitHubToken', clearSession: 'auth/clearSession' }),
-    // A network failure throws out of profile/fetchProfile (audit W2): show one load error in
-    // place of the tabs and a blank form, so nothing stale is saved. A refused reply resolves
-    // with the current profile, as before.
+    ...mapState(useProfileStore, { getProfile: 'getProfile' }),
+    ...mapActions(useProfileStore, ['fetchProfile', 'updateProfile', 'uploadAvatar', 'deleteAccount', 'linkGitHubToken']),
+    ...mapActions(useAuthStore, { authLogout: 'logout' }),
+    // A network failure throws out of fetchProfile (audit W2): show one load error in place of the
+    // tabs and a blank form, so nothing stale is saved. A refused reply resolves with the current
+    // profile, as before.
     async loadProfile() {
       this.loading = true;
       try {
@@ -272,9 +305,8 @@ export default {
           this.form.first_name = info.first_name || '';
           this.form.last_name = info.last_name || '';
           this.form.mobile_phone = info.mobile_phone || '';
-          // Read `timezone_abbr` (canonical); fall back to the bare `timezone` key
-          // for accounts whose only timezone value came from the earlier broken
-          // Vue saveProfile path.
+          // Read `timezone_abbr` (canonical); fall back to the bare `timezone` key for accounts whose
+          // only timezone value came from the earlier broken Vue saveProfile path.
           this.form.timezone_abbr = info.timezone_abbr || info.timezone || '';
           const notif = info.notifications || {};
           this.notifForm.all = !!notif.all;
@@ -303,9 +335,8 @@ export default {
     },
     async saveProfile() {
       this.saving = true;
-      // Send only the keys this form owns. users/edit merges `info` key by key
-      // (design/design_users.json), so absent keys are kept. Copying the whole
-      // info snapshot taken at page load would revert keys written elsewhere
+      // Send only the keys this form owns. users/edit merges `info` key by key, so absent keys are
+      // kept. Copying the whole info snapshot taken at page load would revert keys written elsewhere
       // since then, e.g. info.transformers from the Transformers page (35 WR-04).
       const info = {
         first_name: this.form.first_name,
@@ -313,23 +344,23 @@ export default {
         mobile_phone: this.form.mobile_phone,
         timezone_abbr: this.form.timezone_abbr,
       };
-      // Clear the legacy bare `timezone` key (the buggy field name Vue used
-      // briefly). A merge cannot delete a key, so null it explicitly; legacy +
-      // device.js consumers only read timezone_abbr.
+      // Clear the legacy bare `timezone` key. A merge cannot delete a key, so null it explicitly.
       const loadedInfo = (this.profile && this.profile.info) || {};
       if (Object.prototype.hasOwnProperty.call(loadedInfo, 'timezone') && loadedInfo.timezone !== null) info.timezone = null;
-      const result = await this.updateProfile(info);
-      this.saving = false;
-      if (result.success) {
-        // Refresh the local copy so the form re-hydrates from the just-saved info
-        // on the next visit/reload without a fetchProfile round-trip. When only the
-        // store's follow-up read failed (refreshed: false), reload instead, so the page
+      let result;
+      try {
+        result = await this.updateProfile(info);
+      } finally {
+        this.saving = false;
+      }
+      if (result && result.success) {
+        // When only the store's follow-up read failed (refreshed: false), reload instead, so the page
         // shows the load error rather than a stale copy (audit W2).
         if (result.refreshed === false) await this.loadProfile();
         else this.profile = this.getProfile();
         this.message = 'Profile updated.';
       } else {
-        this.error = result.message || 'Failed to update profile.';
+        this.error = (result && result.message) || 'Failed to update profile.';
       }
     },
     notificationChanged(kind, selected) {
@@ -343,22 +374,32 @@ export default {
     },
     async saveNotifications() {
       this.saving = true;
-      // Only the notifications key: users/edit merges `info` per key, and a full
-      // info snapshot would revert keys changed elsewhere since load (35 WR-04).
-      const result = await this.updateProfile({
-        notifications: {
-          all: this.notifForm.all,
-          important: this.notifForm.important,
-          info: this.notifForm.info,
-        },
-      });
-      this.saving = false;
+      // Only the notifications key: users/edit merges `info` per key, and a full info snapshot would
+      // revert keys changed elsewhere since load (35 WR-04).
+      let result;
+      try {
+        result = await this.updateProfile({
+          notifications: {
+            all: this.notifForm.all,
+            important: this.notifForm.important,
+            info: this.notifForm.info,
+          },
+        });
+      } finally {
+        this.saving = false;
+      }
       if (result && result.success) this.message = 'Notification preferences saved.';
       else this.error = (result && result.message) || 'Failed to save notifications.';
     },
-    onAvatarFileChange(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
+    // `value` is b-form-file's model: a File, a File[] (multiple) or null when cleared. It is read
+    // from the handler argument, never from event.target.files.
+    onAvatarFileChange(value) {
+      this.avatarFile = value || null;
+      const file = Array.isArray(value) ? value[0] : value;
+      if (!file) {
+        this.avatarB64 = null;
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target.result; // e.g. "data:image/png;base64,AAAA..."
@@ -370,14 +411,19 @@ export default {
     async saveAvatar() {
       if (!this.avatarB64) return;
       this.avatarUploading = true;
-      const result = await this.uploadAvatar(this.avatarB64);
-      this.avatarUploading = false;
+      let result;
+      try {
+        result = await this.uploadAvatar(this.avatarB64);
+      } finally {
+        this.avatarUploading = false;
+      }
       if (result && result.success) {
-        // refreshed: false — the avatar was stored but the follow-up read failed (audit W2).
+        // refreshed: false: the avatar was stored but the follow-up read failed (audit W2).
         if (result.refreshed === false) await this.loadProfile();
         else this.profile = this.getProfile();
         this.message = 'Avatar updated.';
         this.avatarB64 = null;
+        this.avatarFile = null;
       } else {
         this.error = (result && result.message) || 'Failed to upload avatar.';
       }
@@ -390,22 +436,26 @@ export default {
       }
       this.githubLinking = true;
       this.githubResult = null;
-      const result = await this.linkGitHubToken(token);
-      this.githubLinking = false;
-      // Never retain the token in component state once it has been submitted.
-      this.githubForm.token = '';
+      let result;
+      try {
+        result = await this.linkGitHubToken(token);
+      } finally {
+        this.githubLinking = false;
+        // Never retain the token in component state once it has been submitted.
+        this.githubForm.token = '';
+      }
       if (result && result.success) {
         // Success payload is { key_pushed, created_key, keys_in_use_elsewhere } (parsed by core/api.js into
-        // result.response). Report whether a key was created vs. reused, and whether
-        // the public key actually reached GitHub. key_pushed:false means the token
-        // was stored but the key push failed — surface that as a warning, not success.
+        // result.response). Report whether a key was created vs. reused, and whether the public key
+        // actually reached GitHub. key_pushed:false means the token was stored but the key push failed:
+        // surface that as a warning, not success.
         const r = result.response || {};
         const keyPart = r.created_key ? 'a new RSA key was created' : 'your existing RSA key was used';
         const pushPart = r.key_pushed
           ? 'and pushed to GitHub'
           : 'but the public key could not be pushed to GitHub';
-        // keys_in_use_elsewhere: keys GitHub reported as registered on another account or
-        // as a repository deploy key, skipped before the one that was pushed.
+        // keys_in_use_elsewhere: keys GitHub reported as registered on another account or as a
+        // repository deploy key, skipped before the one that was pushed.
         const skipped = Number(r.keys_in_use_elsewhere) || 0;
         const skippedPart = skipped > 0
           ? ' ' + (skipped === 1 ? 'One of your keys is' : skipped + ' of your keys are') +
@@ -438,8 +488,8 @@ export default {
       }
     },
     copyToClipboard(value) {
-      // Mirror the Apikeys.vue copy pattern — async clipboard API with a
-      // document.execCommand fallback, plus a toast confirmation.
+      // Async clipboard API with a document.execCommand fallback, plus a toast confirmation
+      // (the Apikeys.vue copy pattern).
       navigator.clipboard.writeText(value).catch(() => {
         const el = document.createElement('textarea');
         el.value = value;
@@ -448,25 +498,24 @@ export default {
         document.execCommand('copy');
         document.body.removeChild(el);
       });
-      this.$toasted.show('Copied to clipboard', { type: 'success', duration: 2000 });
+      copied();
     },
     async confirmDeleteAccount() {
-      const confirmed = await confirmDialog(this,
+      const confirmed = await confirm(
         'Are you absolutely sure? This will permanently delete your account and all associated data.',
-        { title: 'Delete Account', okVariant: 'danger', okTitle: 'Yes, delete my account', size: 'sm' }
+        { title: 'Delete Account', okVariant: 'danger', okTitle: 'Yes, delete my account', size: 'sm' },
       );
       if (!confirmed) return;
       const result = await this.deleteAccount();
-      if (result.success) {
-        // G7 fix: account is gone server-side, so tear down the local session
-        // (persisted auth tokens + Vuex slots + cancel expiry timer) BEFORE
-        // routing. Without this, the router.beforeEach guard treats the
-        // orphaned page as still logged in
-        // (same chokepoint as Header.vue#logout — Phase 8 Wave 2, 0295a69).
-        await this.$store.dispatch('auth/logout');
+      if (result && result.success) {
+        // G7 fix: the account is gone server-side, so tear down the local session (persisted auth
+        // tokens, store slots, the expiry timer, the profile store) BEFORE routing. Without this the
+        // router guard treats the orphaned page as still logged in (same chokepoint as Header.vue's
+        // logout).
+        await this.authLogout();
         this.$router.push('/login');
       } else {
-        this.error = result.message || 'Failed to delete account.';
+        this.error = (result && result.message) || 'Failed to delete account.';
       }
     },
   },

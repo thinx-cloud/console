@@ -1,36 +1,41 @@
 <template>
-  <b-modal ref="modal" :title="'Build Log — ' + buildId" size="xl" ok-only ok-title="Close" @hidden="onHidden">
+  <AppModal ref="modal" :title="'Build Log — ' + buildId" size="xl" ok-only ok-title="Close" @dismissed="onHidden">
     <div v-if="text && !loading && !error" class="build-log-search" role="search" aria-label="Search this build log" data-cy="build-log-search-bar">
       <b-input-group class="build-log-search__field">
-        <b-input-group-prepend is-text><i class="fa fa-search" aria-hidden="true"></i></b-input-group-prepend>
+        <b-input-group-text><i class="fa fa-search" aria-hidden="true"></i></b-input-group-text>
         <b-form-input v-model="searchInput" type="text" aria-label="Search this build log" placeholder="Search log (3+ characters)" autocomplete="off" spellcheck="false" data-cy="build-log-search" @keydown.enter.prevent="onSearchEnter" />
       </b-input-group>
-      <span class="build-log-search__count" data-cy="build-log-search-count"><span aria-hidden="true">{{ countText }}</span><span class="sr-only" aria-live="polite" aria-atomic="true">{{ countSpeech }}</span></span>
+      <span class="build-log-search__count" data-cy="build-log-search-count"><span aria-hidden="true">{{ countText }}</span><span class="visually-hidden" aria-live="polite" aria-atomic="true">{{ countSpeech }}</span></span>
       <IconButton icon="fa fa-chevron-left" label="Previous match" :disabled="!result.count" data-cy="build-log-prev" @click="step(-1)" />
       <IconButton icon="fa fa-chevron-right" label="Next match" :disabled="!result.count" data-cy="build-log-next" @click="step(1)" />
     </div>
     <div v-if="loading" role="status"><b-spinner small /> Loading build log…</div>
-    <b-alert v-else-if="error" variant="danger" show data-cy="build-log-error">Could not load this build log. <b-button size="sm" variant="default" data-cy="build-log-retry" @click="load"><i class="fa fa-refresh" aria-hidden="true"></i><span class="button-text">Try again</span></b-button></b-alert>
+    <b-alert v-else-if="error" :model-value="true" variant="danger" data-cy="build-log-error">Could not load this build log. <b-button size="sm" variant="default" data-cy="build-log-retry" @click="load"><i class="fa fa-refresh" aria-hidden="true"></i><span class="button-text">Try again</span></b-button></b-alert>
     <!-- Keep the <pre> and its children on one line: whitespace inside <pre> would become log text. -->
-    <pre v-else-if="text" ref="log" class="build-log-text" data-cy="full-build-log"><template v-if="result.count"><template v-for="(seg, n) in result.segments"><mark v-if="seg.match" :key="n" class="build-log-match" :class="{ 'build-log-match--current': seg.index === current }" :aria-current="seg.index === current ? 'true' : null" data-cy="build-log-match">{{ seg.text }}</mark><span v-else :key="n">{{ seg.text }}</span></template></template><template v-else>{{ text }}</template></pre>
+    <pre v-else-if="text" ref="log" class="build-log-text" data-cy="full-build-log"><template v-if="result.count"><template v-for="(seg, n) in result.segments" :key="n"><mark v-if="seg.match" class="build-log-match" :class="{ 'build-log-match--current': seg.index === current }" :aria-current="seg.index === current ? 'true' : null" data-cy="build-log-match">{{ seg.text }}</mark><span v-else>{{ seg.text }}</span></template></template><template v-else>{{ text }}</template></pre>
     <p v-else class="mb-0" data-cy="build-log-empty">No log output is available for this build yet.</p>
-    <template #modal-footer="{ ok }">
+    <template #footer="{ ok }">
       <b-button variant="default" data-cy="build-log-close" @click="ok()">Close</b-button>
     </template>
-  </b-modal>
+  </AppModal>
 </template>
 
 <script>
-import { buildLogText, buildLogSearch, hasBuildLog } from '@/utils/buildLog';
-import IconButton from '@/components/IconButton/IconButton';
+import { mapActions } from 'pinia';
+import { buildLogText, buildLogSearch, hasBuildLog } from '@/utils/buildLog.js';
+import { useBuildlogStore } from '@/stores/buildlog.js';
+import AppModal from '@/ui/AppModal.vue';
+import IconButton from '@/components/IconButton/IconButton.vue';
 
 // Phase 47 (BUILD-03): browser-find style search over the full log. Matches are rendered as
-// text-only segments (interpolation, never HTML), so log content stays inert.
+// text-only segments (interpolation, never HTML), so log content stays inert. Ported to Vue 3 in
+// 03-09 (D3-10) as the first real AppModal consumer: open()/onHidden drive it through the AppModal
+// ref and its re-emitted `dismissed` event; `beforeDestroy` becomes `beforeUnmount` (D3-06).
 const SEARCH_DEBOUNCE_MS = 200;
 
 export default {
   name: 'BuildLogDialog',
-  components: { IconButton },
+  components: { AppModal, IconButton },
   data() {
     return { buildId: '', loading: false, error: null, text: '', requestId: 0, searchInput: '', term: '', current: 0, debounceTimer: null };
   },
@@ -60,10 +65,11 @@ export default {
     term() { this.selectFirst(); },
     text() { this.selectFirst(); },
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.cancelDebounce();
   },
   methods: {
+    ...mapActions(useBuildlogStore, ['fetchBuildDetail']),
     selectFirst() {
       this.current = 0;
       this.$nextTick(() => this.scrollToCurrent());
@@ -129,7 +135,7 @@ export default {
       this.loading = true;
       this.error = null;
       try {
-        const result = await this.$store.dispatch('buildlog/fetchBuildDetail', this.buildId);
+        const result = await this.fetchBuildDetail(this.buildId);
         if (request !== this.requestId) return;
         if (!result || !result.success) throw new Error('unavailable');
         this.text = buildLogText(result.response);

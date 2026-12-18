@@ -1,12 +1,15 @@
-// Cypress 10+ configuration (replaces cypress.json from Cypress 9).
+// Vue 3 Cypress oracle wrapper (D3-09, D3-14).
 //
-// Top-level keys are shared by every testing type; baseUrl, specPattern,
-// supportFile and testIsolation belong to the e2e block. execTimeout was removed
-// in Cypress 16 (and nothing here calls cy.exec), and the old `component` block
-// is gone because no component tests exist.
-const { defineConfig } = require('cypress');
+// ESM because vue/package.json is "type": "module". Vue 2 retired (08-04): the formerly-shared
+// specs, fixtures and support were merged into this tree, so there is a single spec source
+// (cypress/integration) and the shared support + fail-on-[Vue warn] hook load via
+// cypress/support/e2e.js. Runs against the Vite dev server on 127.0.0.1:3000 (the IPv4 loopback
+// the dev server actually binds). @cypress/grep lets CYPRESS_grep select tests by title.
+// This runs in a dedicated CI stage, not test_vue_next (D3-14).
+import { defineConfig } from 'cypress';
+import { plugin as cypressGrepPlugin } from '@cypress/grep/plugin';
 
-module.exports = defineConfig({
+export default defineConfig({
   defaultCommandTimeout: 10000,
   taskTimeout: 60000,
   pageLoadTimeout: 60000,
@@ -15,29 +18,30 @@ module.exports = defineConfig({
   chromeWebSecurity: false,
   // Config only: setting blockHosts at test time throws since Cypress 15.
   blockHosts: ['fonts.googleapis.com', 'fonts.gstatic.com', '*.gvt1.com'],
+  // The shared support (cy.stubThinxApi) and the shared specs name fixtures as 'api/profile.json'
+  // and import '../fixtures/thinx.json'; they now live in this tree under cypress/fixtures.
+  fixturesFolder: 'cypress/fixtures',
   e2e: {
-    baseUrl: 'http://localhost:3000',
-    // slowTestThreshold is only valid inside a testing-type block in Cypress 10+.
+    baseUrl: 'http://127.0.0.1:3000',
     slowTestThreshold: 10000,
-    specPattern: 'cypress/integration/**/*.spec.js',
+    specPattern: [
+      'cypress/integration/**/*.spec.js',
+    ],
     supportFile: 'cypress/support/e2e.js',
     testIsolation: true,
     setupNodeEvents(on, config) {
-      // CYPRESS_* variables feed `env` only, and Cypress 16 removed the
-      // synchronous Cypress.env(). The spec-level skip gates need a synchronous
-      // answer, so publish PUBLIC booleans to `expose` here. Secrets (passwords,
-      // admin credentials) NEVER go to expose; the login commands read them with
-      // cy.env([...]) inside the command chain.
+      // Same public expose booleans as the frozen vue/cypress.config.js: the shared specs
+      // read them synchronously (Cypress 16 removed the synchronous Cypress.env()). Secrets
+      // never go to expose; the login commands read them with cy.env([...]).
       config.expose = Object.assign({}, config.expose, {
         LIVE_LOGIN: String(config.env.LIVE_LOGIN) === '1',
-        // Same rule as cypress/support/credentials.js: a user name from either
-        // variable AND a password from either variable (they may be mixed).
         HAS_LOGIN_CREDS: !!(
           (config.env.THINX_TEST_USER || config.env.LOGIN_USERNAME) &&
           (config.env.THINX_TEST_PASSWORD || config.env.LOGIN_PASSWORD)
         ),
         HAS_ADMIN_CREDS: !!(config.env.ADMIN_USER && config.env.ADMIN_PASS),
       });
+      cypressGrepPlugin(config);
       return config;
     },
   },

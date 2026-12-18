@@ -8,19 +8,19 @@
     </h1>
 
     <p>
-      <b-button variant="danger" data-cy="bulk-revoke" @click="confirmRevoke" :disabled="!isSelected" class="mr-2">
+      <b-button variant="danger" data-cy="bulk-revoke" :disabled="!isSelected || revoking" class="me-2" @click="confirmRevoke">
         Revoke ({{ selectedCount }})
       </b-button>
-      <b-button variant="warning" data-cy="bulk-transfer" @click="$bvModal.show('transfer-modal')" :disabled="!isSelected" class="mr-2">
+      <b-button variant="warning" data-cy="bulk-transfer" :disabled="!isSelected" class="me-2" @click="openTransfer">
         Transfer ({{ selectedCount }})
       </b-button>
-      <b-button variant="info" data-cy="bulk-push" @click="$bvModal.show('push-config-modal')" :disabled="!isSelected">
+      <b-button variant="info" data-cy="bulk-push" :disabled="!isSelected" @click="openPush">
         Push Config ({{ selectedCount }})
       </b-button>
     </p>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="message" variant="success" show dismissible @dismissed="message = null">{{ message }}</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible data-cy="devices-error" @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="message" variant="success" show dismissible data-cy="devices-message" @dismissed="message = null">{{ message }}</AppAlert>
 
     <div class="d-flex align-items-center flex-wrap mb-3 device-toolbar">
       <b-button
@@ -30,6 +30,7 @@
         :pressed="viewMode === 'list'"
         aria-label="List view"
         title="List view"
+        @update:pressed="noop"
         @click="viewMode = 'list'"
       >
         <span aria-hidden="true">&#9776;</span>
@@ -41,6 +42,7 @@
         :pressed="viewMode === 'grid'"
         aria-label="Grid view"
         title="Grid view"
+        @update:pressed="noop"
         @click="viewMode = 'grid'"
       >
         <span aria-hidden="true">&#9635;</span>
@@ -53,11 +55,20 @@
           size="sm"
           :variant="activePlatform === pill.key ? 'light' : 'outline-light'"
           :pressed="activePlatform === pill.key"
+          @update:pressed="noop"
           @click="platformFilter = pill.key"
         >{{ pill.label }}</b-button>
       </div>
-      <div class="ml-auto d-flex align-items-center">
-        <b-form-select data-cy="device-sort" v-model="sortBy" :options="[{ value: 'lastupdate', text: 'Last Update' }, { value: 'platform', text: 'Platform' }, { value: 'alias', text: 'Alias' }]" size="sm" style="width:140px" class="mr-2" />
+      <div class="ms-auto d-flex align-items-center">
+        <b-form-select
+          data-cy="device-sort"
+          :model-value="sortBy"
+          :options="sortOptions"
+          size="sm"
+          style="width:140px"
+          class="me-2"
+          @update:model-value="setSort"
+        />
         <b-form-input data-cy="device-search" v-model="searchText" placeholder="Search alias or MAC..." size="sm" style="width:200px" />
       </div>
     </div>
@@ -72,7 +83,7 @@
                 <label for="checkboxAll" />
               </div>
             </th>
-            <th><span class="sr-only">Icon</span></th>
+            <th><span class="visually-hidden">Icon</span></th>
             <th>Alias</th>
             <th>Platform</th>
             <th>Firmware</th>
@@ -102,7 +113,7 @@
               ><img class="device-icon-symbol" :src="symbolSrc(device.icon)" :alt="platformOf(device).label + ' device icon'"></span>
             </td>
             <td>{{ asText(device.alias) }}</td>
-            <td><PlatformBullet :platform="device.platform" /></td>
+            <td><PlatformBullet :platform="asText(device.platform)" /></td>
             <td><span class="firmware-cell" :title="asText(device.firmware) || null"><i class="fa fa-cogs" aria-hidden="true"></i>{{ asText(device.firmware) || '—' }}</span></td>
             <td>
               <span class="device-status">
@@ -112,7 +123,7 @@
                   class="api-key-indicator"
                   role="img"
                   tabindex="0"
-                  v-b-tooltip.hover.focus
+                  v-b-tooltip.hover.focus.lazy="tooltipOptions"
                   data-cy="api-key-warning"
                   :aria-label="apiKeyTip"
                   :title="apiKeyTip"
@@ -123,7 +134,7 @@
                   class="status-alert"
                   role="img"
                   tabindex="0"
-                  v-b-tooltip.hover.focus
+                  v-b-tooltip.hover.focus.lazy="tooltipOptions"
                   aria-label="Device reported an error"
                   title="Device reported an error"
                 ><i class="fa fa-warning" aria-hidden="true"></i></span>
@@ -132,7 +143,7 @@
                   class="status-warning"
                   role="img"
                   tabindex="0"
-                  v-b-tooltip.hover.focus
+                  v-b-tooltip.hover.focus.lazy="tooltipOptions"
                   aria-label="Device reported a warning"
                   title="Device reported a warning"
                 ><i class="fa fa-warning" aria-hidden="true"></i></span>
@@ -155,7 +166,7 @@
                 @click="openLastBuild(device)"
               />
               <IconButton icon="fa fa-eye" label="View" data-cy="row-detail" @click="viewDevice(device.udid)" />
-              <IconButton icon="fa fa-trash" label="Revoke" variant="danger" data-cy="row-revoke" @click="revokeRow(device.udid)" />
+              <IconButton icon="fa fa-trash" label="Revoke" variant="danger" data-cy="row-revoke" :disabled="revoking" @click="revokeRow(device.udid)" />
             </td>
           </tr>
           <tr v-if="!filteredItems.length">
@@ -182,7 +193,7 @@
               <strong>{{ asText(device.alias) }}</strong>
             </div>
           </template>
-          <p class="mb-1"><PlatformBullet :platform="device.platform" /></p>
+          <p class="mb-1"><PlatformBullet :platform="asText(device.platform)" /></p>
           <p class="mb-1 device-firmware"><i class="fa fa-cogs" aria-hidden="true"></i>{{ asText(device.firmware) || '—' }}</p>
           <p class="mb-1">
             <span class="device-status">
@@ -192,7 +203,7 @@
                 class="api-key-indicator"
                 role="img"
                 tabindex="0"
-                v-b-tooltip.hover.focus
+                v-b-tooltip.hover.focus.lazy="tooltipOptions"
                 data-cy="api-key-warning"
                 :aria-label="apiKeyTip"
                 :title="apiKeyTip"
@@ -203,7 +214,7 @@
                 class="status-alert"
                 role="img"
                 tabindex="0"
-                v-b-tooltip.hover.focus
+                v-b-tooltip.hover.focus.lazy="tooltipOptions"
                 aria-label="Device reported an error"
                 title="Device reported an error"
               ><i class="fa fa-warning" aria-hidden="true"></i></span>
@@ -212,7 +223,7 @@
                 class="status-warning"
                 role="img"
                 tabindex="0"
-                v-b-tooltip.hover.focus
+                v-b-tooltip.hover.focus.lazy="tooltipOptions"
                 aria-label="Device reported a warning"
                 title="Device reported a warning"
               ><i class="fa fa-warning" aria-hidden="true"></i></span>
@@ -220,7 +231,7 @@
           </p>
           <p class="mb-2 small">{{ fromNow(device.lastupdate) }}</p>
           <div class="d-flex align-items-center flex-nowrap">
-            <div class="abc-checkbox d-inline-block mr-2">
+            <div class="abc-checkbox d-inline-block me-2">
               <input
                 type="checkbox"
                 :id="'grid-checkbox-' + device.udid"
@@ -243,7 +254,7 @@
               data-cy="card-log"
               @click="openLastBuild(device)"
             />
-            <IconButton icon="fa fa-eye" label="View" class="ml-auto" data-cy="card-detail" @click="viewDevice(device.udid)" />
+            <IconButton icon="fa fa-eye" label="View" class="ms-auto" data-cy="card-detail" @click="viewDevice(device.udid)" />
           </div>
         </b-card>
       </b-col>
@@ -252,51 +263,63 @@
       </b-col>
     </b-row>
 
-    <BuildLogDialog ref="buildLogDialog" />
-
     <!-- Transfer Modal -->
-    <b-modal id="transfer-modal" title="Transfer Devices" @ok="transfer" ok-title="Transfer" ok-variant="warning">
+    <AppModal id="transfer-modal" title="Transfer Devices" ok-title="Transfer" ok-variant="warning" @ok="transfer">
       <p>Transfer {{ selectedCount }} selected device(s) to another owner.</p>
       <b-form-group label="Target owner email" label-for="transfer-to">
         <b-form-input id="transfer-to" v-model="transferForm.to" placeholder="owner@example.com" required />
       </b-form-group>
-      <b-form-checkbox v-model="transferForm.mig_sources" class="mb-2">Migrate source repositories</b-form-checkbox>
-      <b-form-checkbox v-model="transferForm.mig_apikeys">Migrate API keys</b-form-checkbox>
-      <template #modal-footer="{ ok, cancel }">
+      <AppCheckbox v-model="transferForm.mig_sources" class="mb-2">Migrate source repositories</AppCheckbox>
+      <AppCheckbox v-model="transferForm.mig_apikeys">Migrate API keys</AppCheckbox>
+      <template #footer="{ ok, cancel }">
         <b-button variant="secondary" data-cy="transfer-cancel" @click="cancel()">Cancel</b-button>
-        <b-button variant="warning" data-cy="transfer-ok" @click="ok()">Transfer</b-button>
+        <b-button variant="warning" data-cy="transfer-ok" :disabled="transferring" @click="ok()">Transfer</b-button>
       </template>
-    </b-modal>
+    </AppModal>
 
     <!-- Push Config Modal -->
-    <b-modal id="push-config-modal" title="Push Configuration" @ok="pushConfig" ok-title="Push" ok-variant="info">
+    <AppModal id="push-config-modal" title="Push Configuration" ok-title="Push" ok-variant="info" @ok="pushConfig">
       <p>Push configuration to {{ selectedCount }} selected device(s).</p>
       <b-form-group label="Environment variables to include" data-cy="push-config-enviros">
-        <b-form-checkbox
+        <AppCheckbox
           v-for="enviro in enviros"
           :key="enviro.id"
           v-model="pushForm.selectedEnviros"
           :value="enviro.label"
-        >{{ enviro.label }}</b-form-checkbox>
+        >{{ enviro.label }}</AppCheckbox>
         <p v-if="!enviros.length" class="text-muted">No environment globals defined.</p>
       </b-form-group>
-      <b-form-checkbox v-model="pushForm.reset_devices" data-cy="push-config-reset">Reset devices after push</b-form-checkbox>
-      <template #modal-footer="{ ok, cancel }">
+      <AppCheckbox v-model="pushForm.reset_devices" data-cy="push-config-reset">Reset devices after push</AppCheckbox>
+      <template #footer="{ ok, cancel }">
         <b-button variant="secondary" data-cy="push-config-cancel" @click="cancel()">Cancel</b-button>
-        <b-button variant="info" data-cy="push-config-ok" @click="ok()">Push</b-button>
+        <b-button variant="info" data-cy="push-config-ok" :disabled="pushing" @click="ok()">Push</b-button>
       </template>
-    </b-modal>
+    </AppModal>
   </div>
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex';
-import moment from 'moment';
-import PlatformBullet from '@/components/PlatformBullet/PlatformBullet';
-import IconButton from '@/components/IconButton/IconButton';
-import BuildLogDialog from '@/components/BuildLogDialog/BuildLogDialog';
-import { basePlatform, platformInfo, comparePlatformKeys } from '@/utils/platforms';
-import { confirmDialog } from '@/utils/confirmDialog';
+import { mapState, mapActions } from 'pinia';
+import { vBTooltip } from 'bootstrap-vue-next';
+import PlatformBullet from '@/components/PlatformBullet/PlatformBullet.vue';
+import IconButton from '@/components/IconButton/IconButton.vue';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppCheckbox from '@/ui/AppCheckbox.vue';
+import AppModal from '@/ui/AppModal.vue';
+import { confirm } from '@/ui/confirm.js';
+import { showModal, hideModal } from '@/ui/modal.js';
+import { openBuildLog } from '@/ui/buildLogDialog.js';
+import { useDevicesStore } from '@/stores/devices.js';
+import { useEnvirosStore } from '@/stores/enviros.js';
+import { useBuildlogStore } from '@/stores/buildlog.js';
+import { basePlatform, platformInfo, comparePlatformKeys } from '@/utils/platforms.js';
+import { fromNow } from '@/utils/time.js';
+import { DEVICE_SYMBOLS } from '@/utils/deviceSymbols.js';
+
+// DEV-01 / DEV-03, ported at strict parity from vue/src/pages/Devices/Devices.vue (D-01, D-02, D-05).
+// Row actions are exactly Build, Log, View, Revoke (row-build, row-log, row-detail, row-revoke); the
+// grid card has no Revoke. The Log action opens the one shared BuildLogDialog (hosted by
+// Notifications.vue) through openBuildLog(); this page never mounts a second dialog.
 
 // Tip for a device without an API key (DEV-05). Legacy's text from device.html: keyhash
 // is the key chosen for the device in the console (builds use it); devices register and
@@ -315,12 +338,16 @@ function asText(value) {
   return '';
 }
 
-// Legacy device symbols b_medium_01.png .. b_medium_73.png (DEV-01, UI-D10).
-const DEVICE_SYMBOLS = require.context('@/assets/thinx/ioticons', false, /^\.\/b_medium_\d\d\.png$/);
+const SORT_OPTIONS = [
+  { value: 'lastupdate', text: 'Last Update' },
+  { value: 'platform', text: 'Platform' },
+  { value: 'alias', text: 'Alias' },
+];
 
 export default {
-  name: "Devices",
-  components: { PlatformBullet, IconButton, BuildLogDialog },
+  name: 'Devices',
+  components: { PlatformBullet, IconButton, AppAlert, AppCheckbox, AppModal },
+  directives: { BTooltip: vBTooltip },
   data() {
     return {
       items: [],
@@ -331,15 +358,22 @@ export default {
       enviros: [],
       transferForm: { to: '', mig_sources: false, mig_apikeys: false },
       pushForm: { selectedEnviros: [], reset_devices: false },
+      // In flight: a second click on a destructive or sending action is a no-op.
+      revoking: false,
+      transferring: false,
+      pushing: false,
       viewMode: 'list',
       platformFilter: 'All',
       sortBy: 'lastupdate',
       searchText: '',
       // udids whose build request is in flight (UI-D17).
       buildingUdids: [],
-      // GET /logs/build first page (buildlog store), newest first; View log reads it (WR-02).
+      // GET /logs/build first page (buildlog store), newest first; Log reads it (WR-02).
       builds: [],
       apiKeyTip: API_KEY_TIP,
+      sortOptions: SORT_OPTIONS,
+      // Lazy and unmounted on hide: the shared oracle asserts no .tooltip-inner exists after a blur.
+      tooltipOptions: Object.freeze({ unmountLazy: true }),
     };
   },
   computed: {
@@ -406,21 +440,17 @@ export default {
     this.$watch(() => this.$route.params, () => { this.loadData(); }, { immediate: true });
   },
   methods: {
-    fromNow(val) {
-      if (!val) return '—';
-      return moment(val).fromNow();
-    },
+    fromNow,
     asText,
-    ...mapGetters({ getItems: 'devices/getItems', getEnviros: 'enviros/getItems', getBuildItems: 'buildlog/getItems' }),
-    ...mapActions({
-      fetchItems: 'devices/fetchItems',
-      revokeDevices: 'devices/revokeDevices',
-      transferDevices: 'devices/transferDevices',
-      pushConfiguration: 'devices/pushConfiguration',
-      buildFirmware: 'devices/buildFirmware',
-      fetchEnviros: 'enviros/fetchItems',
-      fetchBuildLog: 'buildlog/fetchBuildLog',
-    }),
+    noop() {},
+    ...mapState(useDevicesStore, { getItems: 'getItems' }),
+    ...mapState(useEnvirosStore, { getEnviros: 'getItems' }),
+    ...mapState(useBuildlogStore, { getBuildItems: 'getItems' }),
+    ...mapActions(useDevicesStore, ['fetchItems', 'buildFirmware', 'revokeDevices', 'transferDevices', 'pushConfiguration']),
+    ...mapActions(useEnvirosStore, { fetchEnviros: 'fetchItems' }),
+    ...mapActions(useBuildlogStore, ['fetchBuildLog']),
+    // The sort select hands over the new value (bootstrap-vue-next update:model-value).
+    setSort(value) { this.sortBy = value; },
     isSelected_(udid) { return this.selectedUdids.includes(udid); },
     platformOf(device) { return platformInfo(device.platform); },
     // b_medium_NN.png for icons 1..73, otherwise 01. Only a number or a string is read:
@@ -428,7 +458,7 @@ export default {
     symbolSrc(icon) {
       const n = typeof icon === 'number' || typeof icon === 'string' ? parseInt(icon, 10) : NaN;
       const nn = Number.isInteger(n) && n >= 1 && n <= 73 ? String(n).padStart(2, '0') : '01';
-      return DEVICE_SYMBOLS('./b_medium_' + nn + '.png');
+      return DEVICE_SYMBOLS['b_medium_' + nn + '.png'];
     },
     // Device-supplied status without control characters (code below 32 or 127). A charCode
     // scan, not a regex: Codacy flags control-character regexes (quick 261012-r9z).
@@ -512,69 +542,116 @@ export default {
     hasBuild(device) {
       return this.latestBuildId(device) !== null;
     },
+    // The one shared BuildLogDialog (Notifications.vue) opens on this build; nothing mounts here.
     openLastBuild(device) {
       const buildId = this.latestBuildId(device);
       if (buildId === null) return;
-      this.$refs.buildLogDialog.open({ build_id: buildId });
+      openBuildLog({ build_id: buildId });
     },
+    // Bulk Revoke (T-05-13): only an explicit OK sends. Esc, the backdrop, the X and Cancel resolve
+    // false and nothing is sent. The selection is cleared on success and the list reloaded.
     async confirmRevoke() {
-      const confirmed = await confirmDialog(this,
-        `Revoke ${this.selectedCount} device(s)? This cannot be undone.`,
-        { title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke' }
-      );
-      if (!confirmed) return;
-      const result = await this.revokeDevices([...this.selectedUdids]);
-      if (result.success) {
-        this.message = 'Devices revoked.';
-        this.selectedUdids = [];
-        this.loadData();
-      } else {
-        this.error = result.message || 'Failed to revoke devices.';
+      if (this.revoking || !this.selectedUdids.length) return;
+      this.revoking = true;
+      try {
+        const udids = [...this.selectedUdids];
+        const confirmed = await confirm(
+          `Revoke ${udids.length} device(s)? This cannot be undone.`,
+          { title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke' }
+        );
+        if (!confirmed) return;
+        const result = await this.revokeDevices(udids);
+        if (result && result.success) {
+          this.message = 'Devices revoked.';
+          this.selectedUdids = [];
+          this.loadData();
+        } else {
+          this.error = (result && result.message) || 'Failed to revoke devices.';
+        }
+      } finally {
+        this.revoking = false;
       }
     },
-    async transfer(bvModalEvt) {
-      bvModalEvt.preventDefault();
-      if (!this.transferForm.to.trim()) return;
-      const result = await this.transferDevices({
-        udids: [...this.selectedUdids],
-        to: this.transferForm.to.trim(),
-        mig_sources: this.transferForm.mig_sources,
-        mig_apikeys: this.transferForm.mig_apikeys,
-      });
-      this.$bvModal.hide('transfer-modal');
-      if (result.success) {
-        this.message = 'Transfer request sent.';
-        this.transferForm = { to: '', mig_sources: false, mig_apikeys: false };
-        this.selectedUdids = [];
-        this.loadData();
-      } else {
-        this.error = result.message || 'Failed to transfer devices.';
+    async revokeRow(udid) {
+      if (this.revoking) return;
+      this.revoking = true;
+      try {
+        const confirmed = await confirm(
+          'Revoke this device? This cannot be undone.',
+          { title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke' }
+        );
+        if (!confirmed) return;
+        const result = await this.revokeDevices([udid]);
+        if (result && result.success) {
+          this.message = 'Device revoked.';
+          const i = this.selectedUdids.indexOf(udid);
+          if (i > -1) this.selectedUdids.splice(i, 1);
+          this.loadData();
+        } else {
+          this.error = (result && result.message) || 'Failed to revoke device.';
+        }
+      } finally {
+        this.revoking = false;
       }
     },
-    async pushConfig(bvModalEvt) {
-      bvModalEvt.preventDefault();
-      const result = await this.pushConfiguration({
-        udids: [...this.selectedUdids],
-        enviros: this.pushForm.selectedEnviros,
-        reset_devices: this.pushForm.reset_devices,
-      });
-      if (result.success) {
-        this.message = 'Configuration pushed.';
-        this.$bvModal.hide('push-config-modal');
-        this.pushForm = { selectedEnviros: [], reset_devices: false };
-      } else {
-        this.error = result.message || 'Failed to push configuration.';
+    openTransfer() { showModal('transfer-modal'); },
+    openPush() { showModal('push-config-modal'); },
+    // @ok hands over the modal's cancelable event; preventDefault keeps the dialog open until the
+    // request settles, and a blank email is a no-op.
+    async transfer(event) {
+      event.preventDefault();
+      if (this.transferring || !this.transferForm.to.trim()) return;
+      this.transferring = true;
+      try {
+        const result = await this.transferDevices({
+          udids: [...this.selectedUdids],
+          to: this.transferForm.to.trim(),
+          mig_sources: this.transferForm.mig_sources,
+          mig_apikeys: this.transferForm.mig_apikeys,
+        });
+        hideModal('transfer-modal');
+        if (result && result.success) {
+          this.message = 'Transfer request sent.';
+          this.transferForm = { to: '', mig_sources: false, mig_apikeys: false };
+          this.selectedUdids = [];
+          this.loadData();
+        } else {
+          this.error = (result && result.message) || 'Failed to transfer devices.';
+        }
+      } finally {
+        this.transferring = false;
+      }
+    },
+    async pushConfig(event) {
+      event.preventDefault();
+      if (this.pushing) return;
+      this.pushing = true;
+      try {
+        const result = await this.pushConfiguration({
+          udids: [...this.selectedUdids],
+          enviros: [...this.pushForm.selectedEnviros],
+          reset_devices: this.pushForm.reset_devices,
+        });
+        if (result && result.success) {
+          this.message = 'Configuration pushed.';
+          hideModal('push-config-modal');
+          this.pushForm = { selectedEnviros: [], reset_devices: false };
+        } else {
+          this.error = (result && result.message) || 'Failed to push configuration.';
+        }
+      } finally {
+        this.pushing = false;
       }
     },
     // A failed load shows a message in the danger alert and never leaves Loading... up (UI review).
     async loadData() {
       this.loading = true;
-      // The build list only feeds View log: its failure must not fail the device list.
+      // The build list only feeds Log: its failure must not fail the device list.
       const builds = Promise.resolve().then(() => this.fetchBuildLog()).catch(() => null);
       try {
         await Promise.all([this.fetchItems(), this.fetchEnviros(), builds]);
-        this.items = this.getItems();
-        this.enviros = this.getEnviros();
+        this.items = this.getItems() || [];
+        this.enviros = this.getEnviros() || [];
         const buildItems = this.getBuildItems();
         this.builds = Array.isArray(buildItems) ? buildItems : [];
         if (this.error === LOAD_ERROR) this.error = null;
@@ -582,22 +659,6 @@ export default {
         this.error = LOAD_ERROR;
       } finally {
         this.loading = false;
-      }
-    },
-    async revokeRow(udid) {
-      const confirmed = await confirmDialog(this,
-        'Revoke this device? This cannot be undone.',
-        { title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke' }
-      );
-      if (!confirmed) return;
-      const result = await this.revokeDevices([udid]);
-      if (result.success) {
-        this.message = 'Device revoked.';
-        const i = this.selectedUdids.indexOf(udid);
-        if (i > -1) this.selectedUdids.splice(i, 1);
-        this.loadData();
-      } else {
-        this.error = result.message || 'Failed to revoke device.';
       }
     },
   },

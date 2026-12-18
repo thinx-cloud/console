@@ -39,17 +39,27 @@
     </tbody>
   </table>
 </template>
-<script>
-import Vue from "vue";
 
+<script>
+// Shared plain-table list (MGMT-01/02/05). Ported from vue/src/components/List/List.vue with the
+// five Vue 3 changes only: Vue.set -> plain assignment, a declared `selection-update` emit, array
+// prop defaults as factories, no `vue` import, and no stylesheet (the frozen List.scss is a bare
+// "// TODO"). The contract the pages depend on is unchanged: rows keyed by item.id, columns from
+// `dataheaders` where pos !== null, a `cell(<prop>)` scoped slot exposing { item, value }, and
+// `selection-update` with { count, items } where items are the selected ids. Cells render by text
+// interpolation only (T-05-01); there is no v-html.
+//
+// `data-cy` is NOT declared as a prop: the root is either the loading div or the table, and the
+// attribute falls through to whichever one is rendered.
 export default {
   name: "List",
   props: {
     size: { type: Number, default: 21 },
-    datasource: { type: Array, default: [] },
-    dataheaders: { type: Array, default: [] },
+    datasource: { type: Array, default: () => [] },
+    dataheaders: { type: Array, default: () => [] },
     showLoading: { type: Boolean, default: true },
   },
+  emits: ['selection-update'],
   data() {
     return {
       selectedItems: [],
@@ -71,7 +81,7 @@ export default {
       if (ev.target.checked) {
         selectedItems = this.datasource.map((item) => item.id);
       }
-      Vue.set(this, "selectedItems", selectedItems);
+      this.selectedItems = selectedItems;
       this.$emit("selection-update", {
         count: this.selectedItems.length,
         items: this.selectedItems,
@@ -99,5 +109,3 @@ export default {
   },
 };
 </script>
-
-<style src="./List.scss" lang="scss" />

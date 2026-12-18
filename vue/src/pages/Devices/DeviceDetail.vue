@@ -10,19 +10,19 @@
 
     <!-- POL-01 D-18 (UI-C06): the content column is capped at 1140px, left-aligned under the title. -->
     <div class="device-detail-content" data-cy="device-detail-content">
-      <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-      <b-alert v-if="message" variant="success" show dismissible @dismissed="message = null">{{ message }}</b-alert>
+      <AppAlert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</AppAlert>
+      <AppAlert v-if="message" variant="success" show dismissible @dismissed="message = null">{{ message }}</AppAlert>
 
       <b-card title="Actions" class="mb-3" data-cy="card-actions">
-        <b-button ref="buildButton" variant="primary" class="mr-2 mb-2" data-cy="action-build" :disabled="buildPending" @click="buildDevice">
+        <b-button ref="buildButton" variant="primary" class="me-2 mb-2" data-cy="action-build" :disabled="buildPending" @click="buildDevice">
           <b-spinner v-if="buildPending" small aria-hidden="true" data-cy="action-build-spinner"></b-spinner>
           <i v-else class="fa fa-cogs" aria-hidden="true"></i>
           <span class="button-text">Build Firmware</span>
         </b-button>
-        <span class="sr-only" role="status" data-cy="action-build-status">{{ buildPending ? 'Requesting build…' : '' }}</span>
-        <b-button variant="danger" @click="revokeDevice" class="mr-2 mb-2"><i class="fa fa-trash mr-1" aria-hidden="true" /> Revoke Device</b-button>
-        <b-button variant="warning" data-cy="action-transfer" @click="$bvModal.show('transfer-modal')" class="mr-2 mb-2"><i class="fa fa-exchange mr-1" aria-hidden="true" /> Transfer Device</b-button>
-        <b-button variant="secondary" data-cy="action-environment" :disabled="envLoading" @click="openEnvironmentEditor" class="mr-2 mb-2"><i class="fa fa-sliders mr-1" aria-hidden="true" /> Environment</b-button>
+        <span class="visually-hidden" role="status" data-cy="action-build-status">{{ buildPending ? 'Requesting build…' : '' }}</span>
+        <b-button variant="danger" class="me-2 mb-2" @click="revokeDevice"><i class="fa fa-trash me-1" aria-hidden="true" /> Revoke Device</b-button>
+        <b-button variant="warning" data-cy="action-transfer" class="me-2 mb-2" @click="openTransfer"><i class="fa fa-exchange me-1" aria-hidden="true" /> Transfer Device</b-button>
+        <b-button variant="secondary" data-cy="action-environment" class="me-2 mb-2" :disabled="envLoading" @click="openEnvironmentEditor"><i class="fa fa-sliders me-1" aria-hidden="true" /> Environment</b-button>
       </b-card>
 
       <b-row>
@@ -30,32 +30,36 @@
         <b-col cols="12">
           <b-card title="Device Info" class="mb-3" data-cy="card-device-info">
             <table class="table table-sm table-borderless mb-0">
-              <tr><td class="text-muted" style="width:140px">UDID</td><td><code>{{ device.udid }}</code></td></tr>
-              <tr><td class="text-muted">MAC</td><td>{{ device.mac }}</td></tr>
-              <tr><td class="text-muted">Platform</td><td>{{ device.platform }}</td></tr>
-              <tr><td class="text-muted">Firmware</td><td>{{ device.firmware }}</td></tr>
-              <tr><td class="text-muted">Version</td><td>{{ device.version }}</td></tr>
-              <tr><td class="text-muted">Status</td><td>{{ device.status }}</td></tr>
-              <tr><td class="text-muted">Last seen</td><td>{{ fromNow(device.lastupdate) }}</td></tr>
-              <tr><td class="text-muted">Commit</td><td><code>{{ device.commit }}</code></td></tr>
-              <tr>
-                <td class="text-muted">MQTT Channel</td>
-                <td>
-                  <code data-cy="mqtt-channel">{{ mqttChannel }}</code>
-                  <b-button size="sm" variant="link" class="p-0 ml-2" data-cy="mqtt-channel-copy" aria-label="Copy MQTT channel" @click="copyText(mqttChannel)"><i class="fa fa-clipboard" aria-hidden="true"></i></b-button>
-                </td>
-              </tr>
+              <tbody>
+                <tr><td class="text-muted" style="width:140px">UDID</td><td><code>{{ device.udid }}</code></td></tr>
+                <tr><td class="text-muted">MAC</td><td>{{ device.mac }}</td></tr>
+                <tr><td class="text-muted">Platform</td><td>{{ device.platform }}</td></tr>
+                <tr><td class="text-muted">Firmware</td><td>{{ device.firmware }}</td></tr>
+                <tr><td class="text-muted">Version</td><td>{{ device.version }}</td></tr>
+                <tr><td class="text-muted">Status</td><td>{{ device.status }}</td></tr>
+                <tr><td class="text-muted">Last seen</td><td>{{ fromNow(device.lastupdate) }}</td></tr>
+                <tr><td class="text-muted">Commit</td><td><code>{{ device.commit }}</code></td></tr>
+                <tr>
+                  <td class="text-muted">MQTT Channel</td>
+                  <td>
+                    <code data-cy="mqtt-channel">{{ mqttChannel }}</code>
+                    <b-button size="sm" variant="link" class="p-0 ms-2" data-cy="mqtt-channel-copy" aria-label="Copy MQTT channel" @click="copyText(mqttChannel)"><i class="fa fa-clipboard" aria-hidden="true"></i></b-button>
+                  </td>
+                </tr>
+              </tbody>
             </table>
             <!-- Legacy shows the device's transformer error above its status. -->
-            <b-alert v-if="device.transformer_error" variant="danger" show class="mt-2 mb-0" data-cy="transformer-error">{{ device.transformer_error }}</b-alert>
+            <AppAlert v-if="device.transformer_error" variant="danger" show class="mt-2 mb-0" data-cy="transformer-error">{{ device.transformer_error }}</AppAlert>
           </b-card>
 
           <b-card title="Network" class="mb-3">
             <table class="table table-sm table-borderless mb-0">
-              <tr><td class="text-muted" style="width:140px">RSSI</td><td data-cy="device-rssi">{{ rssiText }}</td></tr>
-              <tr v-if="device.snr !== undefined && device.snr !== null"><td class="text-muted">SNR</td><td data-cy="device-snr">{{ device.snr }}</td></tr>
-              <tr><td class="text-muted">Station</td><td>{{ device.station }}</td></tr>
-              <tr><td class="text-muted">Lat/Lon</td><td>{{ device.lat }}, {{ device.lon }}</td></tr>
+              <tbody>
+                <tr><td class="text-muted" style="width:140px">RSSI</td><td data-cy="device-rssi">{{ rssiText }}</td></tr>
+                <tr v-if="device.snr !== undefined && device.snr !== null"><td class="text-muted">SNR</td><td data-cy="device-snr">{{ device.snr }}</td></tr>
+                <tr><td class="text-muted">Station</td><td>{{ device.station }}</td></tr>
+                <tr><td class="text-muted">Lat/Lon</td><td>{{ device.lat }}, {{ device.lon }}</td></tr>
+              </tbody>
             </table>
             <!-- Only for a usable location (utils/deviceGeo.js); legacy 0/0 or junk shows no map. -->
             <div v-if="mapPins.length" class="mt-2" data-cy="device-map">
@@ -70,17 +74,13 @@
             <b-form-group label="Alias">
               <b-input-group>
                 <b-form-input v-model="editForm.alias" />
-                <b-input-group-append>
-                  <b-button variant="primary" @click="saveField('alias')">Save</b-button>
-                </b-input-group-append>
+                <b-button variant="primary" @click="saveField('alias')">Save</b-button>
               </b-input-group>
             </b-form-group>
             <b-form-group label="Description">
               <b-input-group>
                 <b-form-input v-model="editForm.description" />
-                <b-input-group-append>
-                  <b-button variant="primary" @click="saveField('description')">Save</b-button>
-                </b-input-group-append>
+                <b-button variant="primary" @click="saveField('description')">Save</b-button>
               </b-input-group>
             </b-form-group>
             <!-- Legacy parity (device.html "Auto Update"): shown only for platforms THiNX can build,
@@ -92,7 +92,7 @@
               description="Build and deliver new firmware automatically when the linked repository changes."
               class="mb-0"
               data-cy="auto-update-group">
-              <b-form-checkbox
+              <AppCheckbox
                 id="device-auto-update"
                 v-model="editForm.auto_update"
                 switch
@@ -100,39 +100,37 @@
                 data-cy="auto-update-switch"
                 @change="saveAutoUpdate">
                 {{ editForm.auto_update ? 'On' : 'Off' }}
-              </b-form-checkbox>
+              </AppCheckbox>
             </b-form-group>
           </b-card>
 
           <!-- Legacy parity (services/console/src/app/views/device.html): the device settings the Legacy
-               Device view edits. Selects and toggles save on change, text fields have a Save button. -->
+               Device view edits. Selects and toggles save on change, text fields have a Save button.
+               Every select reads the VALUE from @update:model-value: bootstrap-vue-next would hand
+               @change a DOM Event, and "— No API key —" (null) must stay null. -->
           <b-card title="Device Settings" class="mb-3" data-cy="card-device-settings">
             <b-form-group label="API Key" label-for="device-apikey">
               <b-input-group>
-                <b-form-select id="device-apikey" v-model="editForm.keyhash" :options="apikeyOptions" :disabled="settingsSaving" data-cy="apikey-select" @change="saveSetting({ keyhash: $event }, 'API key saved.')" />
-                <b-input-group-append>
-                  <b-button variant="warning" to="/app/apikeys" data-cy="manage-apikeys">Manage API Keys</b-button>
-                </b-input-group-append>
+                <b-form-select id="device-apikey" v-model="editForm.keyhash" :options="apikeyOptions" :disabled="settingsSaving" data-cy="apikey-select" @update:model-value="saveApikey" />
+                <b-button variant="warning" to="/app/apikeys" data-cy="manage-apikeys">Manage API Keys</b-button>
               </b-input-group>
-              <b-alert v-if="!editForm.keyhash" variant="warning" show class="mt-2 mb-0" data-cy="apikey-missing">
+              <AppAlert v-if="!editForm.keyhash" variant="warning" show class="mt-2 mb-0" data-cy="apikey-missing">
                 <strong><i class="fa fa-warning" aria-hidden="true"></i> No API Key assigned.</strong>
                 We recommend one API Key per device to track key usage and misuse. A key is required for build.
                 <span v-if="isSigfox">On Sigfox, change the key in the <a href="https://backend.sigfox.com" target="_blank" rel="noopener noreferrer">Sigfox Backend</a> callback configuration manually.</span>
-              </b-alert>
+              </AppAlert>
             </b-form-group>
 
             <b-form-group label="Source" label-for="device-source" :description="buildSupported ? null : 'This platform runs vendor firmware; THiNX does not build it.'">
               <b-input-group>
-                <b-form-select id="device-source" v-model="editForm.source" :options="sourceOptions" :disabled="!buildSupported || sourceSaving" data-cy="source-select" @change="changeSource" />
-                <b-input-group-append>
-                  <b-button variant="warning" to="/app/repositories" data-cy="manage-repositories">Manage Repositories</b-button>
-                </b-input-group-append>
+                <b-form-select id="device-source" v-model="editForm.source" :options="sourceOptions" :disabled="!buildSupported || sourceSaving" data-cy="source-select" @update:model-value="changeSource" />
+                <b-button variant="warning" to="/app/repositories" data-cy="manage-repositories">Manage Repositories</b-button>
               </b-input-group>
             </b-form-group>
 
             <b-form-group label="Icon">
               <div class="d-flex align-items-center">
-                <span class="device-icon mr-2" :class="'platform-' + platformKey"><img class="device-icon-symbol" :src="iconSrc(editForm.icon)" alt="Current device icon" data-cy="device-icon-current"></span>
+                <span class="device-icon me-2" :class="'platform-' + platformKey"><img class="device-icon-symbol" :src="iconSrc(editForm.icon)" alt="Current device icon" data-cy="device-icon-current"></span>
                 <b-button size="sm" variant="secondary" :aria-expanded="showIcons ? 'true' : 'false'" data-cy="device-icon-toggle" @click="showIcons = !showIcons">{{ showIcons ? 'Close' : 'Change icon' }}</b-button>
               </div>
               <div v-if="showIcons" class="device-icon-picker mt-2" role="listbox" aria-label="Device icons" data-cy="device-icon-picker">
@@ -151,26 +149,24 @@
             </b-form-group>
 
             <b-form-group label="Category" label-for="device-category">
-              <b-form-select id="device-category" v-model="editForm.category" :options="categoryOptions" :disabled="settingsSaving" data-cy="category-select" @change="saveSetting({ category: $event }, 'Category saved.')" />
+              <b-form-select id="device-category" v-model="editForm.category" :options="categoryOptions" :disabled="settingsSaving" data-cy="category-select" @update:model-value="saveCategory" />
             </b-form-group>
 
             <b-form-group label="Tags" label-for="device-tags" description="Type a tag and press Enter.">
               <b-input-group>
                 <b-form-tags input-id="device-tags" v-model="editForm.tags" separator="," remove-on-delete placeholder="Add tag…" :disabled="settingsSaving" data-cy="tags-input" />
-                <b-input-group-append>
-                  <b-button variant="primary" :disabled="!tagsDirty || settingsSaving" data-cy="tags-save" @click="saveTags">Save</b-button>
-                </b-input-group-append>
+                <b-button variant="primary" :disabled="!tagsDirty || settingsSaving" data-cy="tags-save" @click="saveTags">Save</b-button>
               </b-input-group>
             </b-form-group>
 
             <!-- A select, not a text input with a datalist: typing into a datalist-backed input
                  crashes the Electron renderer Cypress runs in (SIGSEGV, CI 2026-11-06). -->
             <b-form-group label="Timezone" label-for="device-timezone" :description="deviceTimeText">
-              <b-form-select id="device-timezone" v-model="editForm.timezone_utc" :options="timezoneSelectOptions" :disabled="settingsSaving" data-cy="timezone-select" @change="saveTimezone" />
+              <b-form-select id="device-timezone" v-model="editForm.timezone_utc" :options="timezoneSelectOptions" :disabled="settingsSaving" data-cy="timezone-select" @update:model-value="saveTimezone" />
             </b-form-group>
 
             <b-form-group label="Mesh Channels" class="mb-0">
-              <b-form-checkbox-group
+              <AppCheckboxGroup
                 v-if="meshOptions.length"
                 v-model="editForm.mesh_ids"
                 :options="meshOptions"
@@ -185,7 +181,7 @@
 
           <b-card v-if="device.source" title="Linked Repository" class="mb-3">
             <p class="mb-1">{{ linkedRepository ? linkedRepository.alias : 'Repository unavailable' }}</p>
-            <p v-if="linkedRepository" class="text-monospace text-break">
+            <p v-if="linkedRepository" class="font-monospace text-break">
               <a v-if="linkedRepositoryHref" :href="linkedRepositoryHref" target="_blank" rel="noopener noreferrer" data-cy="linked-repository-url">{{ linkedRepository.url }}</a>
               <span v-else data-cy="linked-repository-url">{{ linkedRepository.url }}</span>
             </p>
@@ -195,10 +191,12 @@
             <div v-if="!envEditing">
               <div v-if="device.environment && Object.keys(device.environment).length">
                 <table class="table table-sm table-borderless mb-2">
-                  <tr v-for="(val, key) in device.environment" :key="key">
-                    <td class="text-muted" style="width:200px">{{ key }}</td>
-                    <td><code>{{ val }}</code></td>
-                  </tr>
+                  <tbody>
+                    <tr v-for="(val, key) in device.environment" :key="key">
+                      <td class="text-muted" style="width:200px">{{ key }}</td>
+                      <td><code>{{ val }}</code></td>
+                    </tr>
+                  </tbody>
                 </table>
                 <p class="text-muted small">ssid and pass are masked here; Edit loads the stored values.</p>
               </div>
@@ -214,12 +212,12 @@
                 data-cy="env-draft"
                 rows="10"
                 spellcheck="false"
-                class="text-monospace mb-2"
+                class="font-monospace mb-2"
                 aria-label="Device environment as JSON" />
               <p v-if="envError" class="text-danger small" data-cy="env-error">{{ envError }}</p>
               <p v-else-if="envConfirmClear" class="text-warning small" data-cy="env-confirm-clear">This empties the environment — {{ envLoadedCount }} variable(s) will be removed. Click again to confirm.</p>
               <p v-else class="text-muted small">A JSON object of scalar values, for example <code>{ "ssid": "my-network", "interval": 300 }</code>.</p>
-              <b-button variant="primary" size="sm" class="mr-2" data-cy="env-save" :disabled="!!envError" @click="saveEnvironment">{{ envConfirmClear ? 'Confirm clear' : 'Save' }}</b-button>
+              <b-button variant="primary" size="sm" class="me-2" data-cy="env-save" :disabled="!!envError" @click="saveEnvironment">{{ envConfirmClear ? 'Confirm clear' : 'Save' }}</b-button>
               <b-button variant="secondary" size="sm" data-cy="env-cancel" @click="cancelEnvironmentEdit">Cancel</b-button>
             </div>
           </b-card>
@@ -232,7 +230,7 @@
               <span class="unsaved-note" role="status" data-cy="transformers-dirty">{{ transformersDirty ? 'Unsaved changes' : '' }}</span>
             </div>
             <b-form-group label="Assigned transformers">
-              <b-form-checkbox-group
+              <AppCheckboxGroup
                 v-if="assignmentOptions.length"
                 v-model="editForm.transformers"
                 :options="assignmentOptions"
@@ -243,14 +241,14 @@
               />
               <p v-else class="mb-0" data-cy="transformers-empty">No transformers yet. Use Create &amp; Assign to add one.</p>
             </b-form-group>
-            <b-alert variant="success" dismissible class="transformer-card-alert" :show="!!transformersMessage" data-cy="transformers-saved" @dismissed="transformersMessage = null">{{ transformersMessage }}</b-alert>
-            <b-alert variant="danger" dismissible class="transformer-card-alert" :show="!!transformersError" data-cy="transformers-error" @dismissed="transformersError = null">{{ transformersError }}</b-alert>
+            <AppAlert v-if="transformersMessage" variant="success" show dismissible class="transformer-card-alert" data-cy="transformers-saved" @dismissed="transformersMessage = null">{{ transformersMessage }}</AppAlert>
+            <AppAlert v-if="transformersError" variant="danger" show dismissible class="transformer-card-alert" data-cy="transformers-error" @dismissed="transformersError = null">{{ transformersError }}</AppAlert>
             <div class="transformer-card-actions">
               <b-button variant="success" size="sm" data-cy="transformers-save" :disabled="!transformersDirty || transformersSaving" @click="saveTransformers">
                 <template v-if="transformersSaving"><i class="fa fa-spin fa-circle-o-notch" aria-hidden="true"></i><span class="button-text">Saving…</span></template>
                 <template v-else>Save Transformers</template>
               </b-button>
-              <b-button variant="default" size="sm" :disabled="transformersSaving" @click="$bvModal.show('device-transformer-modal')">Create &amp; Assign</b-button>
+              <b-button variant="default" size="sm" :disabled="transformersSaving" @click="openTransformerModal">Create &amp; Assign</b-button>
               <b-button variant="warning" size="sm" to="/app/transformers" data-cy="manage-transformers">Manage Transformers</b-button>
             </div>
           </b-card>
@@ -275,8 +273,8 @@
                       <b-badge :variant="buildStatusVariant(build.status)">{{ build.status || '—' }}</b-badge>
                     </td>
                     <td>
-                      <b-button v-if="hasBuildLog(build)" size="sm" variant="link" class="p-0" data-cy="build-open-log" :aria-label="'View build log ' + build.build_id" @click="openBuildLog(build)"><i class="la la-eye" aria-hidden="true"></i> View</b-button>
-                      <span v-else data-cy="build-no-log"><span aria-hidden="true">—</span><span class="sr-only">No build log</span></span>
+                      <b-button v-if="hasBuildLog(build)" size="sm" variant="link" class="p-0" data-cy="build-open-log" :aria-label="'View build log ' + build.build_id" @click="viewBuildLog(build)"><i class="la la-eye" aria-hidden="true"></i> View</b-button>
+                      <span v-else data-cy="build-no-log"><span aria-hidden="true">—</span><span class="visually-hidden">No build log</span></span>
                     </td>
                   </tr>
                 </tbody>
@@ -288,67 +286,75 @@
       </b-row>
     </div>
 
-    <b-modal id="device-transformer-modal" title="Create & Assign Transformer" @ok="createTransformer" :ok-disabled="transformerSaving" ok-title="Create & Assign" cancel-title="Close without creating" cancel-variant="default">
-      <b-alert v-if="transformerError" variant="danger" show>{{ transformerError }}</b-alert>
+    <AppModal id="device-transformer-modal" title="Create & Assign Transformer" ok-title="Create & Assign" cancel-title="Close without creating" cancel-variant="default" @ok="createTransformer">
+      <AppAlert v-if="transformerError" variant="danger" show>{{ transformerError }}</AppAlert>
       <b-form-group label="Name" label-for="device-transformer-name">
         <b-form-input id="device-transformer-name" v-model="transformerForm.alias" required />
       </b-form-group>
       <b-form-group label="JavaScript" label-for="device-transformer-body">
-        <b-form-textarea id="device-transformer-body" v-model="transformerForm.body" rows="8" class="text-monospace" />
+        <b-form-textarea id="device-transformer-body" v-model="transformerForm.body" rows="8" class="font-monospace" />
       </b-form-group>
-      <template #modal-footer="{ ok, cancel }">
+      <template #footer="{ ok, cancel }">
         <b-button variant="default" data-cy="device-transformer-cancel" @click="cancel()">Close without creating</b-button>
         <b-button variant="primary" data-cy="device-transformer-ok" :disabled="transformerSaving" @click="ok()">Create &amp; Assign</b-button>
       </template>
-    </b-modal>
-    <BuildLogDialog ref="buildLogDialog" />
-    <b-modal id="transfer-modal" title="Transfer Device" @ok="transferDevice" ok-title="Transfer" ok-variant="warning">
+    </AppModal>
+
+    <AppModal id="transfer-modal" title="Transfer Device" ok-title="Transfer" ok-variant="warning" @ok="transferDevice">
       <p>Transfer this device to another owner.</p>
       <b-form-group label="Target owner email" label-for="transfer-to">
         <b-form-input id="transfer-to" v-model="transferForm.to" placeholder="owner@example.com" required />
       </b-form-group>
-      <b-form-checkbox v-model="transferForm.mig_sources" class="mb-2" data-cy="transfer-mig-sources">Migrate source repositories</b-form-checkbox>
-      <b-form-checkbox v-model="transferForm.mig_apikeys" data-cy="transfer-mig-apikeys">Migrate API keys</b-form-checkbox>
-      <template #modal-footer="{ ok, cancel }">
+      <AppCheckbox v-model="transferForm.mig_sources" class="mb-2" data-cy="transfer-mig-sources">Migrate source repositories</AppCheckbox>
+      <AppCheckbox v-model="transferForm.mig_apikeys" data-cy="transfer-mig-apikeys">Migrate API keys</AppCheckbox>
+      <template #footer="{ ok, cancel }">
         <b-button variant="secondary" data-cy="device-transfer-cancel" @click="cancel()">Cancel</b-button>
         <b-button variant="warning" data-cy="device-transfer-ok" @click="ok()">Transfer</b-button>
       </template>
-    </b-modal>
+    </AppModal>
   </div>
   <div v-else-if="loading" class="text-center py-5">
     <b-spinner label="Loading device..." />
     <p class="text-muted mt-2">Loading device...</p>
   </div>
   <div v-else>
-    <b-alert variant="warning" show>Device not found.</b-alert>
+    <AppAlert variant="warning" show>Device not found.</AppAlert>
     <b-button to="/app/devices" variant="secondary">Back to Devices</b-button>
   </div>
 </template>
 
 <script>
-import BuildLogDialog from '@/components/BuildLogDialog/BuildLogDialog';
-import { mapGetters, mapActions } from 'vuex';
-import moment from 'moment';
-import { parseEnvironmentJSON } from '@/utils/envJson';
-import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog';
-import { confirmLeave } from '@/utils/confirmLeave';
-import { confirmDialog } from '@/utils/confirmDialog';
-import { platformInfo } from '@/utils/platforms';
-import { devicePins, formatRssi } from '@/utils/deviceGeo';
-import DeviceMap from '@/components/DeviceMap/DeviceMap';
-import { CATEGORIES, DEFAULT_CATEGORY, ICON_COUNT, iconNumber, iconFileNumber, normalizeCategory, timezoneNames, timezoneAbbr, timeInZone, cleanTags, sameSet } from '@/utils/deviceSettings';
+import { mapState, mapActions } from 'pinia';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppCheckbox from '@/ui/AppCheckbox.vue';
+import AppCheckboxGroup from '@/ui/AppCheckboxGroup.vue';
+import AppModal from '@/ui/AppModal.vue';
+import DeviceMap from '@/components/DeviceMap/DeviceMap.vue';
+import { confirm, confirmLeave } from '@/ui/confirm.js';
+import { openBuildLog } from '@/ui/buildLogDialog.js';
+import { showModal, hideModal } from '@/ui/modal.js';
+import { useDevicesStore } from '@/stores/devices.js';
+import { useBuildlogStore } from '@/stores/buildlog.js';
+import { useTransformersStore } from '@/stores/transformers.js';
+import { useRepositoriesStore } from '@/stores/repositories.js';
+import { useApikeysStore } from '@/stores/apikeys.js';
+import { useChannelsStore } from '@/stores/channels.js';
+import { fromNow } from '@/utils/time.js';
+import { parseEnvironmentJSON } from '@/utils/envJson.js';
+import { buildStatusVariant, hasBuildLog } from '@/utils/buildLog.js';
+import { platformInfo } from '@/utils/platforms.js';
+import { devicePins, formatRssi } from '@/utils/deviceGeo.js';
+import { DEVICE_SYMBOLS } from '@/utils/deviceSymbols.js';
+import { CATEGORIES, DEFAULT_CATEGORY, ICON_COUNT, iconNumber, iconFileNumber, normalizeCategory, timezoneNames, timezoneAbbr, timeInZone, cleanTags, sameSet } from '@/utils/deviceSettings.js';
 
-// The medium iot icons, as on the device list (Devices.vue DEVICE_SYMBOLS). Resolved on first
-// use, so the plain-node unit tests can load this file and pass their own resolver.
-let deviceSymbols = null;
-function deviceSymbol(raw) {
-  if (!deviceSymbols) deviceSymbols = require.context('@/assets/thinx/ioticons', false, /^\.\/b_medium_\d\d\.png$/);
-  return deviceSymbols('./b_medium_' + iconFileNumber(raw) + '.png');
-}
+// DEV-02, ported at strict parity from vue/src/pages/Devices/DeviceDetail.vue (D-01, D-02).
+// The map is the amCharts DeviceMap (05-08); this page owns the [data-cy=device-map] hook and the
+// no-map branch for a device without a usable location. Build History opens the one shared build-log
+// dialog through openBuildLog() (05-09); this page never mounts a dialog of its own.
 
 export default {
-  name: "DeviceDetail",
-  components: { BuildLogDialog, DeviceMap },
+  name: 'DeviceDetail',
+  components: { AppAlert, AppCheckbox, AppCheckboxGroup, AppModal, DeviceMap },
   data() {
     return {
       device: null,
@@ -411,6 +417,11 @@ export default {
     mapPins() {
       return this.device ? devicePins([this.device]) : [];
     },
+    // Legacy: '/' + owner + '/' + udid. The device list carries the owner id.
+    mqttChannel() {
+      if (!this.device) return '';
+      return '/' + (this.device.owner || '') + '/' + this.device.udid;
+    },
     // Same gate as the Legacy Auto Update row and the device list's Build action.
     buildSupported() {
       return !!this.device && platformInfo(this.device.platform).build === true;
@@ -420,11 +431,6 @@ export default {
     },
     isSigfox() {
       return this.platformKey === 'sigfox';
-    },
-    // Legacy: '/' + owner + '/' + udid. The device list carries the owner id.
-    mqttChannel() {
-      if (!this.device) return '';
-      return '/' + (this.device.owner || '') + '/' + this.device.udid;
     },
     // Keys by alias, hash prefix to tell same-named keys apart. A keyhash with no key behind it
     // (deleted key) still gets an option, so the select shows it instead of going blank.
@@ -473,21 +479,6 @@ export default {
       const result = parseEnvironmentJSON(this.envDraft);
       return result.ok ? null : result.error;
     },
-    linkedRepository() {
-      return (this.getRepositories() || []).find(repo => repo.id === this.device.source) || null;
-    },
-    // Repository URLs are user-entered: only http(s) is ever bound to an href; SSH remotes,
-    // javascript:, data: and anything unparseable stay plain text (G-35-4).
-    linkedRepositoryHref() {
-      const url = this.linkedRepository && this.linkedRepository.url;
-      if (typeof url !== 'string') return null;
-      try {
-        const parsed = new URL(url);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
-      } catch (e) {
-        return null;
-      }
-    },
     transformerOptions() {
       return (this.getTransformers() || []).map(t => ({ value: t.utid, text: t.alias || t.utid }));
     },
@@ -508,67 +499,80 @@ export default {
       if (ticked.size !== stored.size) return true;
       return [...ticked].some(utid => !stored.has(utid));
     },
+    linkedRepository() {
+      return (this.getRepositories() || []).find(repo => repo.id === this.device.source) || null;
+    },
+    // Repository URLs are user-entered: only http(s) is ever bound to an href; SSH remotes,
+    // javascript:, data: and anything unparseable stay plain text (G-35-4).
+    linkedRepositoryHref() {
+      const url = this.linkedRepository && this.linkedRepository.url;
+      if (typeof url !== 'string') return null;
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+      } catch (e) {
+        return null;
+      }
+    },
   },
   created() {
-    this.loadDevice();
+    // The route is reused for another udid; a leave (params become empty) must not reload.
+    this.$watch(() => this.$route.params.udid, (udid) => { if (udid) this.loadDevice(); }, { immediate: true });
     this.clockTimer = setInterval(() => { this.now = new Date(); }, 60000);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearInterval(this.clockTimer);
   },
   // Every route leave (Manage Transformers, sidebar, breadcrumb, Back) asks first while the
   // assignment has unsaved ticks (37 IN-02, D-10). There is no page-unload prompt (D-12).
-  async beforeRouteLeave(to, from, next) {
-    if (!this.transformersDirty) { next(); return; }
-    if (this.leavePrompting) { next(false); return; }
+  // vue-router 4: the resolved value is the answer, false cancels the navigation.
+  async beforeRouteLeave() {
+    if (!this.transformersDirty) return true;
+    if (this.leavePrompting) return false;
     this.leavePrompting = true;
-    const leaving = await confirmLeave(this);
-    this.leavePrompting = false;
-    if (leaving) next(); else next(false);
+    try {
+      return await confirmLeave();
+    } finally {
+      this.leavePrompting = false;
+    }
   },
   methods: {
-    fromNow(val) {
-      if (!val) return '—';
-      return moment(val).fromNow();
-    },
+    fromNow,
     buildStatusVariant,
     hasBuildLog,
-    openBuildLog(build) { this.$refs.buildLogDialog.open(build); },
-    ...mapGetters({ getByUdid: 'devices/getByUdid', getBuildItems: 'buildlog/getItems', getTransformers: 'transformers/getItems', getRepositories: 'repositories/getItems', getApikeys: 'apikeys/getItems', getChannels: 'channels/getItems' }),
-    ...mapActions({
-      loadDevices: 'devices/loadDevices',
-      revokeDevices: 'devices/revokeDevices',
-      buildFirmware: 'devices/buildFirmware',
-      updateDevice: 'devices/updateDevice',
-      fetchBuildLog: 'buildlog/fetchBuildLog',
-      fetchTransformers: 'transformers/fetchItems',
-      createTransformerItem: 'transformers/createItem',
-      fetchRepositories: 'repositories/fetchItems',
-      transferDevices: 'devices/transferDevices',
-      fetchDeviceDetail: 'devices/fetchDeviceDetail',
-      fetchApikeys: 'apikeys/fetchItems',
-      fetchChannels: 'channels/fetchItems',
-      attachSource: 'devices/attachSource',
-      detachSource: 'devices/detachSource',
-      attachMesh: 'devices/attachMesh',
-      detachMesh: 'devices/detachMesh',
-    }),
-    iconSrc(raw) { return deviceSymbol(raw); },
+    // The one shared BuildLogDialog (Notifications.vue) opens on this build; nothing mounts here.
+    // A build without a string build_id opens nothing.
+    viewBuildLog(build) { openBuildLog(build); },
+    ...mapState(useDevicesStore, { getByUdid: 'getByUdid' }),
+    ...mapState(useBuildlogStore, { getBuildItems: 'getItems' }),
+    ...mapState(useTransformersStore, { getTransformers: 'getItems' }),
+    ...mapState(useRepositoriesStore, { getRepositories: 'getItems' }),
+    ...mapState(useApikeysStore, { getApikeys: 'getItems' }),
+    ...mapState(useChannelsStore, { getChannels: 'getItems' }),
+    ...mapActions(useDevicesStore, ['loadDevices', 'revokeDevices', 'buildFirmware', 'transferDevices', 'updateDevice', 'fetchDeviceDetail', 'attachSource', 'detachSource', 'attachMesh', 'detachMesh']),
+    ...mapActions(useBuildlogStore, ['fetchBuildLog']),
+    ...mapActions(useTransformersStore, { fetchTransformers: 'fetchItems', createTransformerItem: 'createItem' }),
+    ...mapActions(useRepositoriesStore, { fetchRepositories: 'fetchItems' }),
+    ...mapActions(useApikeysStore, { fetchApikeys: 'fetchItems' }),
+    ...mapActions(useChannelsStore, { fetchChannels: 'fetchItems' }),
+    // b_medium_NN.png for icons 1..73, otherwise 01.
+    iconSrc(raw) { return DEVICE_SYMBOLS['b_medium_' + iconFileNumber(raw) + '.png']; },
     // A re-read never overwrites a draft the user changed that the triggering save did not write
-    // (CR-01): each save first applies what it wrote to a copy of the device, so only the other
-    // cards' unsaved alias, description or ticks differ from the device on screen and are kept.
-    // The list is read through the throwing loader: when it fails after a stored write, the device
-    // on screen (with the written values) stays instead of the stale store item (WR-05).
+    // (CR-01). The list is read through the throwing loader: when it fails after a stored write,
+    // the device on screen (with the written values) stays instead of the stale store item (WR-05).
     async loadDevice() {
       this.loading = true;
       const udid = this.$route.params.udid;
-      const results = await Promise.allSettled([this.loadDevices(), this.fetchBuildLog(), this.fetchTransformers(), this.fetchRepositories(), this.fetchApikeys(), this.fetchChannels()]);
+      const results = await Promise.allSettled([
+        this.loadDevices(), this.fetchBuildLog(), this.fetchTransformers(),
+        this.fetchRepositories(), this.fetchApikeys(), this.fetchChannels(),
+      ]);
       if (results.some(result => result.status === 'rejected')) this.error = 'Some device details could not be loaded. Refresh to retry.';
       const before = this.device;
       const keepAlias = !!before && this.editForm.alias !== before.alias;
       const keepDescription = !!before && (this.editForm.description || '') !== (before.description || '');
-      const keepTransformers = !!before && this.transformersDirty;
       const keepTags = !!before && this.tagsDirty;
+      const keepTransformers = !!before && this.transformersDirty;
       if (results[0].status === 'rejected' && before) this.device = before;
       else this.device = this.getByUdid()(udid) || null;
       if (this.device) {
@@ -593,17 +597,17 @@ export default {
         udid: this.device.udid,
         changes: { [field]: value },
       });
-      if (result.success) {
+      if (result && result.success) {
         // A copy: this.device is the store's own item and must not be mutated in place.
         this.device = Object.assign({}, this.device, { [field]: value });
         this.message = 'Saved.';
         await this.loadDevice();
       } else {
-        this.error = result.message || 'Failed to save.';
+        this.error = (result && result.message) || 'Failed to save.';
       }
     },
-    // The switch's user change event (not a watcher, so loadDevice() setting it is not a save).
-    // A failed save puts the switch back to the stored value.
+    // The switch's user change (AppCheckbox hands over the boolean, not a DOM Event; not a watcher,
+    // so loadDevice() setting it is not a save). A failed save puts the switch back to the stored value.
     async saveAutoUpdate(value) {
       if (this.autoUpdateSaving) return;
       const enabled = value === true;
@@ -657,6 +661,13 @@ export default {
       this.error = (result && typeof result.message === 'string' && result.message) || 'Could not save the device settings.';
       return false;
     },
+    // The selects hand over the chosen VALUE (@update:model-value): "— No API key —" stays null.
+    saveApikey(value) {
+      return this.saveSetting({ keyhash: value }, 'API key saved.');
+    },
+    saveCategory(value) {
+      return this.saveSetting({ category: value }, 'Category saved.');
+    },
     async pickIcon(n) {
       if (iconNumber(n) === null) return;
       if (n === iconNumber(this.device.icon)) { this.showIcons = false; return; }
@@ -666,8 +677,8 @@ export default {
     async saveTags() {
       await this.saveSetting({ tags: cleanTags(this.editForm.tags) }, 'Tags saved.');
     },
-    async saveTimezone() {
-      const zone = (this.editForm.timezone_utc || '').trim();
+    async saveTimezone(value) {
+      const zone = (typeof value === 'string' ? value : '').trim();
       if (zone === (this.device.timezone_utc || '')) return;
       const abbr = timezoneAbbr(zone);
       if (!zone || abbr === null) {
@@ -701,8 +712,8 @@ export default {
         this.error = sourceId ? 'Could not attach the repository.' : 'Could not detach the repository.';
       }
     },
-    // Mesh ticks: each newly ticked channel is attached, each unticked one detached
-    // (PUT /mesh/attach, /mesh/detach), one request at a time.
+    // Mesh ticks (AppCheckboxGroup hands over the array): each newly ticked channel is attached,
+    // each unticked one detached (PUT /mesh/attach, /mesh/detach), one request at a time.
     async changeMesh(selected) {
       if (this.meshSaving || !this.device) return;
       const stored = Array.isArray(this.device.mesh_ids) ? this.device.mesh_ids : [];
@@ -775,16 +786,17 @@ export default {
       const text = (v) => (typeof v === 'string' && v.trim() !== '' ? v : null);
       return (result && (text(result.message) || text(result.response))) || 'Build failed.';
     },
+    // Only an explicit OK revokes (T-05-13); Esc, the backdrop, the X and Cancel send nothing.
     async revokeDevice() {
-      const confirmed = await confirmDialog(this, 'Revoke this device? This cannot be undone.', {
+      const confirmed = await confirm('Revoke this device? This cannot be undone.', {
         title: 'Confirm Revoke', okVariant: 'danger', okTitle: 'Revoke',
       });
       if (!confirmed) return;
       const result = await this.revokeDevices([this.device.udid]);
-      if (result.success) {
+      if (result && result.success) {
         this.$router.push('/app/devices');
       } else {
-        this.error = result.message || 'Failed to revoke device.';
+        this.error = (result && result.message) || 'Failed to revoke device.';
       }
     },
     // Actions-card entry point: an open draft is never reloaded (that would drop
@@ -808,7 +820,12 @@ export default {
       this.envLoadError = null;
       this.error = null;
 
-      const detail = await this.fetchDeviceDetail({ udid: this.device.udid });
+      let detail = null;
+      try {
+        detail = await this.fetchDeviceDetail({ udid: this.device.udid });
+      } catch (e) {
+        detail = null;
+      }
 
       // getDeviceDetail answers with the device document itself; an error comes
       // back as a { success: false } envelope instead. Opening the editor on a
@@ -852,15 +869,19 @@ export default {
         changes: { environment: parsed.value },
       });
 
-      if (result.success) {
+      if (result && result.success) {
         this.message = 'Environment saved.';
         this.envEditing = false;
         this.envDraft = '';
         this.envConfirmClear = false;
         await this.loadDevice();
       } else {
-        this.error = result.message || 'Failed to save the environment.';
+        this.error = (result && result.message) || 'Failed to save the environment.';
       }
+    },
+    openTransformerModal() {
+      this.transformerError = null;
+      showModal('device-transformer-modal');
     },
     async createTransformer(event) {
       event.preventDefault();
@@ -886,7 +907,7 @@ export default {
           this.transformerError = 'Transformer created, but assignment failed. Tick it in the list and save to retry.';
           return;
         }
-        this.$bvModal.hide('device-transformer-modal');
+        hideModal('device-transformer-modal');
         this.transformerForm.alias = '';
         this.device = Object.assign({}, this.device, { transformers: selected });
         this.message = 'Transformer created and assigned.';
@@ -900,8 +921,8 @@ export default {
         this.transformerSaving = false;
       }
     },
-    // The checkbox group's user change event, not a watcher: loadDevice() reassigns the array
-    // after a save, and that must not wipe the "Transformers saved." it just set.
+    // The checkbox group's user change (it hands over the array), not a watcher: loadDevice()
+    // reassigns the array after a save, and that must not wipe the "Transformers saved." it just set.
     onTransformersTicked() {
       this.transformersMessage = null;
       this.transformersError = null;
@@ -936,6 +957,7 @@ export default {
         this.transformersSaving = false;
       }
     },
+    openTransfer() { showModal('transfer-modal'); },
     async transferDevice(bvModalEvt) {
       bvModalEvt.preventDefault();
       if (!this.transferForm.to.trim()) return;
@@ -945,11 +967,11 @@ export default {
         mig_sources: this.transferForm.mig_sources,
         mig_apikeys: this.transferForm.mig_apikeys,
       });
-      this.$bvModal.hide('transfer-modal');
-      if (result.success) {
+      hideModal('transfer-modal');
+      if (result && result.success) {
         this.$router.push('/app/devices');
       } else {
-        this.error = result.message || 'Failed to transfer device.';
+        this.error = (result && result.message) || 'Failed to transfer device.';
       }
     },
   },

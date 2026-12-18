@@ -11,8 +11,8 @@
       <b-button variant="success" data-cy="enviro-add" @click="openCreate"><i class="fa fa-plus" aria-hidden="true"></i><span class="button-text">Add Variable</span></b-button>
     </div>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="loadFailed" variant="danger" show data-cy="enviros-load-error">Could not load environment variables. Refresh to retry.</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="loadFailed" variant="danger" show data-cy="enviros-load-error">Could not load environment variables. Refresh to retry.</AppAlert>
 
     <p>Global environment variables are available to all your devices during firmware builds.</p>
 
@@ -27,13 +27,13 @@
     <div v-if="loading" role="status">Loading…</div>
     <div v-else-if="!loadFailed" class="table-responsive">
       <table class="table table-striped enviros-table">
-        <caption class="sr-only">Environment variables</caption>
+        <caption class="visually-hidden">Environment variables</caption>
         <thead>
-          <tr><th><span class="sr-only">Select</span></th><th>Key</th><th>Actions</th></tr>
+          <tr><th><span class="visually-hidden">Select</span></th><th>Key</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="item in items" :key="item.label" data-cy="enviro-row">
-            <td><b-form-checkbox v-model="selectedKeys" :value="item.label" :aria-label="'Select ' + item.label" :disabled="isDeleting(item)" data-cy="enviro-select" /></td>
+            <td><AppCheckbox v-model="selectedKeys" :value="item.label" :aria-label="'Select ' + item.label" :disabled="isDeleting(item)" data-cy="enviro-select" /></td>
             <td><span class="enviro-key" :title="item.label" data-cy="enviro-key">{{ item.label }}</span></td>
             <td class="actions-cell">
               <IconButton icon="fa fa-pencil" label="Edit value" :disabled="isDeleting(item)" data-cy="enviro-edit" @click="openEdit(item)" />
@@ -47,8 +47,9 @@
     </div>
 
     <!-- Edit value (ENV-01, D-03, UI-T21, UI-T22): the current value is never shown, and the
-         typed one stays inside this field (no toast, no error text, no log line). -->
-    <b-modal id="enviro-edit-modal" :title="'Change value of ' + editKey" title-class="text-break" @shown="focusValue" @hide="onEditHide" @hidden="onEditHidden">
+         typed one stays inside this field (no toast, no error text, no log line). The footer is
+         the AppModal #footer slot. -->
+    <AppModal id="enviro-edit-modal" :title="'Change value of ' + editKey" title-class="text-break" @shown="focusValue" @hide="onEditHide" @hidden="onEditHidden">
       <b-form id="enviro-edit-form" class="dialog-stack" @submit.prevent="saveEdit">
         <div class="dialog-field">
           <span id="enviro-edit-key-label" class="dialog-label">Key</span>
@@ -61,15 +62,15 @@
           <p id="enviro-edit-help" class="dialog-help">The current value is never shown. The new value replaces it when you save.</p>
         </div>
       </b-form>
-      <template #modal-footer>
-        <b-button variant="default" :disabled="editSaving" data-cy="enviro-edit-keep" @click="$bvModal.hide('enviro-edit-modal')">Keep current value</b-button>
+      <template #footer>
+        <b-button variant="default" :disabled="editSaving" data-cy="enviro-edit-keep" @click="closeEdit">Keep current value</b-button>
         <b-button variant="success" type="submit" form="enviro-edit-form" :disabled="!editValue.trim() || editSaving" data-cy="enviro-edit-save">{{ editSaving ? 'Saving…' : 'Save value' }}</b-button>
       </template>
-    </b-modal>
+    </AppModal>
 
     <!-- Add dialog (UI-T24): a listed key is refused, so Add never replaces a value silently;
          changing a value is Edit value's job. Its errors stay in its own feedback line. -->
-    <b-modal id="create-enviro-modal" title="Add Environment Variable" ok-title="Add variable" ok-variant="success" cancel-title="Close without adding" cancel-variant="default" :ok-disabled="adding" @ok="create">
+    <AppModal id="create-enviro-modal" title="Add Environment Variable" ok-title="Add variable" ok-variant="success" cancel-title="Close without adding" cancel-variant="default" :ok-disabled="adding" @ok="create">
       <b-form-group label="Key" label-for="enviro-key">
         <b-form-input id="enviro-key" v-model="form.key" placeholder="e.g. WIFI_SSID" required aria-describedby="enviro-add-feedback" />
       </b-form-group>
@@ -77,18 +78,28 @@
         <b-form-input id="enviro-value" v-model="form.value" placeholder="e.g. MyNetwork" required aria-describedby="enviro-add-feedback" />
       </b-form-group>
       <p id="enviro-add-feedback" class="dialog-feedback" aria-live="polite" data-cy="enviro-add-feedback">{{ addError }}</p>
-    </b-modal>
+    </AppModal>
   </div>
 </template>
 
 <script>
-import { mapGetters, mapActions } from "vuex";
-import IconButton from '@/components/IconButton/IconButton';
-import { confirmDialog } from '@/utils/confirmDialog';
+import { mapState, mapActions } from 'pinia';
+import IconButton from '@/components/IconButton/IconButton.vue';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppCheckbox from '@/ui/AppCheckbox.vue';
+import AppModal from '@/ui/AppModal.vue';
+import { confirm } from '@/ui/confirm.js';
+import { showModal, hideModal } from '@/ui/modal.js';
+import { notify } from '@/ui/notify.js';
+import { useEnvirosStore } from '@/stores/enviros.js';
 
+// MGMT-04, ported at strict parity from vue/src/pages/Enviros/Enviros.vue (D-01, D-02). The page
+// keeps a plain <table> (never List). Only the variable names are listed: a value is write-only
+// and never read back, shown, retained or logged (T-05-11). The page load uses loadItems, which
+// throws on any failed answer, never fetchItems, which would swallow a refused reply.
 export default {
-  name: "Enviros",
-  components: { IconButton },
+  name: 'Enviros',
+  components: { IconButton, AppAlert, AppCheckbox, AppModal },
   data() {
     return {
       items: [],
@@ -118,11 +129,11 @@ export default {
     this.$watch(() => this.$route.params, () => { this.loadData(); }, { immediate: true });
   },
   methods: {
-    ...mapGetters({ getItems: "enviros/getItems" }),
-    ...mapActions({ loadItems: "enviros/loadItems", createItem: "enviros/createItem", deleteItems: "enviros/deleteItems" }),
+    ...mapState(useEnvirosStore, { getItems: 'getItems' }),
+    ...mapActions(useEnvirosStore, { loadEnviros: 'loadItems', createItem: 'createItem', deleteItems: 'deleteItems' }),
     openCreate() {
       if (!this.adding) this.addError = null;
-      this.$bvModal.show('create-enviro-modal');
+      showModal('create-enviro-modal');
     },
     // Add (UI-T24): an empty key or value keeps OK a no-op; a trimmed key that is already
     // listed is refused with nothing sent, because the PUT would replace its value. Without
@@ -139,7 +150,7 @@ export default {
       try {
         if (this.loading || this.loadFailed) await this.loadData();
         if (this.loadFailed) { this.addError = 'Could not add the variable. Try again.'; return; }
-        if (this.items.some(item => item.label === key)) {
+        if (this.items.some((item) => item.label === key)) {
           this.addError = 'A variable with this key already exists. Use Edit value to change it.';
           return;
         }
@@ -149,7 +160,7 @@ export default {
         } catch (e) { result = null; }
         if (result && result.success) {
           this.form = { key: '', value: '' };
-          this.$bvModal.hide('create-enviro-modal');
+          hideModal('create-enviro-modal');
           if (result.refreshed === false) await this.loadData();
           else this.showItems(this.getItems());
           return;
@@ -157,14 +168,14 @@ export default {
         this.addError = 'Could not add the variable. Try again.';
       } finally { this.adding = false; }
     },
-    isDeleting(item) { return this.deletingKeys.includes(item.label); },
     // Bulk delete (D-16, UI-T23): one plain confirmation that names every selected variable,
     // with the cancel button focused. `confirming` makes a click a no-op while it is open,
     // `bulkDeleting` and `deletingKeys` while the request runs, so one confirmation sends one
-    // DELETE /api/v2/env. The names are passed as plain text, never as markup.
+    // DELETE /api/v2/env. The names are passed as plain text, never as markup. confirm()
+    // resolves false on Cancel, Esc, the backdrop and the header X, and never rejects.
     async deleteSelected() {
       if (this.confirming || this.bulkDeleting) return;
-      const names = this.items.map(item => item.label).filter(name => this.selectedKeys.includes(name) && !this.deletingKeys.includes(name));
+      const names = this.items.map((item) => item.label).filter((name) => this.selectedKeys.includes(name) && !this.deletingKeys.includes(name));
       if (!names.length) return;
       const one = names.length === 1;
       const text = one
@@ -173,7 +184,7 @@ export default {
       this.confirming = true;
       let confirmed = false;
       try {
-        confirmed = await confirmDialog(this, text, {
+        confirmed = await confirm(text, {
           title: 'Confirm Delete', okVariant: 'danger', okTitle: one ? 'Delete variable' : 'Delete variables',
           cancelTitle: one ? 'Keep variable' : 'Keep variables', autoFocusButton: 'cancel', bodyClass: 'text-break' });
       } catch (e) { confirmed = false; }
@@ -206,11 +217,21 @@ export default {
       this.editKey = item.label;
       this.editValue = '';
       this.editError = null;
-      this.$bvModal.show('enviro-edit-modal');
+      showModal('enviro-edit-modal');
+    },
+    closeEdit() {
+      hideModal('enviro-edit-modal');
+    },
+    // The text input behind the ref (BFormInput exposes its element, not always focus()).
+    valueField() {
+      const input = this.$refs.valueInput;
+      const el = input && (input.element || input.$el);
+      if (!el) return null;
+      return el.tagName === 'INPUT' ? el : el.querySelector('input');
     },
     focusValue() {
-      const input = this.$refs.valueInput;
-      if (input && typeof input.focus === 'function') input.focus();
+      const el = this.valueField();
+      if (el && typeof el.focus === 'function') el.focus();
     },
     // Esc, the backdrop and the header close are ignored while the request runs (UI-T22).
     onEditHide(evt) {
@@ -223,7 +244,7 @@ export default {
     },
     // One PUT /api/v2/env replaces the value in one write (D-01, made exact-key by 46-01).
     // A failure keeps the dialog open with the typed value and reloads the list (D-04); the
-    // copy names the key only, never the value.
+    // copy names the key only, never the value, and the toast is a fixed sentence.
     async saveEdit() {
       if (this.editSaving) return;
       const key = this.editKey;
@@ -237,8 +258,8 @@ export default {
       } catch (e) { result = null; }
       this.editSaving = false;
       if (result && result.success) {
-        this.$bvModal.hide('enviro-edit-modal');
-        this.$toasted.show('Value saved', { type: 'success', duration: 2000 });
+        hideModal('enviro-edit-modal');
+        notify('Value saved', { type: 'success', duration: 2000 });
         // The store refreshed the list; when only that refresh failed, reload once.
         if (result.refreshed === false) await this.loadData();
         else this.showItems(this.getItems());
@@ -247,25 +268,30 @@ export default {
       this.editError = 'Could not save the new value. ' + key + ' keeps its current value. Try again.';
       await this.loadData();
     },
-    // The listed rows; the selection keeps only names that are still listed (UI-T25).
+    isDeleting(item) { return this.deletingKeys.includes(item.label); },
+    // The listed rows; the selection keeps only names that are still listed (UI-T25). An
+    // undefined store list is an empty one (WR-02).
     showItems(items) {
-      const listed = items.map(item => item.label);
-      this.items = items;
-      this.selectedKeys = this.selectedKeys.filter(name => listed.includes(name));
+      const rows = items || [];
+      const listed = rows.map((item) => item.label);
+      this.items = rows;
+      this.selectedKeys = this.selectedKeys.filter((name) => listed.includes(name));
     },
     // Only the first load shows Loading… (`loading` starts true); reloads refresh in place.
     // A failed load clears the rows and the selection behind one non-dismissible alert and
     // leaves the action error alone (UI-T25).
     async loadData() {
       try {
-        await this.loadItems();
+        await this.loadEnviros();
         this.showItems(this.getItems());
         this.loadFailed = false;
       } catch (e) {
         this.items = [];
         this.selectedKeys = [];
         this.loadFailed = true;
-      } finally { this.loading = false; }
+      } finally {
+        this.loading = false;
+      }
     },
   },
 };

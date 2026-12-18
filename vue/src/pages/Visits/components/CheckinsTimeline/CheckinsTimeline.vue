@@ -1,7 +1,7 @@
 <template>
   <div>
     <div v-if="hasData" style="height:280px">
-      <line-chart :chart-data="chartData" :options="chartOptions" />
+      <line-chart :data="chartData" :options="chartOptions" />
     </div>
     <div v-else class="text-muted text-center py-5">
       No check-in data for this range.
@@ -10,7 +10,26 @@
 </template>
 
 <script>
-import { Line, mixins } from 'vue-chartjs';
+// chart.js 4 + vue-chartjs 5 (D-06, replacing chart.js 2 + vue-chartjs 3). The chart is drawn to a
+// <canvas> and needs no eval / new Function, so it runs under the console CSP (script-src without
+// 'unsafe-eval'). Registration is explicit and happens ONCE at module scope: NOT `chart.js/auto`
+// (that would register every controller and defeat tree-shaking). A controller or element missing
+// from this list throws at render ("line" is not a registered controller); a missing Filler
+// silently drops the area under the line (the dataset uses fill: true).
+import { Line } from 'vue-chartjs';
+import {
+  Chart as ChartJS,
+  LineController,
+  LineElement,
+  PointElement,
+  LinearScale,
+  CategoryScale,
+  Filler,
+  Legend,
+  Tooltip,
+} from 'chart.js';
+
+ChartJS.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Legend, Tooltip);
 
 function dayKey(date) {
   const y = date.getFullYear();
@@ -19,19 +38,12 @@ function dayKey(date) {
   return `${y}-${m}-${d}`;
 }
 
-const LineChart = {
-  extends: Line,
-  mixins: [mixins.reactiveProp],
-  props: ['chartData', 'options'],
-  mounted() {
-    this.renderChart(this.chartData, this.options);
-  },
-};
-
 export default {
   name: 'CheckinsTimeline',
 
-  components: { LineChart },
+  // vue-chartjs 5 is declarative: <Line :data :options> reacts to prop changes by itself, so the
+  // vue-chartjs 3 `extends: Line`, `mixins.reactiveProp` and `renderChart()` are all gone.
+  components: { LineChart: Line },
 
   props: {
     range: {
@@ -85,13 +97,15 @@ export default {
       };
     },
 
+    // chart.js 2 -> 4 renames: top-level `legend` -> `plugins.legend`; `scales.yAxes[]` ->
+    // `scales.y`; `ticks.beginAtZero` moved onto the scale (`ticks.precision` stays under ticks).
     chartOptions() {
       return {
         responsive: true,
         maintainAspectRatio: false,
-        legend: { display: false },
+        plugins: { legend: { display: false } },
         scales: {
-          yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }],
+          y: { beginAtZero: true, ticks: { precision: 0 } },
         },
       };
     },

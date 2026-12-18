@@ -7,18 +7,16 @@
       >
         <!-- Initiate form -->
         <form v-if="!hasResetToken" @submit.prevent="submitInitiate">
-          <b-alert variant="success" :show="!!successMessage">{{ successMessage }}</b-alert>
-          <b-alert variant="danger" :show="!!errorMessage">{{ errorMessage }}</b-alert>
+          <AppAlert variant="success" :show="!!successMessage">{{ successMessage }}</AppAlert>
+          <AppAlert variant="danger" :show="!!errorMessage">{{ errorMessage }}</AppAlert>
           <p class="widget-auth-info">Enter your account email to receive a password reset link.</p>
           <b-form-group label="Email" label-for="reset-email">
             <b-input-group>
-              <b-input-group-text slot="prepend"
-                ><i class="la la-envelope text-white"></i
-              ></b-input-group-text>
+              <b-input-group-text><i class="la la-envelope text-white"></i></b-input-group-text>
               <input
                 id="reset-email"
                 v-model="email"
-                class="form-control input-transparent pl-3"
+                class="form-control input-transparent ps-3"
                 type="email"
                 autocomplete="email"
                 required
@@ -42,19 +40,35 @@
 
         <!-- Confirm form -->
         <form v-else @submit.prevent="submitConfirm">
-          <b-alert variant="success" :show="!!successMessage">{{ successMessage }}</b-alert>
-          <b-alert variant="danger" :show="!!errorMessage">{{ errorMessage }}</b-alert>
+          <AppAlert variant="success" :show="!!successMessage">{{ successMessage }}</AppAlert>
+          <AppAlert variant="danger" :show="!!errorMessage">{{ errorMessage }}</AppAlert>
           <template v-if="!successMessage">
             <p class="widget-auth-info">Choose a new password for your account.</p>
+            <!-- Hidden-in-plain-sight username field: the reset link carries &username=
+                 (AUTH-RESET-ORIGIN, lib/thinx/password_reset_url.js) so a password manager
+                 can map the newly chosen password to the account login. Readonly and present
+                 (not display:none) because managers ignore display:none username fields. -->
+            <b-form-group v-if="username" label="Username" label-for="reset-username">
+              <b-input-group>
+                <b-input-group-text><i class="la la-user text-white"></i></b-input-group-text>
+                <input
+                  id="reset-username"
+                  :value="username"
+                  class="form-control input-transparent ps-3"
+                  type="text"
+                  name="username"
+                  autocomplete="username"
+                  readonly
+                />
+              </b-input-group>
+            </b-form-group>
             <b-form-group label="New password" label-for="reset-password">
               <b-input-group>
-                <b-input-group-text slot="prepend"
-                  ><i class="la la-lock text-white"></i
-                ></b-input-group-text>
+                <b-input-group-text><i class="la la-lock text-white"></i></b-input-group-text>
                 <input
                   id="reset-password"
                   v-model="password"
-                  class="form-control input-transparent pl-3"
+                  class="form-control input-transparent ps-3"
                   type="password"
                   autocomplete="new-password"
                   required
@@ -63,13 +77,11 @@
             </b-form-group>
             <b-form-group label="Repeat password" label-for="reset-rpassword">
               <b-input-group>
-                <b-input-group-text slot="prepend"
-                  ><i class="la la-lock text-white"></i
-                ></b-input-group-text>
+                <b-input-group-text><i class="la la-lock text-white"></i></b-input-group-text>
                 <input
                   id="reset-rpassword"
                   v-model="rpassword"
-                  class="form-control input-transparent pl-3"
+                  class="form-control input-transparent ps-3"
                   type="password"
                   autocomplete="new-password"
                   required
@@ -97,16 +109,16 @@
 </template>
 
 <script>
-import Widget from "@/components/Widget/Widget";
-import AppFooter from "@/components/AppFooter/AppFooter";
-import { mapActions } from "vuex";
-import hostnameMixin from "@/mixins/hostnames";
-import { ensureCsrfToken, isCsrfRejectedPayload, reportCsrfRejection, CSRF_REJECTED_MESSAGE } from "@/utils/cookies";
+import Widget from "@/components/Widget/Widget.vue";
+import AppFooter from "@/components/AppFooter/AppFooter.vue";
+import AppAlert from "@/ui/AppAlert.vue";
+import { mapActions } from "pinia";
+import { useAuthStore } from "@/stores/auth.js";
+import { ensureCsrfToken, isCsrfRejectedPayload, reportCsrfRejection, CSRF_REJECTED_MESSAGE } from "@/utils/cookies.js";
 
 export default {
   name: "PasswordReset",
-  components: { Widget, AppFooter },
-  mixins: [hostnameMixin],
+  components: { Widget, AppFooter, AppAlert },
   data() {
     return {
       email: "",
@@ -121,12 +133,14 @@ export default {
     hasResetToken() {
       return !!this.$route.query.reset_key || !!this.$route.query.activation;
     },
+    // The account login identifier, passed through by the API reset redirect
+    // (&username=). Empty when absent (older links); the field is then hidden.
+    username() {
+      return this.$route.query.username || "";
+    },
   },
   methods: {
-    ...mapActions({
-      requestPasswordReset: "auth/requestPasswordReset",
-      confirmPasswordReset: "auth/confirmPasswordReset",
-    }),
+    ...mapActions(useAuthStore, ["requestPasswordReset", "confirmPasswordReset"]),
     async submitInitiate() {
       this.submitting = true;
       this.errorMessage = "";

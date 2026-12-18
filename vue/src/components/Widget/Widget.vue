@@ -85,7 +85,7 @@
 </template>
 
 <script>
-import Loader from '../Loader/Loader';
+import Loader from '../Loader/Loader.vue';
 
 export default {
   name: 'Widget',
@@ -124,7 +124,8 @@ export default {
     },
   },
   mounted() {
-    if (this.autoload && this.$listeners && this.$listeners.load) {
+    // Vue 3: $listeners is gone; a parent's @load falls through as this.$attrs.onLoad.
+    if (this.autoload && this.$attrs.onLoad) {
       this.loadWidgster();
       if (typeof this.autoload === 'number') {
         setInterval(() => {this.loadWidgster()}, this.autoload);
@@ -148,8 +149,9 @@ export default {
         parentToRemove ? $parentEl.remove() : this.$el.remove();
       };
 
-      if (this.$listeners && this.$listeners.close) {
-        this.$listeners.close(removeFunction.bind(this));
+      // Vue 3: $listeners is gone; a parent's @close falls through as this.$attrs.onClose.
+      if (this.$attrs.onClose) {
+        this.$attrs.onClose(removeFunction.bind(this));
       } else {
         removeFunction();
       }

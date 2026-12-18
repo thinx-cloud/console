@@ -80,7 +80,7 @@ legend {
 .alert {
   font-size: $font-size-sm;
 
-  .close {
+  .btn-close {
     color: $text-color;
   }
 }
@@ -88,7 +88,7 @@ legend {
 .alert-sm {
   padding: 10px 15px;
 
-  .close {
+  .btn-close {
     font-size: 20px;
     top: 0;
     right: -8px;
@@ -115,17 +115,19 @@ legend {
   }
 }
 
-.badge-light {
-  color: $gray-300;
+// BS5 .text-bg-* sets `color` with !important (and computes a contrast colour), so the re-pointed
+// Vue 2 .badge-light/.badge-secondary text colours need !important to take effect at all.
+.text-bg-light {
+  color: $gray-300 !important;
 }
 
-.badge-secondary {
-  color: $header-color;
+.text-bg-secondary {
+  color: $header-color !important;
 }
 
 .table-no-border {
-  margin-left: -$table-cell-padding;
-  margin-right: -$table-cell-padding;
+  margin-left: -$table-cell-padding-x;
+  margin-right: -$table-cell-padding-x;
 
   > thead > tr > th,
   > thead > tr > td,
@@ -179,6 +181,24 @@ tr.table-danger > th {
   background-color: rgba(theme-color('danger'), .2);
   color: $header-color;
   border-color: $table-border-color;
+}
+
+// Bootstrap 5.3 draws the odd stripe as an opaque inset box-shadow
+// (box-shadow: inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, ...)))
+// ABOVE the cell background-color, with --bs-table-bg-type set to the pale
+// variant stripe colour on `.table-striped > tbody > tr:nth-of-type(odd) > *`.
+// On odd flagged rows that pale layer covers the dark tint above and leaves the
+// light $header-color text at 1.32:1 (danger) / 1.18:1 (warning). Neutralise the
+// stripe layer on flagged cells so the rgba tint is what the text sits on, for
+// odd and even rows alike (Vue 2 / Bootstrap 4 had no box-shadow stripe).
+// The .table-striped > tbody > tr.table-<variant> > * selector is (0,2,3), above
+// Bootstrap's (0,2,2) stripe rule, so no !important is needed. Striping stays on
+// for info/default/unflagged rows. Guarded by cypress/integration/contrast.spec.js.
+.table-striped > tbody > tr.table-warning > td,
+.table-striped > tbody > tr.table-warning > th,
+.table-striped > tbody > tr.table-danger > td,
+.table-striped > tbody > tr.table-danger > th {
+  --bs-table-bg-type: transparent;
 }
 
 .small,
@@ -313,7 +333,7 @@ small {
     border: none;
   }
 
-  button.close {
+  .btn-close {
     font-weight: $font-weight-thin;
     font-size: 18px;
     text-shadow: none;
@@ -325,7 +345,7 @@ small {
   }
 }
 
-.alert-white button.close {
+.alert-white .btn-close {
   color: $gray-600;
 }
 
@@ -368,8 +388,7 @@ small {
 // Phase 48 D-14 (UI-C15): white text and close button on the danger alert, 5.01:1 on #C93C3C
 // (was 3.98:1 text and 2.53:1 close button). After the generic .alert button.close rule, so it
 // wins at equal specificity. Transparent danger alerts and the other variants are unchanged.
-.alert-danger .close,
-.alert-danger button.close {
+.alert-danger .btn-close {
   color: $white;
   opacity: 1;
 }

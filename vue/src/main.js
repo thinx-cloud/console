@@ -1,86 +1,67 @@
-// The Vue build version to load with the `import` command
-// (runtime-only or standalone) has been set in webpack.base.conf with an alias.
-import Vue from 'vue';
-import BootstrapVue from 'bootstrap-vue';
-import Toasted from 'vue-toasted';
+import { createApp, markRaw } from 'vue';
+import { createBootstrap } from 'bootstrap-vue-next';
+import App from './App.vue';
+// The single full-CSS entry. Components import the light styles/app.scss partial, never this file.
+import './styles/theme.scss';
+import router from './router.js';
+import { pinia } from './pinia.js';
+import rollbarPlugin from './plugins/rollbar.js';
+import { installUi } from './ui/install.js';
+import Api from './core/api.js';
+import {
+  apiHostname,
+  consoleHostname,
+  landingHostname,
+  buildHash,
+  buildYear,
+  environment,
+  rollbarAccessToken,
+  MODE_MARKER,
+} from './env.js';
+import { computeHostnames, installHostnames } from './hostnames.js';
 
-import store from './store';
-import router from './Routes';
-import App from './App';
-
-import Rollbar from 'vue-rollbar';
-import CrispChat from '@dansmaculotte/vue-crisp-chat'
-import Moment from 'vue-moment'
-
-import ThinxApi from './core/api';
-const Api = new ThinxApi(process.env.VUE_APP_API_HOSTNAME);
-store.$api = Api;
-
-Vue.prototype.$hostnames = {};
-
-Vue.use(CrispChat, {
-  websiteId: process.env.VUE_APP_CRISP_WEBSITE_ID,
-  disabled: true, // TODO in production should be disabled to comply with GDPR
-  hideOnLoad: true
+// BOOT ORDER: each step depends on the previous one.
+//   1  api = new Api(apiHostname)       the frozen core; it appends /api/v2 itself, so it gets
+//                                       the RAW hostname (empty falls back to the page origin)
+//   2  pinia.use($api plugin)           before the app installs Pinia, so every store has $api
+//   3  app.use(pinia)                   stores are creatable; guards call useXStore(pinia)
+//   4  app.use(createBootstrap())       the orchestrator registry at app level
+//   5  app.use(rollbarPlugin)           errorHandler + $rollbar/provide('rollbar'), or $rollbar = null
+//   6  the ui primitives                confirm()/notify()/showModal controllers, cached once
+//                                       through app.runWithContext (needs step 4)
+//   7  app.use(router)                  LAST: the first navigation (and its async guard, which
+//                                       may POST /session/token) starts here
+//   8  app.mount('#app')                mount first; App.created awaits router.isReady() itself.
+//                                       Do NOT gate the mount on isReady(): that changes the
+//                                       request order the deep-link spec counts (two session
+//                                       token posts on a logged-out cold load).
+const api = new Api(apiHostname);
+pinia.use(({ store }) => {
+  store.$api = markRaw(api);
 });
-const rollbarAccessToken = process.env.VUE_APP_ROLLBAR_ACCESS_TOKEN;
-// Do NOT pin the length -- post_client_item tokens are not fixed-width, and the
-// two THiNX projects are configured with 32 and 96 hex characters. This only
-// has to reject a token that was never injected at build time.
-if (!/^[0-9a-f]{32,}$/i.test(rollbarAccessToken || '')) {
-  // Loud on purpose: a silent skip here hides Rollbar being off entirely.
-  console.warn('[rollbar] disabled, VUE_APP_ROLLBAR_ACCESS_TOKEN was not injected at build time');
-} else {
-  Vue.use(Rollbar, {
-    accessToken: rollbarAccessToken,
-    captureUncaught: true,
-    captureUnhandledRejections: true,
-    // Appended to Rollbar's own defaults (no overwriteScrubFields here).
-    scrubFields: [
-      'api_key',
-      'apikey',
-      'authorization',
-      'jwt',
-      'owner_api_key',
-      'refresh_token',
-      'session_key',
-      'token'
-    ],
-    // rollbar.js records DOM/network telemetry by default; keep typed values
-    // out of it.
-    scrubTelemetryInputs: true,
-    payload: {
-      // NODE_ENV describes the webpack mode, not the deployment, and the
-      // Dockerfile pins it to 'development' for the whole build stage; the
-      // deployment name comes from the ENVIRONMENT build arg (vue.config.js).
-      environment: process.env.VUE_APP_ENVIRONMENT || process.env.NODE_ENV,
-      client: {
-        javascript: {
-          code_version: process.env.VUE_APP_BUILD_HASH,
-          // vue.config.js sets productionSourceMap: false, nothing is uploaded.
-          source_map_enabled: false
-        }
-      }
-    }
-  });
 
-  // vue-rollbar only exposes the client; component render/watcher errors are
-  // swallowed by Vue's own handler and never reach window.onerror.
-  Vue.config.errorHandler = (error, vm, info) => {
-    Vue.rollbar.error(error, { vueInfo: info, component: vm && vm.$options && vm.$options.name });
-    if (process.env.NODE_ENV !== 'production') console.error(error);
-  };
-}
-Vue.use(Moment);
-Vue.use(BootstrapVue);
-Vue.use(Toasted, {duration: 10000});
+const app = createApp(App);
+installHostnames(
+  app,
+  computeHostnames(
+    { api: apiHostname, console: consoleHostname, landing: landingHostname },
+    window.location.origin,
+  ),
+);
 
-Vue.config.productionTip = false;
-
-/* eslint-disable no-new */
-new Vue({
-  el: '#app',
-  store,
-  router,
-  render: h => h(App),
+// Build facts as one frozen global. The Phase-2 skeleton page used to print these; the dist
+// contract still requires the production-mode marker and the three derived build literals to
+// survive in the bundle, and the footer (later plan) reads them through env.js directly.
+app.config.globalProperties.$build = Object.freeze({
+  hash: buildHash,
+  year: buildYear,
+  environment,
+  mode: MODE_MARKER,
 });
+
+app.use(pinia);
+app.use(createBootstrap());
+app.use(rollbarPlugin, { accessToken: rollbarAccessToken, environment, codeVersion: buildHash });
+installUi(app);
+app.use(router);
+app.mount('#app');

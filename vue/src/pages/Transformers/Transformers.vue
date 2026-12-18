@@ -11,8 +11,8 @@
       <b-button variant="success" data-cy="transformer-add" @click="openCreate"><i class="fa fa-plus" aria-hidden="true"></i><span class="button-text">Add Transformer</span></b-button>
     </div>
 
-    <b-alert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="loadFailed" variant="danger" show data-cy="transformers-load-error">Could not load transformers. Refresh to retry.</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="loadFailed" variant="danger" show data-cy="transformers-load-error">Could not load transformers. Refresh to retry.</AppAlert>
 
     <p>Status transformers are JavaScript functions that process and transform device status data before display.</p>
 
@@ -24,13 +24,13 @@
     <div v-if="loading" role="status">Loading…</div>
     <div v-else-if="!loadFailed" class="table-responsive">
       <table class="table table-striped transformers-table">
-        <caption class="sr-only">Transformers</caption>
+        <caption class="visually-hidden">Transformers</caption>
         <thead>
-          <tr><th><span class="sr-only">Select</span></th><th>Name</th><th>Actions</th></tr>
+          <tr><th><span class="visually-hidden">Select</span></th><th>Name</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="item in items" :key="item.utid" data-cy="transformer-row">
-            <td><b-form-checkbox v-model="selectedUtids" :value="item.utid" :aria-label="'Select ' + displayName(item)" :disabled="isDeleting(item)" data-cy="transformer-select" /></td>
+            <td><AppCheckbox v-model="selectedUtids" :value="item.utid" :aria-label="'Select ' + displayName(item)" :disabled="isDeleting(item)" data-cy="transformer-select" /></td>
             <td><span class="transformer-name" dir="auto" :title="displayName(item)" data-cy="transformer-name">{{ displayName(item) }}</span></td>
             <td class="actions-cell">
               <IconButton icon="fa fa-wrench icon-white" label="Edit" :disabled="isDeleting(item)" data-cy="transformer-edit" @click="editTransformer(item.utid)" />
@@ -44,8 +44,9 @@
       </table>
     </div>
 
-    <!-- Typed-confirm delete (TRANS-04, D-05..D-07, UI-T08..UI-T10). Names are text only. -->
-    <b-modal id="transformer-delete-modal" title="Confirm Delete" body-class="text-break" @shown="focusConfirmInput" @hide="onDeleteHide">
+    <!-- Typed-confirm delete (TRANS-04, D-05..D-07, UI-T08..UI-T10). Names are text only. The footer
+         is the AppModal #footer slot. -->
+    <AppModal id="transformer-delete-modal" title="Confirm Delete" body-class="text-break" @shown="focusConfirmInput" @hide="onDeleteHide">
       <b-form id="transformer-delete-form" class="dialog-stack" @submit.prevent="submitDelete">
         <p data-cy="transformer-delete-question">{{ deleteQuestion }}</p>
         <ul v-if="deleteMany" class="typed-confirm__names" data-cy="transformer-delete-names">
@@ -58,30 +59,40 @@
           <p id="transformer-delete-error" class="dialog-feedback" aria-live="polite" data-cy="transformer-delete-error">{{ deleteError }}</p>
         </div>
       </b-form>
-      <template #modal-footer>
-        <b-button variant="default" :disabled="deleting" data-cy="transformer-delete-keep" @click="$bvModal.hide('transformer-delete-modal')">{{ deleteMany ? 'Keep transformers' : 'Keep transformer' }}</b-button>
+      <template #footer>
+        <b-button variant="default" :disabled="deleting" data-cy="transformer-delete-keep" @click="closeDelete">{{ deleteMany ? 'Keep transformers' : 'Keep transformer' }}</b-button>
         <b-button variant="danger" type="submit" form="transformer-delete-form" :disabled="!confirmMatches || deleting" data-cy="transformer-delete-submit">{{ deleting ? 'Deleting…' : (deleteMany ? 'Delete transformers' : 'Delete transformer') }}</b-button>
       </template>
-    </b-modal>
+    </AppModal>
 
     <!-- Create dialog (UI-T11, D-14): its own feedback line; the page alert stays behind it. -->
-    <b-modal id="create-transformer-modal" title="Add Transformer" :ok-title="creating ? 'Creating…' : 'Create Transformer'" ok-variant="success" cancel-title="Close without adding" cancel-variant="default" :ok-disabled="creating" @ok="create">
+    <AppModal id="create-transformer-modal" title="Add Transformer" :ok-title="creating ? 'Creating…' : 'Create Transformer'" ok-variant="success" cancel-title="Close without adding" cancel-variant="default" :ok-disabled="creating" @ok="create">
       <b-form-group label="Name" label-for="transformer-name">
         <b-form-input id="transformer-name" v-model="form.alias" placeholder="e.g. Battery Parser" aria-describedby="transformer-create-feedback" data-cy="transformer-create-input" />
       </b-form-group>
       <p id="transformer-create-feedback" class="dialog-feedback" aria-live="polite" data-cy="transformer-create-feedback">{{ createError }}</p>
-    </b-modal>
+    </AppModal>
   </div>
 </template>
 
 <script>
-import { mapGetters, mapActions } from 'vuex';
-import IconButton from '@/components/IconButton/IconButton';
-import { countDevicesUsing, usageSentence } from '@/utils/transformerUsage';
+import { mapState, mapActions } from 'pinia';
+import IconButton from '@/components/IconButton/IconButton.vue';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppCheckbox from '@/ui/AppCheckbox.vue';
+import AppModal from '@/ui/AppModal.vue';
+import { showModal, hideModal } from '@/ui/modal.js';
+import { useTransformersStore } from '@/stores/transformers.js';
+import { useDevicesStore } from '@/stores/devices.js';
+import { countDevicesUsing, usageSentence } from '@/utils/transformerUsage.js';
 
+// XFORM-01, ported at strict parity from vue/src/pages/Transformers/Transformers.vue (D-01, D-02).
+// A plain <table> (never List). The delete is irreversible, so it is typed-confirm (TRANS-04): the
+// submit stays disabled until the input trims to exactly "confirm", one confirmation issues one
+// deleteItems, and a dismiss (Esc, backdrop, Keep) sends nothing. Names render as text only.
 export default {
-  name: "Transformers",
-  components: { IconButton },
+  name: 'Transformers',
+  components: { IconButton, AppAlert, AppCheckbox, AppModal },
   data() {
     return {
       items: [],
@@ -119,14 +130,14 @@ export default {
     // D-06: counted from the device list loaded with the page; null when that load failed.
     usageCount() {
       if (!this.devicesLoaded) return null;
-      return countDevicesUsing(this.devices, this.deleteTargets.map(target => target.utid));
+      return countDevicesUsing(this.devices, this.deleteTargets.map((target) => target.utid));
     },
     usageText() {
       return usageSentence(this.usageCount, this.deleteMany);
     },
     // Selected transformers that are still listed, in table order.
     selectedItems() {
-      return this.items.filter(item => this.selectedUtids.includes(item.utid));
+      return this.items.filter((item) => this.selectedUtids.includes(item.utid));
     },
     bulkLabel() {
       if (this.bulkDeleting) return 'Deleting…';
@@ -138,8 +149,10 @@ export default {
     this.$watch(() => this.$route.params, () => { this.loadData(); }, { immediate: true });
   },
   methods: {
-    ...mapGetters({ getItems: 'transformers/getItems', getDevices: 'devices/getItems' }),
-    ...mapActions({ fetchItems: 'transformers/fetchItems', createItem: 'transformers/createItem', deleteItems: 'transformers/deleteItems', loadDevices: 'devices/loadDevices' }),
+    ...mapState(useTransformersStore, { getItems: 'getItems' }),
+    ...mapState(useDevicesStore, { getDevices: 'getItems' }),
+    ...mapActions(useTransformersStore, { fetchItems: 'fetchItems', createItem: 'createItem', deleteItems: 'deleteItems' }),
+    ...mapActions(useDevicesStore, { loadDevices: 'loadDevices' }),
     // The stored alias when it is a non-blank string, else the utid (UI-T05).
     displayName(item) {
       return typeof item.alias === 'string' && item.alias.trim() ? item.alias : item.utid;
@@ -150,7 +163,7 @@ export default {
     },
     openCreate() {
       if (!this.creating) this.createError = null;
-      this.$bvModal.show('create-transformer-modal');
+      showModal('create-transformer-modal');
     },
     // Create (UI-T11): the dialog stays open and says why; one click sends one request.
     // The name is stored in the `alias` data key (D-14 changes the visible text only).
@@ -162,7 +175,7 @@ export default {
         this.createError = 'Enter a transformer name.';
         return;
       }
-      if (this.items.some(t => typeof t.alias === 'string' && t.alias.trim() === name)) {
+      if (this.items.some((t) => typeof t.alias === 'string' && t.alias.trim() === name)) {
         this.createError = 'A transformer with this name already exists.';
         return;
       }
@@ -173,7 +186,7 @@ export default {
         try { result = await this.createItem(name); } catch (e) { result = null; }
         if (result && result.success) {
           this.form.alias = '';
-          this.$bvModal.hide('create-transformer-modal');
+          hideModal('create-transformer-modal');
           // Phase 35 IN-02: the write succeeded but the store could not re-read it.
           if (result.refreshed === false) await this.loadData();
           else this.applyItems(this.getItems());
@@ -186,21 +199,31 @@ export default {
     // error from an earlier opening are cleared every time (D-07).
     openDelete(targets, fromBulk = false) {
       if (this.deleting || !targets.length) return;
-      this.deleteTargets = targets.map(item => ({ utid: item.utid, name: this.displayName(item) }));
+      this.deleteTargets = targets.map((item) => ({ utid: item.utid, name: this.displayName(item) }));
       this.deleteFromBulk = !!fromBulk;
       this.confirmText = '';
       this.deleteError = null;
-      this.$bvModal.show('transformer-delete-modal');
+      showModal('transformer-delete-modal');
     },
     // The bulk trash (UI-T07): the selected transformers that still exist and are not
     // already being deleted, in table order.
     openBulkDelete() {
       if (this.bulkDeleting || this.deleting) return;
-      this.openDelete(this.selectedItems.filter(item => !this.isDeleting(item)), true);
+      this.openDelete(this.selectedItems.filter((item) => !this.isDeleting(item)), true);
+    },
+    closeDelete() {
+      hideModal('transformer-delete-modal');
+    },
+    // The text input behind the ref (BFormInput exposes its element, not always focus()).
+    confirmField() {
+      const input = this.$refs.confirmInput;
+      const el = input && (input.element || input.$el);
+      if (!el) return null;
+      return el.tagName === 'INPUT' ? el : el.querySelector('input');
     },
     focusConfirmInput() {
-      const input = this.$refs.confirmInput;
-      if (input && typeof input.focus === 'function') input.focus();
+      const el = this.confirmField();
+      if (el && typeof el.focus === 'function') el.focus();
     },
     // Esc, the backdrop and the header close do nothing while the request runs (UI-T10).
     onDeleteHide(evt) {
@@ -210,21 +233,21 @@ export default {
     // matches, and a second submit while one runs is ignored (one write, D-08).
     async submitDelete() {
       if (!this.confirmMatches || this.deleting) return;
-      const utids = this.deleteTargets.map(target => target.utid);
+      const utids = this.deleteTargets.map((target) => target.utid);
       if (!utids.length) return;
       const many = utids.length > 1;
       this.deleting = true;
       this.bulkDeleting = this.deleteFromBulk;
       this.deleteError = null;
-      this.deletingUtids = this.deletingUtids.concat(utids.filter(utid => !this.deletingUtids.includes(utid)));
+      this.deletingUtids = this.deletingUtids.concat(utids.filter((utid) => !this.deletingUtids.includes(utid)));
       try {
         let result = null;
         try { result = await this.deleteItems(utids); } catch (e) { result = null; }
         if (result && result.success) {
           // Cleared first: the hide guard would otherwise block the close.
           this.deleting = false;
-          this.$bvModal.hide('transformer-delete-modal');
-          this.selectedUtids = this.selectedUtids.filter(utid => !utids.includes(utid));
+          hideModal('transformer-delete-modal');
+          this.selectedUtids = this.selectedUtids.filter((utid) => !utids.includes(utid));
           // Phase 35 IN-02: the write succeeded but the store could not re-read it.
           if (result.refreshed === false) await this.loadData();
           else this.applyItems(this.getItems());
@@ -235,15 +258,15 @@ export default {
       } finally {
         this.deleting = false;
         this.bulkDeleting = false;
-        this.deletingUtids = this.deletingUtids.filter(utid => !utids.includes(utid));
+        this.deletingUtids = this.deletingUtids.filter((utid) => !utids.includes(utid));
       }
     },
     // A listed set of transformers: the rows, and the selection pruned to them (UI-T12).
     applyItems(items) {
       const list = Array.isArray(items) ? items : [];
-      const listed = list.map(item => item.utid);
+      const listed = list.map((item) => item.utid);
       this.items = list;
-      this.selectedUtids = this.selectedUtids.filter(utid => listed.includes(utid));
+      this.selectedUtids = this.selectedUtids.filter((utid) => listed.includes(utid));
     },
     // Transformers and devices load side by side (UI-T09, UI-T12). A failed transformer
     // load clears the rows behind one non-dismissible alert and leaves the action error

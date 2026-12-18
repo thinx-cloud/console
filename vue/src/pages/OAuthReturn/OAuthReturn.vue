@@ -40,9 +40,10 @@
 </template>
 
 <script>
-import { mapMutations, mapGetters, mapActions } from "vuex";
-import hostnameMixin from "@/mixins/hostnames";
-import { ensureCsrfToken, fetchWithCsrf } from "@/utils/cookies";
+import { mapActions, mapState } from "pinia";
+import { useAuthStore } from "@/stores/auth.js";
+import { useProfileStore } from "@/stores/profile.js";
+import { ensureCsrfToken, fetchWithCsrf } from "@/utils/cookies.js";
 
 // Landing page for the OAuth callback when the API was told to return to this
 // console (?return=<origin>). The API redirected here as
@@ -53,7 +54,6 @@ import { ensureCsrfToken, fetchWithCsrf } from "@/utils/cookies";
 // session exactly like the password Login.vue flow.
 export default {
   name: "OAuthReturnPage",
-  mixins: [hostnameMixin],
   data() {
     return {
       errorMessage: null,
@@ -70,18 +70,12 @@ export default {
     },
   },
   methods: {
-    ...mapMutations({
-      setUser: "auth/setUser",
-    }),
-    ...mapActions({
-      fetchProfile: "profile/fetchProfile",
-      isTokenValid: "auth/isTokenValid",
-      persistSession: "auth/persistSession",
-    }),
-    ...mapGetters({
-      isAuthenticated: "auth/isAuthenticated",
-      getProfile: "profile/getProfile",
-    }),
+    ...mapActions(useAuthStore, ["setUser", "isTokenValid", "persistSession"]),
+    ...mapActions(useProfileStore, ["fetchProfile", "saveProfile"]),
+    // Pinia's mapState wrapper, placed in methods (v1.999 convention), returns the getter VALUE,
+    // so this.isAuthenticated()/this.getProfile() match the Vue 2 Vuex mapGetters call shape.
+    ...mapState(useAuthStore, ["isAuthenticated"]),
+    ...mapState(useProfileStore, ["getProfile"]),
 
     // Prime the XSRF-TOKEN cookie for a cold session. This page is reached directly
     // via the OAuth-provider redirect and created() dispatches immediately to a
@@ -190,7 +184,7 @@ export default {
       if (this.isAuthenticated()) {
         // Drop whatever account the store still holds first: a failed read below then
         // leaves {}, never a previous account's admin flag (48.1-REVIEW WR-01).
-        this.$store.commit("profile/saveProfile", {});
+        this.saveProfile({});
         try {
           await this.fetchProfile();
         } catch (profileError) {

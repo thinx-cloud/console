@@ -3,8 +3,8 @@
     <div class="page-top-line">
       <h1 data-cy="admin-users-title">Admin · Users</h1>
     </div>
-    <b-alert variant="danger" :show="!!error" dismissible @dismissed="error = ''">{{ error }}</b-alert>
-    <b-alert variant="success" :show="!!message" dismissible @dismissed="message = ''">{{ message }}</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible @dismissed="error = ''">{{ error }}</AppAlert>
+    <AppAlert v-if="message" variant="success" show dismissible @dismissed="message = ''">{{ message }}</AppAlert>
 
     <div v-if="loading">Loading users…</div>
     <div v-else>
@@ -30,7 +30,7 @@
             <td>{{ formatDate(user.last_login) }}</td>
             <td>{{ user.device_count }}</td>
             <td>
-              <b-button size="sm" variant="danger" class="mr-1" data-cy="session-revoke" @click="confirmRevoke(user)">Revoke</b-button>
+              <b-button size="sm" variant="danger" class="me-1" data-cy="session-revoke" @click="confirmRevoke(user)">Revoke</b-button>
               <b-button v-if="!user.admin" size="sm" variant="warning" data-cy="impersonate" @click="confirmImpersonate(user)">Impersonate</b-button>
             </td>
           </tr>
@@ -41,20 +41,29 @@
       </table>
 
       <div class="d-flex align-items-center">
-        <b-button size="sm" :disabled="page === 1" @click="page = page - 1">Prev</b-button>
-        <span class="mx-2">Page {{ page }} / {{ totalPages }}</span>
-        <b-button size="sm" :disabled="page >= totalPages" @click="page = page + 1">Next</b-button>
+        <b-button size="sm" data-cy="page-prev" :disabled="page === 1" @click="page = page - 1">Prev</b-button>
+        <span class="mx-2" data-cy="page-indicator">Page {{ page }} / {{ totalPages }}</span>
+        <b-button size="sm" data-cy="page-next" :disabled="page >= totalPages" @click="page = page + 1">Next</b-button>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { mapActions, mapGetters } from "vuex";
-import { confirmDialog } from "@/utils/confirmDialog";
+import { mapState, mapActions } from 'pinia';
+import AppAlert from '@/ui/AppAlert.vue';
+import { confirm } from '@/ui/confirm.js';
+import { useAdminStore } from '@/stores/admin.js';
+import { useAuthStore } from '@/stores/auth.js';
+import { useProfileStore } from '@/stores/profile.js';
+import { useAuditlogStore } from '@/stores/auditlog.js';
+import { useBuildlogStore } from '@/stores/buildlog.js';
 
+// Options API; the store getter and actions are mapped inside methods:, as in History. Client-side
+// pagination (pageSize 20), session revoke and impersonation at strict parity with the Vue 2 page.
 export default {
-  name: "AdminUsers",
+  name: 'AdminUsers',
+  components: { AppAlert },
   data() {
     return {
       loading: true,
@@ -65,6 +74,8 @@ export default {
     };
   },
   computed: {
+    // Phase-4 WR-02 guard: fetchUsers stores result.response as is, so an empty `{success: true}`
+    // envelope leaves the store list undefined. `|| []` renders zero rows instead of crashing.
     users() { return this.getUsers() || []; },
     totalPages() { return Math.max(1, Math.ceil(this.users.length / this.pageSize)); },
     pagedUsers() {
@@ -82,24 +93,22 @@ export default {
     }
   },
   methods: {
-    ...mapGetters({ getUsers: 'admin/getUsers' }),
-    ...mapActions({
-      fetchUsers: 'admin/fetchUsers',
-      revokeSession: 'admin/revokeSession',
-      impersonate: 'admin/impersonate',
-      persistSession: 'auth/persistSession',
-      fetchProfile: 'profile/fetchProfile',
-    }),
+    ...mapState(useAdminStore, { getUsers: 'getUsers' }),
+    ...mapActions(useAdminStore, ['fetchUsers', 'revokeSession', 'impersonate']),
+    ...mapActions(useAuthStore, ['persistSession']),
+    ...mapActions(useProfileStore, ['saveProfile', 'fetchProfile']),
     formatDate(ts) {
       if (!ts) return '—';
       try { return new Date(ts).toLocaleString(); } catch (_e) { return String(ts); }
     },
+    // Destructive: the frozen confirm is never auto-confirmed. Cancel, Esc and the backdrop all
+    // resolve false from confirm(), so nothing is sent. The names go in as plain text.
     async confirmRevoke(user) {
       this.error = '';
       this.message = '';
-      const ok = await confirmDialog(this,
+      const ok = await confirm(
         'Force-logout ' + user.username + '? This invalidates all their access and refresh tokens.',
-        { title: 'Revoke Sessions', okVariant: 'danger', okTitle: 'Force logout', size: 'sm' }
+        { title: 'Revoke Sessions', okVariant: 'danger', okTitle: 'Force logout', size: 'sm' },
       );
       if (!ok) return;
       const result = await this.revokeSession({ owner: user.owner });
@@ -112,9 +121,9 @@ export default {
     async confirmImpersonate(user) {
       this.error = '';
       this.message = '';
-      const ok = await confirmDialog(this,
+      const ok = await confirm(
         'Impersonate ' + user.username + '? You will be logged in as them for 15 minutes; every action is audit-logged.',
-        { title: 'Impersonate User', okVariant: 'warning', okTitle: 'Impersonate', size: 'sm' }
+        { title: 'Impersonate User', okVariant: 'warning', okTitle: 'Impersonate', size: 'sm' },
       );
       if (!ok) return;
       const result = await this.impersonate({ owner: user.owner });
@@ -122,18 +131,28 @@ export default {
         this.error = (result && result.response && result.response.toString()) || 'Failed to impersonate.';
         return;
       }
-      const access_token = result.response && result.response.access_token;
-      if (!access_token) {
+      const accessToken = result.response && result.response.access_token;
+      if (!accessToken) {
+        // No identity change at all: the admin session is untouched.
         this.error = 'Impersonation token missing from server response.';
         return;
       }
-      await this.persistSession({ accessToken: access_token, refreshToken: null });
-      // The store must not keep the admin's profile for the impersonated session: the
-      // Routes.js admin guard and the Sidebar decide from a non-empty store without a request,
-      // and nothing under /app remounts the Header to refetch (48.1-REVIEW WR-01). Reset, then
-      // read the impersonated user's profile with the new token; a failed read leaves {} and
-      // the guard/Sidebar fail closed until the Header retries.
-      this.$store.commit('profile/saveProfile', {});
+      // D-04 identity swap, in this exact order (T-06-08). The minted token lives in memory only
+      // (persistSession scrubs legacy storage); the already-mounted ImpersonationBanner decodes it.
+      this.persistSession({ accessToken, refreshToken: null });
+      // The store must not keep the admin's profile for the impersonated session: the router admin
+      // guard and the Sidebar decide from a non-empty store without a request, and nothing under
+      // /app remounts the Header to refetch (48.1-REVIEW WR-01). Reset BEFORE the impersonated
+      // read; a failed read leaves {} and the guard/Sidebar fail closed until the Header retries.
+      this.saveProfile({});
+      // The admin's user directory (every account's username, email and owner id) is the admin's
+      // alone: drop it so it cannot sit in memory through the impersonated session or past the Exit.
+      useAdminStore().$patch({ users: [] });
+      // WR-01 / T-06-08: the Dashboard reads the cached audit and build stores without refetching, so
+      // the admin's own recent rows would show as the impersonated user's. Reset (not refetch): a
+      // fresh identity that has not visited History shows empty recent-audit/builds anyway (parity).
+      useAuditlogStore().$reset();
+      useBuildlogStore().$reset();
       try {
         await this.fetchProfile();
       } catch (_e) {

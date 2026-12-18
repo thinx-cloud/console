@@ -1,10 +1,15 @@
 @import '../../styles/app';
 
+// Ported from vue/src/components/Header/Header.scss (D3-06). BS5 changed the breakpoint-down
+// semantics (down(md) is 767.98px in BS5 vs 991.98px in BS4/Vue 2), so the Vue 2 pixel boundaries
+// are kept with the bs4-* compat helpers (src/styles/_bs5-compat.scss): media-breakpoint-down( ->
+// bs4-media-breakpoint-down(, breakpoint-max( -> bs4-breakpoint-max(.
+
 .app-header.navbar {
   z-index: 100;
   padding: 0 1.85rem 0;
 
-  @include media-breakpoint-down(md) {
+  @include bs4-media-breakpoint-down(md) {
     padding: 0 10px;
   }
 
@@ -46,24 +51,23 @@
     padding: 0 8px;
   }
 
-.search-group {
-  .input-group-text {
-    padding-left: .85rem;
-    color: $gray-600;
-    border-radius: 0;
+  .search-group {
+    .input-group-text {
+      padding-left: .85rem;
+      color: $gray-600;
+      border-radius: 0;
+    }
+    #search-input {
+      border-radius: 0;
+    }
   }
-  #search-input {
-    border-radius: 0;
-  }
-
-}
 
   .divider {
     display: block;
     width: 1px;
     height: 20px;
     margin: 18px 15px;
-    background-color: rgba(255,255,255, 0.4);
+    background-color: rgba(255, 255, 255, 0.4);
   }
 
   .header-alert {
@@ -81,7 +85,7 @@
       margin-left: 1rem;
     }
 
-    @media (max-width: breakpoint-max('lg')) {
+    @media (max-width: bs4-breakpoint-max('lg')) {
       display: none;
     }
   }
@@ -118,7 +122,7 @@
     .dropdown-menu {
       position: absolute;
 
-      @media (max-width: breakpoint-max('xs')) {
+      @media (max-width: bs4-breakpoint-max('xs')) {
         position: fixed;
         top: $navbar-height;
         right: 1rem;

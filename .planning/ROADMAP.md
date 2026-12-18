@@ -300,8 +300,14 @@ Plans:
 **Wave 3** *(operator-gated, the flip; blocking-human)*
 - [ ] 08-03-PLAN.md — staging rehearsal + 4-file lockstep map flip via docker service update + rollback (criteria 1-2) (SEC-02, CUT-02; D-08-01/02/03)
 
-**Wave 4** *(DEFERRED — window-gated retirement; do NOT run until the rollback window elapses)*
+**Wave 4** *(window-gated retirement — window CONFIRMED ELAPSED, see rollback-window record below)*
 - [ ] 08-04-PLAN.md — window-elapsed go/no-go + Vue 2 retirement/simplification + deferred CSP subtraction (criteria 3-4) (CUT-03, SEC-02; D-08-01/02)
+
+**Rollback window record (criterion 3, D-08-02 — 08-04 Task 1):**
+- **START:** 2026-12-17 (production flip went live; Vue 3 default at console.thinx.cloud, `thx_console=legacy` → Vue 2).
+- **END:** 2026-12-18 (operator-confirmed window close / next release).
+- **Go/no-go:** operator chose **PROCEED** to retirement (2026-12-18) — the `legacy` escape hatch was intact for the whole window and no unresolved parity regression remained. This records the calendar gate (criterion 3) that unlocks the irreversible Task 2 retirement.
+- **CSP (Task 3):** SEC-CSP-05 kept **DEFERRED** (DEFER-05) — no CSP origin subtraction at retirement.
 
 **Notes:**
 - This phase straddles a calendar gap. Sequence it as plan 1 = flip (criteria 1-2), then plan 2 = retirement (criteria 3-4) gated on the end of the window. If that is awkward to track, split retirement into its own phase.

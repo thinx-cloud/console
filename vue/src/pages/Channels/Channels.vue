@@ -8,18 +8,18 @@
     </h1>
 
     <p>
-      <b-button variant="success" data-cy="channel-add" @click="$bvModal.show('create-channel-modal')">Add Mesh Channel</b-button>
+      <b-button variant="success" data-cy="channel-add" @click="openCreate">Add Mesh Channel</b-button>
       <b-button
         variant="danger"
         data-cy="channel-delete"
         @click="deleteSelected"
         :disabled="!isSelected"
-        class="ml-2"
+        class="ms-2"
       >Delete ({{ selectedCount }})</b-button>
     </p>
 
-    <b-alert v-if="error" variant="danger" show dismissible data-cy="channels-error" @dismissed="error = null">{{ error }}</b-alert>
-    <b-alert v-if="loadFailed" variant="danger" show data-cy="channels-load-error">Could not load mesh channels. Refresh to retry.</b-alert>
+    <AppAlert v-if="error" variant="danger" show dismissible data-cy="channels-error" @dismissed="error = null">{{ error }}</AppAlert>
+    <AppAlert v-if="loadFailed" variant="danger" show data-cy="channels-load-error">Could not load mesh channels. Refresh to retry.</AppAlert>
 
     <p>Mesh channels allow groups of devices to communicate with each other.</p>
 
@@ -33,24 +33,31 @@
     ></List>
 
     <!-- Create Modal -->
-    <b-modal id="create-channel-modal" title="Add Mesh Channel" @ok="create" ok-title="Create">
+    <AppModal id="create-channel-modal" title="Add Mesh Channel" @ok="create" ok-title="Create">
       <b-form-group label="Channel ID" label-for="channel-mesh-id">
         <b-form-input id="channel-mesh-id" data-cy="channel-create-mesh-id" v-model="form.mesh_id" placeholder="e.g. living-room" required />
       </b-form-group>
       <b-form-group label="Alias" label-for="channel-alias">
         <b-form-input id="channel-alias" data-cy="channel-create-alias" v-model="form.alias" placeholder="e.g. Living Room Sensors" />
       </b-form-group>
-    </b-modal>
+    </AppModal>
   </div>
 </template>
 
 <script>
-import List from '@/components/List/List';
-import { mapGetters, mapActions } from 'vuex';
+import List from '@/components/List/List.vue';
+import AppAlert from '@/ui/AppAlert.vue';
+import AppModal from '@/ui/AppModal.vue';
+import { showModal, hideModal } from '@/ui/modal.js';
+import { mapState, mapActions } from 'pinia';
+import { useChannelsStore } from '@/stores/channels.js';
 
+// MGMT-05, ported at strict parity from vue/src/pages/Channels/Channels.vue (D-01, D-02): Options
+// API, the store getters and actions mapped inside methods:, a plain-table List. This is the phase
+// tracer: every later List page (Apikeys, Repositories) follows the same shape.
 export default {
   name: "Channels",
-  components: { List },
+  components: { List, AppAlert, AppModal },
   data() {
     return {
       isSelected: false,
@@ -68,8 +75,11 @@ export default {
     this.$watch(() => this.$route.params, () => { this.loadData(); }, { immediate: true });
   },
   methods: {
-    ...mapGetters({ getItems: 'channels/getItems', getHeaders: 'channels/getHeaders' }),
-    ...mapActions({ fetchItems: 'channels/fetchItems', createItem: 'channels/createItem', deleteItems: 'channels/deleteItems' }),
+    ...mapState(useChannelsStore, { getItems: 'getItems', getHeaders: 'getHeaders' }),
+    ...mapActions(useChannelsStore, ['fetchItems', 'createItem', 'deleteItems']),
+    openCreate() {
+      showModal('create-channel-modal');
+    },
     async create(bvModalEvt) {
       bvModalEvt.preventDefault();
       if (!this.form.mesh_id.trim()) return;
@@ -80,7 +90,7 @@ export default {
       const result = await this.createItem(payload);
       if (result.success) {
         this.form = { mesh_id: '', alias: '' };
-        this.$bvModal.hide('create-channel-modal');
+        hideModal('create-channel-modal');
         this.loadData();
       } else {
         this.error = result.message || 'Failed to create mesh channel.';
@@ -112,7 +122,7 @@ export default {
       this.selectedCount = value.count;
       this.selectedIds = value.items || [];
     },
-    // A network failure throws out of channels/fetchItems (audit W2): show one load error and
+    // A network failure throws out of channels fetchItems (audit W2): show one load error and
     // no stale rows or selection, so nothing stale can be deleted. A refused reply resolves
     // with the current list, as before.
     async loadData() {

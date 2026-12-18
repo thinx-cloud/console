@@ -1,119 +1,59 @@
 {
-  "name": "light-blue-vue",
-  "version": "2.2.0",
+  "name": "thinx-console-next",
+  "version": "0.0.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "serve": "vue-cli-service serve --port 3000",
-    "build": "vue-cli-service build",
-    "build:perf": "yarn build && yarn perf:spotter",
-    "lint": "vue-cli-service lint",
-    "perf:spotter": "node scripts/perf-regression-spotter.js",
-    "schema:advisor": "node ../dev/schema-advisor.js",
-    "start": "node server.js",
-    "cy:test": "cypress run",
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test:unit": "node tests/unit/build-env.cjs && node tests/contract/check-source-contract.cjs --selftest && node tests/unit/pins.cjs && node tests/unit/vite-config.mjs && node tests/unit/theme-compile.mjs && node tests/unit/hostnames.mjs && node tests/unit/platforms.mjs && node tests/unit/jwt.mjs && node tests/unit/boot-contract.mjs && node tests/unit/stores-contract.mjs --selftest && node tests/unit/stores-contract.mjs && node tests/unit/rollbar-config.mjs && node tests/unit/ignore-amcharts.cjs && node tests/unit/dockerfile.cjs && node tests/contract/dist-contract.cjs --selftest && node tests/security/csp.cjs --selftest && node tests/security/csp.cjs && node scripts/screenshot-diff.mjs --selftest && vitest run",
+    "test:logic": "vitest run",
+    "test:dockerfile": "node tests/unit/dockerfile.cjs",
+    "test:dist": "node tests/contract/dist-contract.cjs",
+    "test:src": "node tests/contract/check-source-contract.cjs",
+    "test:contract": "node tests/contract/check-source-contract.cjs && node tests/contract/dist-contract.cjs && node tests/security/csp.cjs --dist",
     "test:csp": "node tests/security/csp.cjs",
-    "test:csp:browser": "node tests/security/csp-browser.cjs",
     "test:csp:dist": "node tests/security/csp.cjs --dist",
-    "test:unit": "node tests/unit/env-json.cjs && node tests/unit/apikey-created-dialog.cjs && node tests/unit/footer-hostnames.cjs && node tests/unit/log-paging-store.cjs && node tests/unit/table-row-contrast.cjs && node tests/unit/milestone-v116.cjs && node tests/unit/login-page.cjs && node tests/unit/device-list-parity.cjs && node tests/unit/deploy-key-actions.cjs && node tests/unit/github-token-scopes.cjs && node tests/unit/transformers-enviros.cjs && node tests/unit/build-log-search.cjs && node tests/unit/close-out-v118.cjs && node tests/unit/cypress-junit-reporter.cjs && node tests/unit/audit-gaps-v118.cjs && node tests/unit/device-settings.cjs && node tests/unit/device-geo.cjs && node tests/unit/dead-code-guard.cjs && node tests/unit/filter-removal.cjs && node scripts/check-bundle-symbols.cjs --selftest && node scripts/check-vue2-constructs.cjs --selftest && node cypress/support/vue-warn-assert.js --selftest && node scripts/check-vue2-freeze.cjs",
-    "cy:open": "cypress open",
-    "test": "VUE_APP_API_HOSTNAME= start-server-and-test serve http://127.0.0.1:3000/ cy:test",
-    "cy:test:ci": "cypress run --reporter cypress/reporters/junit.js --reporter-options 'mochaFile=cypress/results/junit-[spec].xml' --config video=false",
-    "test:ci": "VUE_APP_API_HOSTNAME= start-server-and-test serve http://127.0.0.1:3000/ cy:test:ci",
-    "eslint": "ESLINT_USE_FLAT_CONFIG=false eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "doc-drift": "node ../scripts/doc-drift.js",
-    "prepare": "cd .. && npx husky install"
+    "test:perf": "node scripts/perf-regression-spotter.cjs",
+    "test:screenshot-diff": "node scripts/screenshot-diff.mjs --selftest"
   },
   "dependencies": {
-    "@amcharts/amcharts4": "^4.10.13",
-    "@amcharts/amcharts4-geodata": "^4.1.19",
-    "@dansmaculotte/vue-crisp-chat": "^0.1.0",
-    "animate.css": "^4.1.1",
-    "awesome-bootstrap-checkbox": "^1.0.1",
-    "bootstrap": "^4.6.0",
-    "bootstrap-vue": "2.21.2",
-    "chart.js": "^2.9.4",
-    "codemirror": "5",
-    "font-awesome": "4.7.0",
-    "glyphicons-halflings": "^1.9.1",
-    "line-awesome": "1.3.0",
-    "sass-loader": "^7.3.1",
-    "vue": "^2.6.14",
-    "vue-chartjs": "^3.5.1",
-    "vue-codemirror": "4",
-    "vue-jwt-decode": "^0.1.0",
-    "vue-moment": "^4.1.0",
-    "vue-rollbar": "^1.0.0",
-    "vue-router": "^3.5.1",
-    "vue-toasted": "^1.1.28",
-    "vuex": "^3.6.2"
-  },
-  "overrides": {
-    "moment": "2.31.0",
-    "unset-value": "2.0.1",
+    "@amcharts/amcharts4": "4.10.40",
+    "@amcharts/amcharts4-geodata": "4.1.32",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@vue/devtools-api": "8.2.1",
+    "animate.css": "4.1.1",
+    "awesome-bootstrap-checkbox": "1.0.1",
+    "bootstrap": "5.3.8",
+    "bootstrap-vue-next": "1.2.4",
+    "chart.js": "4.6.3",
     "d3-color": "3.1.0",
-    "webpack-cli": "4.47.0",
-    "postcss": "^8.5.23",
-    "serialize-javascript": "^7.1.3",
-    "cross-spawn": "^7.0.6",
-    "sockjs": {
-      "uuid": "^11.1.1"
-    }
+    "dayjs": "1.11.23",
+    "font-awesome": "4.7.0",
+    "line-awesome": "1.3.0",
+    "pinia": "4.1.0",
+    "rollbar": "4.2.1",
+    "sass": "1.108.2",
+    "unplugin-vue-components": "32.1.0",
+    "vue": "3.5.45",
+    "vue-chartjs": "5.3.7",
+    "vue-router": "4.6.4"
   },
   "devDependencies": {
-    "@commitlint/cli": "^19.0.0",
-    "@commitlint/config-conventional": "^19.0.0",
-    "husky": "^9.0.0",
-    "@rushstack/eslint-patch": "^1.1.0",
-    "@types/node": "^16.11.25",
-    "@vue/cli-plugin-babel": "^5.0.0",
-    "@vue/cli-plugin-eslint": "^5.0.4",
-    "@vue/cli-service": "^5.0.8",
-    "@vue/eslint-config-prettier": "^7.0.0",
-    "@vue/eslint-config-typescript": "^10.0.0",
-    "@vue/tsconfig": "^0.1.3",
+    "@cypress/grep": "7.0.0",
+    "@vitejs/plugin-vue": "6.0.10",
     "cypress": "16.3.0",
-    "eslint": "^8.5.0",
-    "eslint-plugin-cypress": "^2.12.1",
-    "eslint-plugin-vue": "^8.2.0",
-    "prettier": "^2.5.1",
-    "sass": "^1.49.9",
-    "start-server-and-test": "^3.0.13",
-    "typescript": "~4.5.5",
-    "vue": "^2.6.14",
-    "vue-template-compiler": "^2.6.12",
-    "vue-tsc": "^0.31.4"
-  },
-  "eslintConfig": {
-    "root": true,
-    "env": {
-      "node": true
-    },
-    "extends": [
-      "plugin:vue/essential",
-      "eslint:recommended"
-    ],
-    "rules": {},
-    "parserOptions": {
-      "parser": "babel-eslint"
-    }
-  },
-  "postcss": {
-    "plugins": {
-      "autoprefixer": {}
-    }
-  },
-  "browserslist": [
-    "> 1%",
-    "last 2 versions",
-    "not ie <= 8"
-  ],
-  "resolutions": {
-    "moment": "2.31.0",
-    "unset-value": "2.0.1",
-    "d3-color": "3.1.0",
-    "postcss": "^8.5.23",
-    "serialize-javascript": "^7.1.3",
-    "cross-spawn": "^7.0.6",
-    "sockjs/uuid": "^11.1.1"
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
+    "vite": "8.3.7",
+    "vitest": "5.1.2"
   }
 }

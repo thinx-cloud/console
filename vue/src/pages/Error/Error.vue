@@ -24,7 +24,7 @@
         </b-form>
       </div>
       <footer class="pageFooter">
-        THiNX Management <a href="https://console.thinx.cloud" target="_blank">Console</a>
+        THiNX Management <a href="https://console.thinx.cloud" target="_blank" rel="noopener noreferrer">Console</a>
       </footer>
     </b-container>
   </div>
