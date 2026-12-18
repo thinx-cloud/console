@@ -92,15 +92,16 @@ Example:
 
 ## Supported browsers
 
-The Vue 3 console (`vue/next`) is **ESM-only** (decision D-08-04). It needs a modern evergreen browser with native ES
-modules and dynamic `import()`, and it ships **no `nomodule`/legacy fallback bundle** (the Vite build does not use
-`@vitejs/plugin-legacy`). Minimum baseline, taken from Vite 8's default build target (`baseline-widely-available`, no
-override in `vite.config.js`): Chrome 111, Edge 111, Firefox 114, Safari / iOS Safari 16.4. Older browsers, including
-Internet Explorer, are not supported.
+The Vue 3 console (now the single tree under `vue/`) is **ESM-only** (decision D-08-04). It needs a modern evergreen
+browser with native ES modules and dynamic `import()`, and it ships **no `nomodule`/legacy fallback bundle** (the Vite
+build does not use `@vitejs/plugin-legacy`). Minimum baseline, taken from Vite 8's default build target
+(`baseline-widely-available`, no override in `vite.config.js`): Chrome 111, Edge 111, Firefox 114, Safari / iOS Safari
+16.4. Older browsers, including Internet Explorer, are not supported.
 
-Why it stays that way: the legacy Vue 2 build and its `--openssl-legacy-provider` build flag are being retired (CUT-03),
-and `vue/next/tests/security/csp.cjs` rejects any `nomodule` script, so a `nomodule` shim cannot be added back without
-changing the CSP.
+Why it stays that way: the legacy Vue 2 build and its `--openssl-legacy-provider` build flag were retired at the cutover
+(CUT-03, 08-04 — `vue/next/` promoted into `vue/`, the dual-stage Dockerfile collapsed to a single Vite build), and
+`vue/tests/security/csp.cjs` rejects any `nomodule` script, so a `nomodule` shim cannot be added back without changing
+the CSP.
 
 ## Documentation Drift Check
 
