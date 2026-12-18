@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory, RouterView } from 'vue-router';
+import { installChunkReload } from './lib/chunk-reload.js';
 import { pinia } from './pinia.js';
 import { useAuthStore } from './stores/auth.js';
 import { useProfileStore } from './stores/profile.js';
@@ -117,5 +118,8 @@ router.beforeEach(async (to, from, next) => {
   }
   next();
 });
+
+// A tab from before a deploy reloads once when a lazy page's old chunk is gone.
+installChunkReload(router);
 
 export default router;
