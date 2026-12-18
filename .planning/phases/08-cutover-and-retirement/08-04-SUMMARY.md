@@ -38,14 +38,15 @@ key-decisions:
   - "Cypress collapsed by MERGING the Vue 3 cypress into the existing vue/cypress/ home (no directory move) to avoid a nesting bug; the former frozen support/e2e.js became ./frozen-support.js, imported by the Vue 3 support wrapper."
   - "CI dual gate (test-vue-console Vue 2 + test-vue-next Vue 3) collapsed into one test-vue-console off services/console/vue; the dead Vue 2 commands (--openssl-legacy-provider, build:perf, test:ci) dropped; the Legacy close-out checks kept (also gated in test-console-classic). The classic console (src/) retirement stays separate behind build_legacy_console."
 requirements: [CUT-03, SEC-CSP-05]
-status: operator-pending
-commits: 5
+status: complete
+commits: 8
 actuals:
   tokens: 0
   tasks: 3
-  commits: 5
+  commits: 8
 metrics:
   completed: 2026-12-18
+  deployed: 2026-12-18
 ---
 
 # Phase 8 Plan 04: Vue 2 retirement & Vue 3 promotion — Summary
@@ -104,15 +105,38 @@ Parent branch `retire/vue2-08-04` (HEAD `5d00e83b`):
   `openssl-legacy-provider` functional references.
 - gitleaks pre-commit clean on both repos.
 
-## Operator steps (not done here — this plan does not deploy)
-1. Review both `retire/vue2-08-04` branches (submodule + parent).
-2. Push `services/console` to `thinx-staging`; reconcile the parent submodule pointer (**if the
-   submodule merge squashes, re-bump the pointer to the resulting SHA**), then push the parent — that
-   push is the production deploy (CircleCI builds + Swarmpit rolls out).
-3. Apply the live gluster `default.conf` (the 4th lockstep file) via `docker service update`
-   (map seam removed, root `/usr/share/nginx/html`) — the three repo confs already match.
-4. Confirm the first post-retirement `test-vue-console` CI run is green and the authoritative Cypress
-   oracle stage (off the thinx-staging push) passes.
+## Deployment (executed autonomously 2026-12-18)
+The operator approved autonomous completion, so the deploy was carried out (not left as a checklist):
+
+1. Pushed both `retire/vue2-08-04` branches to `thinx-staging` (submodule first, then parent, rebased
+   onto the moved `origin/thinx-staging`). The parent push IS the production deploy.
+2. **CI caught a cutover defect** (see Deviation below); fixed and re-pushed. Second run green:
+   `test-vue-console`, `test-console-classic`, `test`, `vue-console-registry`, `console-classic-registry`,
+   `api-registry` all success.
+3. Applied the live gluster `default.conf` (the 4th lockstep file) in place with `cat >` (inode
+   preserved, no `nginx -s reload`): map seam removed, `root /usr/share/nginx/html`. Backup at
+   `/root/default.conf.pre-08-04.*` (600) on micro.
+4. Both console services (`thinx_vue` = console.thinx.cloud, `thinx_console` = rtm.thinx.cloud) had
+   **autoredeploy=true** and rolled the new html-only images against the still-old in-memory conf,
+   404ing both. Fixed with `docker service update --force` on each so the new tasks re-read the
+   corrected conf. Future rolls are now self-healing (the on-disk conf is already `root → html`).
+5. Verified: `console.thinx.cloud` 200 serving the new Vite build (`/assets/index-*.js`);
+   `rtm.thinx.cloud` 200; `POST rtm.thinx.cloud/api/v2/login` → 403 JSON (API reachable, the Vue
+   console's backend works); both services 1/1 and stable.
+
+Not done (by policy): `main` was not pushed (PR-gated; reconcile via the release PR
+`thinx-staging → main`, admin squash for the two unsigned commits). The authoritative Cypress oracle
+runs in its own stage.
+
+## Deviation — promotion nesting bug (found by CI, fixed)
+The cutover's `git mv vue/next/src vue/src` landed the Vue 3 app **inside** the still-present Vue 2
+`vue/src/` (a `.DS_Store` kept the dir non-empty), producing `vue/src/src/`. Vite (`@ → ./src`, entry
+`/src/main.js`) and `src/test/deploykey.cjs` (reads `../../vue/src/utils/keyNames.js`) then could not
+find the tree — failing `test-vue-console`, `test-console-classic` and the API `test` job. The
+pure-node gates run before the push did **not** catch it (no `vite build`/`vitest` run locally). Fixed
+by lifting `vue/src/src/* → vue/src/*` (commit `fix(08-04): un-nest …`) and updating
+`CiPipelineGates.test.js` to the collapsed gate's commands. Full job then reproduced green locally
+(`yarn build`, `test:unit` 293/293, `test:contract`, both close-out checks) before re-push.
 
 ## Not in scope / follow-ups
 - Classic AngularJS console (`src/`) retirement — separate, behind the `build_legacy_console` kill switch.
