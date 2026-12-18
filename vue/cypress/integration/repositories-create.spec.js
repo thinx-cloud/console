@@ -158,6 +158,19 @@ describe('Repositories create and delete (Vue 3)', function() {
       cy.get('@unstubbed.all').should('have.length', 0);
     });
 
+    it('Should say the add may still finish when the proxy times out (no blind retry)', function() {
+      cy.intercept({ method: 'PUT', pathname: SOURCE }, { statusCode: 504, body: 'Gateway Timeout' }).as('createSourceTimedOut');
+      openCreate();
+      cy.get('[data-cy=repo-create-url]').type('https://git.example.test/firmware/new-repo.git');
+      submit();
+
+      cy.wait('@createSourceTimedOut');
+      cy.get('[data-cy=repositories-error]').should('contain', 'The server is still adding this repository');
+      cy.get('[data-cy=repositories-error]').should('not.contain', 'Failed to add repository.');
+      cy.get('#create-repo-modal').should('be.visible');
+      cy.get('@unstubbed.all').should('have.length', 0);
+    });
+
     it('Should delete the selected repository by its id and show the refreshed list (MGMT-02)', function() {
       // The store re-reads GET /source after the delete; serve the shortened list from then on.
       cy.intercept({ method: 'GET', pathname: SOURCE }, ok([TWO[1]])).as('getSourceAfterDelete');

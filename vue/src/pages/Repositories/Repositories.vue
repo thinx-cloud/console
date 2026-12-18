@@ -135,6 +135,11 @@ export default {
         this.form = blankForm();
         hideModal('create-repo-modal');
         this.loadData();
+      } else if (result.networkError || result.status === 502 || result.status === 504) {
+        // Adding a private repository clones it once per RSA key and can outlast the proxy
+        // timeout while the server still stores it; a retry would then add it twice.
+        this.error = 'The server is still adding this repository (a private one can take over a minute). '
+          + 'Refresh the list in a minute before you retry.';
       } else {
         this.error = result.message || 'Failed to add repository.';
       }
