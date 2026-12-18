@@ -1,6 +1,6 @@
 version: 2.1
 
-orbs: 
+orbs:
   docker: circleci/docker@2.0.3
   ggshield: gitguardian/ggshield@1.1.4
 
@@ -9,14 +9,14 @@ jobs:
   test:
 
     working_directory: /root/project/src
-    
+
     docker:
       - image: thinxcloud/console-build-env:latest
-    
+
     steps:
-      
+
       - checkout
-      
+
       - run:
           name: Install dependencies and build
           command: |
@@ -36,7 +36,7 @@ jobs:
       - store_test_results:
           name: Collect test results
           path: ./src/coverage
-          # The `path` key is an absolute or relative path to your working_directory containing 
+          # The `path` key is an absolute or relative path to your working_directory containing
           # subdirectories of JUnit XML or Cucumber JSON test metadata files,
           # or the path of a single file containing all test results.
           # Make sure that your path value is not a hidden folder (example: .my_hidden_directory would be an invalid format).
@@ -46,7 +46,7 @@ jobs:
       #     name: Collect screenshots
       #     path: ./src/cypress/screenshots
       #     destination: cypress-screenshots
-      
+
       # - store_artifacts:
       #     name: Collect videos
       #     path: ./src/cypress/videos
@@ -83,51 +83,12 @@ jobs:
           registry: registry.thinx.cloud:5000
           tag: 'swarm'
 
+  # Single Vue 3 node gate (08-04, Vue 2 retirement): install, unit test, production
+  # build and the source/dist contract checks, plus the legacy deploy-key + close-out
+  # checks. --ignore-scripts keeps third-party lifecycle scripts out of the install and
+  # no step needs a credential. The authoritative Cypress oracle and the deployed image
+  # build run in the parent repo's pipeline (thinx-device-api), not here.
   test_vue:
-
-    working_directory: /root/project/src
-    
-    docker:
-      - image: thinxcloud/console-build-env:vue
-    
-    steps:
-      
-      - checkout
-      
-      - run:
-          name: Install dependencies and build
-          command: |
-            export NODE_OPTIONS=--openssl-legacy-provider
-            cd vue
-            yarn install --frozen-lockfile
-            # Node unit suites, no browser (35 WR-07). LC_ALL=C pins
-            # toLocaleString, which log-paging-store.cjs compares against.
-            LC_ALL=C yarn test:unit
-            LC_ALL=C node ../src/test/deploykey.cjs
-            LC_ALL=C node ../src/test/legacy-close-out.cjs
-            yarn build:perf
-            yarn test:ci
-
-      - store_test_results:
-                name: Collect test results
-                # The Cypress JUnit files written by cy:test:ci (one per spec file).
-                path: ./vue/cypress/results
-
-      - store_artifacts:
-          name: Collect screenshots
-          path: ./vue/cypress/screenshots
-          destination: cypress-screenshots
-    
-      - store_artifacts:
-          name: Collect videos
-          path: ./vue/cypress/videos
-          destination: cypress-videos
-
-  # Phase 2 (TOOL-01/TOOL-05, D-02/D-04): fast feedback for the Vue 3 workspace
-  # (vue/next) without a full image build. No branch filter in the workflow, so it
-  # runs on every branch including thinx-staging. --ignore-scripts keeps third-party
-  # lifecycle scripts out of the install; no step needs a credential.
-  test_vue_next:
 
     working_directory: /root/project/src
 
@@ -141,13 +102,15 @@ jobs:
       - run:
           name: Install, unit test, build and contract test (Vue 3)
           command: |
-            cd vue/next
+            cd vue
             yarn install --frozen-lockfile --ignore-scripts
-            yarn test:unit
+            # Node unit suites, no browser. LC_ALL=C pins toLocaleString,
+            # which the log-paging store compares against.
+            LC_ALL=C yarn test:unit
+            LC_ALL=C node ../src/test/deploykey.cjs
+            LC_ALL=C node ../src/test/legacy-close-out.cjs
             NODE_ENV=production yarn build
             yarn test:contract
-            cd ..
-            node scripts/check-vue2-constructs.cjs
 
   vue:
     executor: docker/docker
@@ -158,10 +121,10 @@ jobs:
           name: "Check Required Environment Variables"
           command: |
             required_vars=(
-              API_BASEURL API_HOSTNAME ROLLBAR_ACCESS_TOKEN 
-              LANDING_HOSTNAME GOOGLE_ANALYTICS_ID CRISP_WEBSITE_ID ENTERPRISE 
+              API_BASEURL API_HOSTNAME ROLLBAR_ACCESS_TOKEN
+              LANDING_HOSTNAME GOOGLE_ANALYTICS_ID CRISP_WEBSITE_ID ENTERPRISE
               ENVIRONMENT VUE_APP_API_HOSTNAME GOOGLE_MAPS_APIKEY
-              VUE_APP_ROLLBAR_ACCESS_TOKEN VUE_APP_LANDING_HOSTNAME 
+              VUE_APP_ROLLBAR_ACCESS_TOKEN VUE_APP_LANDING_HOSTNAME
               WEB_HOSTNAME VUE_WEB_HOSTNAME
             )
 
@@ -192,65 +155,6 @@ jobs:
           registry: registry.thinx.cloud:5000
           tag: 'vue'
 
-  # Phase 3 (D3-09, D3-14): the Vue 3 Cypress oracle. A DEDICATED stage, not the unit-test job:
-  # that job installs with --ignore-scripts and never fetches the Cypress binary. Here the
-  # install still skips third-party lifecycle scripts and only the Cypress binary is fetched,
-  # explicitly. No credential is needed (the specs stub the API; run-oracle.sh starts Vite on
-  # 127.0.0.1:3000 with an empty API hostname). Until the first Vue 3 spec lands the stage
-  # reports that and passes, so it cannot go red before there is anything to run.
-  oracle_vue_next:
-
-    working_directory: /root/project/src
-
-    docker:
-      - image: thinxcloud/console-build-env:vue
-
-    steps:
-
-      - checkout
-
-      - run:
-          name: Install (no lifecycle scripts) and fetch the Cypress binary (Vue 3)
-          command: |
-            cd vue/next
-            yarn install --frozen-lockfile --ignore-scripts
-            ./node_modules/.bin/cypress install
-
-      - run:
-          name: Run the Vue 3 Cypress oracle
-          command: |
-            cd vue/next
-            if ls cypress/integration/*.spec.js >/dev/null 2>&1; then
-              bash scripts/run-oracle.sh --spec 'cypress/integration/**/*.spec.js' --config video=false
-            else
-              echo "oracle_vue_next: no Vue 3 oracle specs yet, nothing to run"
-            fi
-
-      # Phase 5 (D-07) gate: the shared Vue 2 oracle specs for the ported fleet pages, run unmodified
-      # against the Vue 3 app. This step turns green only once ALL Phase-5 pages land (05-10); it is
-      # the phase gate, intentionally red mid-phase on the feature branch. build-log-search.spec.js
-      # is excluded: it needs the Phase 6 History page.
-      - run:
-          name: Run the shared Phase-5 oracle specs on Vue 3
-          command: |
-            cd vue/next
-            bash scripts/run-oracle.sh --spec '../cypress/integration/repositories.spec.js,../cypress/integration/rsakeys.spec.js,../cypress/integration/enviros.spec.js,../cypress/integration/devices.spec.js,../cypress/integration/device-detail.spec.js,../cypress/integration/device-map.spec.js,../cypress/integration/deep-link.spec.js' --config video=false
-
-      # Phase 6 (D-08) gate: the shared Vue 2 oracle specs for the four Phase-6 pages (History,
-      # Profile, Admin, Transformers) and the Dashboard, run unmodified against the Vue 3 app.
-      # Intentionally red mid-phase on the feature branch; green only once all Phase-6 pages land
-      # (06-10). build-log-search.spec.js stays excluded (the shared build-log dialog shipped in Phase 5).
-      - run:
-          name: Run the shared Phase-6 oracle specs on Vue 3
-          command: |
-            cd vue/next
-            bash scripts/run-oracle.sh --spec '../cypress/integration/history.spec.js,../cypress/integration/profile.spec.js,../cypress/integration/admin.spec.js,../cypress/integration/transformers.spec.js,../cypress/integration/dashboard.spec.js' --config video=false
-
-      - store_artifacts:
-          name: Collect screenshots
-          path: ./vue/next/cypress/screenshots
-          destination: oracle-screenshots
-
 workflows:
 
   main:
@@ -265,20 +169,12 @@ workflows:
       #         only:
       #           - thinx-staging
 
-      # No context (48-REVIEW WR-03): third-party lifecycle scripts run here (pinned by
-      # vue/yarn.lock, but still third-party code), and no step needs a credential. The
-      # Cypress suites stub the API; the parent repo's test-vue-console runs them the same way.
+      # Single Vue 3 node gate (08-04). No filters: runs on every branch including
+      # thinx-staging. No context — third-party lifecycle scripts are skipped
+      # (--ignore-scripts) and no step needs a credential. The Cypress oracle and the
+      # image build live in the parent repo's pipeline (thinx-device-api).
       - test_vue:
           name: Test Vue console
-
-      # No filters (D-04): runs on every branch including thinx-staging. No context,
-      # same rationale as test_vue (--ignore-scripts, no credential needed).
-      - test_vue_next:
-          name: Test Vue 3 console
-
-      # Dedicated oracle stage (D3-14): needs the Cypress binary the unit-test job never fetches.
-      - oracle_vue_next:
-          name: Vue 3 Cypress oracle
 
       # - ggshield/scan:
       #     name: Scan using Gitguardian shield
@@ -291,7 +187,7 @@ workflows:
       #         only:
       #           - mainx
 
-      # TODO: make sure thinx-docker-repo and sonarcloud exist; thinx-docker-repo should be called console-config-production and console-config-public
+      # TODO: make sure thinx-docker-repo and sonarcloud exist; thinx-docker-repo should be called console-config-production and console-config-public
       # - legacy:
       #     name: Release legacy console
       #     context:
